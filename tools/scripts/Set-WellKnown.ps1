@@ -281,6 +281,9 @@ function Set-FabricItem {
     'MLModel' {
       $itemEndpoint = 'mlModels'
     }
+    'Monitoring' {
+      $itemEndpoint = 'monitoringItems'
+    }
     'MountedDataFactory' {
       $itemEndpoint = 'mountedDataFactories'
     }
@@ -1423,6 +1426,7 @@ $itemNaming = @{
   'MirroredWarehouse'               = 'mwh'
   'MLExperiment'                    = 'mle'
   'MLModel'                         = 'mlm'
+  'Monitoring'                      = 'mon'
   'MountedDataFactory'              = 'mdf'
   'Notebook'                        = 'nb'
   'Ontology'                        = 'ont'
@@ -1673,7 +1677,7 @@ Set-OneLakeDiagnostic `
   -DestinationLakehouseId $wellKnown['LakehouseOneLakeImmutability'].id
 
 # Define an array of item types to create
-$itemTypes = @('ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'EventSchemaSet', 'GraphModel', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+$itemTypes = @('ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'EventSchemaSet', 'GraphModel', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Monitoring', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
 
 # Deployment Plan (preview) items can only be created when the 'ArtifactDeploymentPlanPreview' tenant setting is enabled
 $deploymentPlanTenantSettings = Get-TenantSettings -TenantSettingName 'ArtifactDeploymentPlanPreview'
