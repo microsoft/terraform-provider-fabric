@@ -122,6 +122,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceocr"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceogr"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakedefaulttier"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakeimmutability"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacera"
 )
 
@@ -542,6 +543,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		workspaceogr.NewResourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewResourceWorkspaceNetworkCommunicationPolicy,
 		workspaceonelakedefaulttier.NewResourceWorkspaceOneLakeDefaultTier,
+		workspaceonelakeimmutability.NewResourceWorkspaceOneLakeImmutabilityPolicy,
 		workspaceiar.NewResourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewResourceWorkspaceRoleAssignment,
 		workspacegit.NewResourceWorkspaceGit,
@@ -695,6 +697,7 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		workspaceogr.NewDataSourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewDataSourceWorkspaceNetworkCommunicationPolicy,
 		workspaceonelakedefaulttier.NewDataSourceWorkspaceOneLakeDefaultTier,
+		workspaceonelakeimmutability.NewDataSourceWorkspaceOneLakeImmutabilityPolicy,
 		workspaceiar.NewDataSourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewDataSourceWorkspaceRoleAssignment,
 		workspacera.NewDataSourceWorkspaceRoleAssignments,
