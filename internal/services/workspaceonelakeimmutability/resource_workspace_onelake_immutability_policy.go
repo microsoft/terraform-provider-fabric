@@ -26,7 +26,6 @@ import (
 var (
 	_ resource.ResourceWithConfigure   = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
 	_ resource.ResourceWithImportState = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
-	_ resource.ResourceWithModifyPlan  = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
 )
 
 type resourceWorkspaceOneLakeImmutabilityPolicy struct {
@@ -73,41 +72,6 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Configure(_ context.Context
 	}
 
 	r.client = fabcore.NewClientFactoryWithClient(*pConfigData.FabricClient).NewOneLakeSettingsClient()
-}
-
-func (r *resourceWorkspaceOneLakeImmutabilityPolicy) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
-		return
-	}
-
-	var plan resourceWorkspaceOneLakeImmutabilityPolicyModel
-	var state resourceWorkspaceOneLakeImmutabilityPolicyModel
-
-	if resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	if resp.Diagnostics.Append(req.State.Get(ctx, &state)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	if plan.WorkspaceID.IsNull() || plan.WorkspaceID.IsUnknown() ||
-		state.WorkspaceID.IsNull() || state.WorkspaceID.IsUnknown() ||
-		plan.Scope.IsNull() || plan.Scope.IsUnknown() ||
-		state.Scope.IsNull() || state.Scope.IsUnknown() {
-		return
-	}
-
-	if plan.WorkspaceID.ValueString() != state.WorkspaceID.ValueString() ||
-		plan.Scope.ValueString() != state.Scope.ValueString() ||
-		plan.RetentionDays.IsNull() || plan.RetentionDays.IsUnknown() ||
-		state.RetentionDays.IsNull() || state.RetentionDays.IsUnknown() {
-		return
-	}
-
-	if plan.RetentionDays.ValueInt64() < state.RetentionDays.ValueInt64() {
-		resp.Diagnostics.Append(retentionDecreaseDiagnostics(plan.RetentionDays.ValueInt64(), state.RetentionDays.ValueInt64())...)
-	}
 }
 
 func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
