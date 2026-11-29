@@ -1,0 +1,5 @@
+kind: added
+body: Added `GraphModel` `RefreshGraph` job type support in `fabric_item_job_scheduler` resource and data source
+time: 2026-11-22T13:57:42.1510025+02:00
+custom:
+    Issue: "1175"

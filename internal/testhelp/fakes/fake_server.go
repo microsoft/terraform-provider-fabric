@@ -41,6 +41,7 @@ func NewFakeServer() *fakeServer { //revive:disable-line:unexported-return
 	handleEntity(server, configureEnvironment)
 	handleEntity(server, configureVariableLibrary)
 	handleEntity(server, configureFolder)
+	handleEntity(server, configureGraphModel)
 	handleEntity(server, configureVirtualNetworkGateway)
 	handleEntity(server, configureOnPremisesGateway)
 	handleEntity(server, configureOnPremisesGatewayPersonal)
