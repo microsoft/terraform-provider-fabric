@@ -1418,12 +1418,6 @@ Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 # Define an array of item types to create
 $itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
 
-# Deployment Plan (preview) items can only be created when the 'ArtifactDeploymentPlanPreview' tenant setting is enabled
-$deploymentPlanTenantSettings = Get-TenantSettings -TenantSettingName 'ArtifactDeploymentPlanPreview'
-if ($deploymentPlanTenantSettings.enabled -eq $false) {
-  Write-Log -Message "Users can create deployment plan (preview) items tenant setting is disabled. Please enable the 'Users can create deployment plan (preview) items' tenant setting manually in the Fabric Admin Portal and re-run the script." -Level 'ERROR'
-}
-
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
 
