@@ -117,42 +117,6 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_CRUD(t *testing.T) {
 	}))
 }
 
-func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecrease(t *testing.T) {
-	store := &oneLakeImmutabilityPolicyStore{}
-	fakeServer := fakes.NewFakeServer()
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(store)
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyImmutabilityPolicy = fakeModifyOneLakeImmutabilityPolicy(store)
-
-	workspaceID := testhelp.RandomUUID()
-	scope := string(fabcore.ImmutabilityScopeDiagnosticLogs)
-
-	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
-		{
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id":   workspaceID,
-					"scope":          scope,
-					"retention_days": 9,
-				},
-			),
-		},
-		{
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id":   workspaceID,
-					"scope":          scope,
-					"retention_days": 8,
-				},
-			),
-			ExpectError: regexp.MustCompile(`Retention period cannot be reduced`),
-		},
-	}))
-}
-
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecreaseAtApply(t *testing.T) {
 	store := &oneLakeImmutabilityPolicyStore{}
 	fakeServer := fakes.NewFakeServer()
