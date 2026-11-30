@@ -5,10 +5,6 @@ package semanticmodelconnectionbinding
 
 import (
 	"context"
-	"encoding/base64"
-	"errors"
-	"fmt"
-	"strings"
 
 	timeoutsD "github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts" //revive:disable-line:import-alias-naming
 	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"   //revive:disable-line:import-alias-naming
@@ -24,6 +20,11 @@ import (
 type connectionDetailsModel struct {
 	Path types.String `tfsdk:"path"`
 	Type types.String `tfsdk:"type"`
+}
+
+func (to *connectionDetailsModel) set(from fabcore.ListConnectionDetails) {
+	to.Path = types.StringPointerValue(from.Path)
+	to.Type = types.StringPointerValue(from.Type)
 }
 
 type connectionBindingPropertiesModel struct {
@@ -48,10 +49,8 @@ func (to *connectionBindingPropertiesModel) set(ctx context.Context, workspaceID
 	to.DisplayName = types.StringPointerValue(from.DisplayName)
 	to.GatewayID = customtypes.NewUUIDPointerValue(from.GatewayID)
 
-	details := connectionDetailsModel{
-		Path: types.StringPointerValue(from.ConnectionDetails.Path),
-		Type: types.StringPointerValue(from.ConnectionDetails.Type),
-	}
+	var details connectionDetailsModel
+	details.set(*from.ConnectionDetails)
 	to.ConnectionDetails = supertypes.NewSingleNestedObjectValueOfNull[connectionDetailsModel](ctx)
 
 	return to.ConnectionDetails.Set(ctx, &details)
@@ -120,46 +119,4 @@ func (to *requestBindSemanticModelConnection) set(ctx context.Context, from reso
 	}
 
 	return nil
-}
-
-func connectionBindingIdentifier(workspaceID, semanticModelID, path, connectionType string) string {
-	encodedPath := base64.RawURLEncoding.EncodeToString([]byte(path))
-	encodedType := base64.RawURLEncoding.EncodeToString([]byte(connectionType))
-
-	return strings.Join([]string{workspaceID, semanticModelID, encodedPath, encodedType}, "/")
-}
-
-type connectionBindingImportIdentifier struct {
-	WorkspaceID     string
-	SemanticModelID string
-	ConnectionPath  string
-	ConnectionType  string
-}
-
-func parseConnectionBindingIdentifier(identifier string) (connectionBindingImportIdentifier, error) {
-	parts := strings.Split(identifier, "/")
-	if len(parts) != 4 {
-		return connectionBindingImportIdentifier{}, errors.New("expected four slash-separated identifier segments")
-	}
-
-	pathBytes, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil {
-		return connectionBindingImportIdentifier{}, fmt.Errorf("decode connection path: %w", err)
-	}
-
-	typeBytes, err := base64.RawURLEncoding.DecodeString(parts[3])
-	if err != nil {
-		return connectionBindingImportIdentifier{}, fmt.Errorf("decode connection type: %w", err)
-	}
-
-	if base64.RawURLEncoding.EncodeToString(pathBytes) != parts[2] || base64.RawURLEncoding.EncodeToString(typeBytes) != parts[3] {
-		return connectionBindingImportIdentifier{}, errors.New("identifier contains non-canonical base64url values")
-	}
-
-	return connectionBindingImportIdentifier{
-		WorkspaceID:     parts[0],
-		SemanticModelID: parts[1],
-		ConnectionPath:  string(pathBytes),
-		ConnectionType:  string(typeBytes),
-	}, nil
 }

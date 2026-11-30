@@ -1,5 +1,5 @@
 kind: added
-body: Added the Semantic Model connection binding resource with refresh, import, and unbind support.
+body: Added `fabric_semantic_model_connection_binding` resource
 time: 2026-11-09T16:31:34.5051514+02:00
 custom:
     Issue: "1001"

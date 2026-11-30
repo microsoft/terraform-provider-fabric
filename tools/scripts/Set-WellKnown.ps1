@@ -806,7 +806,7 @@ function Set-FabricConnection {
           @{
             dataType = "Text"
             name     = "url"
-            value    = "https://$($script:wellKnownWebServer)/"
+            value    = 'https://example.com/'
           }
         )
       }
@@ -905,22 +905,11 @@ function Set-WellKnownSemanticModelConnectionBinding {
       -Endpoint "workspaces/$WorkspaceId/semanticModels/$SemanticModelId/bindConnection" `
       -Payload $payload | Out-Null
 
-    $binding = $null
-    for ($attempt = 0; $attempt -lt 6; $attempt++) {
-      $connectionReferences = (Invoke-FabricRest -Method 'GET' -Endpoint $connectionsEndpoint).Response.value
-      $binding = $connectionReferences | Where-Object {
-        $_.connectionDetails.path -eq $connectionDetails.path -and
-        $_.connectionDetails.type -eq $connectionDetails.type
-      } | Select-Object -First 1
-
-      if ($binding -and $binding.id -eq $Connection.id -and $binding.connectivityType -eq 'ShareableCloud') {
-        break
-      }
-
-      if ($attempt -lt 5) {
-        Start-Sleep -Seconds 5
-      }
-    }
+    $connectionReferences = (Invoke-FabricRest -Method 'GET' -Endpoint $connectionsEndpoint).Response.value
+    $binding = $connectionReferences | Where-Object {
+      $_.connectionDetails.path -eq $connectionDetails.path -and
+      $_.connectionDetails.type -eq $connectionDetails.type
+    } | Select-Object -First 1
   }
 
   if (-not $binding -or $binding.id -ne $Connection.id -or $binding.connectivityType -ne 'ShareableCloud') {

@@ -16,6 +16,8 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp/fakes"
 )
 
+const fakeConnectionGatewayID = "00000000-0000-0000-0000-000000000001"
+
 type semanticModelConnectionBindingKey struct {
 	workspaceID     string
 	semanticModelID string
@@ -24,7 +26,8 @@ type semanticModelConnectionBindingKey struct {
 }
 
 type semanticModelConnectionBindingFakeState struct {
-	bindings map[semanticModelConnectionBindingKey]fabcore.ItemConnection
+	bindings           map[semanticModelConnectionBindingKey]fabcore.ItemConnection
+	emptyListResponses int
 }
 
 func newSemanticModelConnectionBindingFakeState() *semanticModelConnectionBindingFakeState {
@@ -60,15 +63,6 @@ func (s *semanticModelConnectionBindingFakeState) bind(
 ) (resp azfake.Responder[fabsemanticmodel.ItemsClientBindSemanticModelConnectionResponse], errResp azfake.ErrorResponder) {
 	resp = azfake.Responder[fabsemanticmodel.ItemsClientBindSemanticModelConnectionResponse]{}
 
-	if request.ConnectionBinding == nil || request.ConnectionBinding.ConnectionDetails == nil ||
-		request.ConnectionBinding.ConnectionDetails.Path == nil || request.ConnectionBinding.ConnectionDetails.Type == nil ||
-		request.ConnectionBinding.ConnectivityType == nil {
-		errResp.SetError(fabfake.SetResponseError(http.StatusBadRequest, "InvalidRequest", "Connection details are required."))
-		resp.SetResponse(http.StatusBadRequest, fabsemanticmodel.ItemsClientBindSemanticModelConnectionResponse{}, nil)
-
-		return resp, errResp
-	}
-
 	connectionBinding := request.ConnectionBinding
 	if connectionBinding.ID != nil &&
 		(*connectionBinding.ConnectivityType == fabsemanticmodel.ConnectivityTypeAutomatic ||
@@ -84,6 +78,12 @@ func (s *semanticModelConnectionBindingFakeState) bind(
 		delete(s.bindings, key)
 	} else {
 		connectivityType := fabcore.ConnectivityType(*connectionBinding.ConnectivityType)
+
+		var gatewayID *string
+		if *connectionBinding.ConnectivityType == fabsemanticmodel.ConnectivityTypeVirtualNetworkGateway {
+			gatewayID = new(fakeConnectionGatewayID)
+		}
+
 		s.bindings[key] = fabcore.ItemConnection{
 			ConnectionDetails: &fabcore.ListConnectionDetails{
 				Path: connectionBinding.ConnectionDetails.Path,
@@ -91,6 +91,7 @@ func (s *semanticModelConnectionBindingFakeState) bind(
 			},
 			ConnectivityType: &connectivityType,
 			DisplayName:      new("Test Connection"),
+			GatewayID:        gatewayID,
 			ID:               connectionBinding.ID,
 		}
 	}
@@ -105,6 +106,16 @@ func (s *semanticModelConnectionBindingFakeState) list(
 	semanticModelID string,
 	_ *fabcore.ItemsClientListItemConnectionsOptions,
 ) (resp azfake.PagerResponder[fabcore.ItemsClientListItemConnectionsResponse]) {
+	resp = azfake.PagerResponder[fabcore.ItemsClientListItemConnectionsResponse]{}
+
+	if s.emptyListResponses > 0 {
+		s.emptyListResponses--
+
+		resp.AddPage(http.StatusOK, fabcore.ItemsClientListItemConnectionsResponse{}, nil)
+
+		return resp
+	}
+
 	bindings := make([]fabcore.ItemConnection, 0, len(s.bindings))
 	for key, binding := range s.bindings {
 		if key.workspaceID == workspaceID && key.semanticModelID == semanticModelID {
@@ -112,7 +123,6 @@ func (s *semanticModelConnectionBindingFakeState) list(
 		}
 	}
 
-	resp = azfake.PagerResponder[fabcore.ItemsClientListItemConnectionsResponse]{}
 	resp.AddPage(http.StatusOK, fabcore.ItemsClientListItemConnectionsResponse{
 		Value: bindings,
 	}, nil)

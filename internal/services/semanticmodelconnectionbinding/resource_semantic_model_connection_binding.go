@@ -5,14 +5,16 @@ package semanticmodelconnectionbinding
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabsemanticmodel "github.com/microsoft/fabric-sdk-go/fabric/semanticmodel"
@@ -98,7 +100,7 @@ func (r *resourceSemanticModelConnectionBinding) Create(ctx context.Context, req
 		return
 	}
 
-	resp.Diagnostics.Append(r.setPostWriteState(ctx, &plan)...)
+	resp.Diagnostics.Append(r.setPostWriteState(ctx, &plan, utils.OperationCreate)...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -188,7 +190,7 @@ func (r *resourceSemanticModelConnectionBinding) Update(ctx context.Context, req
 		return
 	}
 
-	resp.Diagnostics.Append(r.setPostWriteState(ctx, &plan)...)
+	resp.Diagnostics.Append(r.setPostWriteState(ctx, &plan, utils.OperationUpdate)...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -302,6 +304,48 @@ func (r *resourceSemanticModelConnectionBinding) ImportState(ctx context.Context
 	tflog.Debug(ctx, "IMPORT", map[string]any{"action": "end"})
 }
 
+func connectionBindingIdentifier(workspaceID, semanticModelID, connectionPath, connectionType string) string {
+	encodedPath := base64.RawURLEncoding.EncodeToString([]byte(connectionPath))
+	encodedType := base64.RawURLEncoding.EncodeToString([]byte(connectionType))
+
+	return strings.Join([]string{workspaceID, semanticModelID, encodedPath, encodedType}, "/")
+}
+
+type connectionBindingImportIdentifier struct {
+	WorkspaceID     string
+	SemanticModelID string
+	ConnectionPath  string
+	ConnectionType  string
+}
+
+func parseConnectionBindingIdentifier(identifier string) (connectionBindingImportIdentifier, error) {
+	parts := strings.Split(identifier, "/")
+	if len(parts) != 4 {
+		return connectionBindingImportIdentifier{}, errors.New("expected four slash-separated identifier segments")
+	}
+
+	pathBytes, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil {
+		return connectionBindingImportIdentifier{}, fmt.Errorf("decode connection path: %w", err)
+	}
+
+	typeBytes, err := base64.RawURLEncoding.DecodeString(parts[3])
+	if err != nil {
+		return connectionBindingImportIdentifier{}, fmt.Errorf("decode connection type: %w", err)
+	}
+
+	if base64.RawURLEncoding.EncodeToString(pathBytes) != parts[2] || base64.RawURLEncoding.EncodeToString(typeBytes) != parts[3] {
+		return connectionBindingImportIdentifier{}, errors.New("identifier contains non-canonical base64url values")
+	}
+
+	return connectionBindingImportIdentifier{
+		WorkspaceID:     parts[0],
+		SemanticModelID: parts[1],
+		ConnectionPath:  string(pathBytes),
+		ConnectionType:  string(typeBytes),
+	}, nil
+}
+
 func (r *resourceSemanticModelConnectionBinding) bind(
 	ctx context.Context,
 	plan resourceSemanticModelConnectionBindingModel,
@@ -324,22 +368,89 @@ func (r *resourceSemanticModelConnectionBinding) bind(
 	return utils.GetDiagsFromError(ctx, err, operation, nil)
 }
 
-func (r *resourceSemanticModelConnectionBinding) setPostWriteState(ctx context.Context, model *resourceSemanticModelConnectionBindingModel) diag.Diagnostics {
+func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
+	ctx context.Context,
+	model *resourceSemanticModelConnectionBindingModel,
+	operation utils.Operation,
+) diag.Diagnostics {
 	details, diags := model.ConnectionDetails.Get(ctx)
 	if diags.HasError() {
 		return diags
 	}
 
-	model.ID = types.StringValue(connectionBindingIdentifier(
-		model.WorkspaceID.ValueString(),
-		model.SemanticModelID.ValueString(),
-		details.Path.ValueString(),
-		details.Type.ValueString(),
-	))
-	model.DisplayName = types.StringNull()
-	model.GatewayID = customtypes.NewUUIDPointerValue(nil)
+	const (
+		maxAttempts = 6
+		retryDelay  = 5 * time.Second
+	)
 
-	return nil
+	workspaceID := model.WorkspaceID.ValueString()
+	semanticModelID := model.SemanticModelID.ValueString()
+	connectionPath := details.Path.ValueString()
+	connectionType := details.Type.ValueString()
+	connectivityType := fabcore.ConnectivityType(model.ConnectivityType.ValueString())
+	connectionID := model.ConnectionID.ValueStringPointer()
+
+	for attempt := range maxAttempts {
+		bindings, err := listItemConnections(ctx, r.coreClient, workspaceID, semanticModelID)
+		if err != nil {
+			return utils.GetDiagsFromError(ctx, err, operation, nil)
+		}
+
+		binding, found, err := findConnectionBinding(bindings, connectionPath, connectionType)
+		if err != nil {
+			var diags diag.Diagnostics
+			diags.AddError("Invalid Semantic Model connection binding response", err.Error())
+
+			return diags
+		}
+
+		if found && matchesConnectionBinding(binding, connectivityType, connectionID) {
+			return model.set(ctx, workspaceID, semanticModelID, binding)
+		}
+
+		if attempt == maxAttempts-1 {
+			break
+		}
+
+		timer := time.NewTimer(retryDelay)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+
+			return utils.GetDiagsFromError(ctx, ctx.Err(), operation, nil)
+		case <-timer.C:
+		}
+	}
+
+	diags.AddError(
+		"Semantic Model connection binding not visible",
+		fmt.Sprintf(
+			"The binding for connection details path %q and type %q was not returned with connectivity type %q after %d attempts.",
+			connectionPath,
+			connectionType,
+			connectivityType,
+			maxAttempts,
+		),
+	)
+
+	return diags
+}
+
+func matchesConnectionBinding(binding fabcore.ItemConnection, connectivityType fabcore.ConnectivityType, connectionID *string) bool {
+	if binding.ConnectivityType == nil || *binding.ConnectivityType != connectivityType {
+		return false
+	}
+
+	if connectionID == nil {
+		return binding.ID == nil
+	}
+
+	return binding.ID != nil && *binding.ID == *connectionID
 }
 
 func listItemConnections(ctx context.Context, client *fabcore.ItemsClient, workspaceID, semanticModelID string) ([]fabcore.ItemConnection, error) {
