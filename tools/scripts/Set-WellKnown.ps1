@@ -1655,7 +1655,6 @@ $semanticModelConnectionBindingDefinition = @{
     @{
       path        = 'model.bim'
       payload     = Get-DefinitionPartBase64 -Path 'internal/testhelp/fixtures/semantic_model_connection_binding/model.bim.tmpl' -Values @(
-        @{ key = '{{ .ColumnName }}'; value = 'ColumnTest1' },
         @{ key = '{{ .WEB_SERVER }}'; value = $script:wellKnownWebServer }
       )
       payloadType = 'InlineBase64'
