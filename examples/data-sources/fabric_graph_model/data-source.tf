@@ -20,12 +20,12 @@ data "fabric_graph_model" "example_definition" {
 
 # Access the content of the definition with JSONPath expression
 output "example_definition_content_jsonpath" {
-  value = provider::fabric::content_decode(data.fabric_graph_model.example_definition.definition["graphType.json"].content, ".payload")
+  value = provider::fabric::content_decode(data.fabric_graph_model.example_definition.definition["graphType.json"].content, ".nodeTypes")
 }
 
 # Access the content of the definition as JSON object
 output "example_definition_content_object" {
-  value = provider::fabric::content_decode(data.fabric_graph_model.example_definition.definition["graphType.json"].content).payload
+  value = provider::fabric::content_decode(data.fabric_graph_model.example_definition.definition["graphType.json"].content)
 }
 
 # This is an invalid data source

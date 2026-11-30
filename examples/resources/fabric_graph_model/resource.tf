@@ -72,7 +72,7 @@ resource "fabric_graph_model" "example_custom_delimiter" {
   format       = "Default"
   definition = {
     "dataSources.json" = {
-      source           = "${local.path}/dataSources.json.tmpl"
+      source           = "${local.path}/dataSources-custom-delimiter.json.tmpl"
       tokens_delimiter = "<<>>"
       tokens = {
         "WORKSPACE_ID" = "00000000-0000-0000-0000-000000000000"
