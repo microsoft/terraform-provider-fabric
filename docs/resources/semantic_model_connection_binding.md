@@ -35,21 +35,21 @@ resource "fabric_semantic_model_connection_binding" "example" {
 
 ### Required
 
-- `connection_details` (Attributes) The semantic model data-source reference for the binding. Its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
-- `connectivity_type` (String) The Fabric connectivity type of the binding. Select the connectivity type to use for this data-source reference. `None` is reserved for unbinding when the resource is deleted. Value must be one of : `Automatic`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway`, `VirtualNetworkGateway`.
+- `connection_details` (Attributes) The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
+- `connectivity_type` (String) The connectivity type of the binding. `None` cannot be configured; it is used to unbind the connection when the resource is deleted. Value must be one of : `Automatic`, `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway`, `VirtualNetworkGateway`.
 - `semantic_model_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The semantic model ID.
 - `workspace_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The workspace ID that contains the semantic model.
 
 ### Optional
 
-- `connection_id` (String) The ID of the bound Fabric connection. Optional when `connectivity_type` is `Automatic`. If the value of [`connectivity_type`](#connectivity_type) attribute is one of `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway` or `VirtualNetworkGateway` this attribute is **REQUIRED**. If the value of [`connectivity_type`](#connectivity_type) attribute is `Automatic` this attribute is **NULL**.
+- `connection_id` (String) The ID of the bound Fabric connection. Omit this ID when `connectivity_type` is `Automatic`. If the value of [`connectivity_type`](#connectivity_type) attribute is one of `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway` or `VirtualNetworkGateway` this attribute is **REQUIRED**. If the value of [`connectivity_type`](#connectivity_type) attribute is `Automatic` this attribute is **NULL**.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
 
 - `display_name` (String) The display name of the bound Fabric connection.
 - `gateway_id` (String) The ID of the gateway used by the bound connection.
-- `id` (String) A stable identifier for this binding, derived from its semantic model and connection details.
+- `id` (String) A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.
 
 <a id="nestedatt--connection_details"></a>
 

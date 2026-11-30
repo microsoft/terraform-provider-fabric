@@ -4,7 +4,7 @@
 package semanticmodelconnectionbinding
 
 import (
-	"context"
+	"maps"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -24,51 +24,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
 )
 
-func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:disable-line:flag-parameter
-	dsTimeout := &superschema.DatasourceTimeoutAttribute{Read: true}
-	var (
-		idDataSource                *schemaD.StringAttribute
-		connectivityDataSource      *schemaD.StringAttribute
-		connectionDetailsDataSource *schemaD.SingleNestedAttribute
-		connectionPathDataSource    *schemaD.StringAttribute
-		connectionTypeDataSource    *schemaD.StringAttribute
-		displayNameDataSource       *schemaD.StringAttribute
-		gatewayIDDataSource         *schemaD.StringAttribute
-	)
-
-	if !isList {
-		idDataSource = &schemaD.StringAttribute{Computed: true}
-		connectivityDataSource = &schemaD.StringAttribute{
-			MarkdownDescription: "The current connectivity type. `None` means the data-source reference is currently unbound.",
-			Computed:            true,
-		}
-		connectionDetailsDataSource = &schemaD.SingleNestedAttribute{
-			Required: true,
-		}
-		connectionPathDataSource = &schemaD.StringAttribute{
-			Required: true,
-		}
-		connectionTypeDataSource = &schemaD.StringAttribute{
-			Required: true,
-		}
-		displayNameDataSource = &schemaD.StringAttribute{Computed: true}
-		gatewayIDDataSource = &schemaD.StringAttribute{Computed: true}
-	}
-
-	possibleConnectivityTypeValues := utils.RemoveSlicesByValues(
-		fabsemanticmodel.PossibleConnectivityTypeValues(),
-		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeNone},
-	)
-	connectionIDRequiredConnectivityTypeValues := utils.RemoveSlicesByValues(
-		possibleConnectivityTypeValues,
-		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeAutomatic},
-	)
-
-	requiredConnectionTypes := make([]attr.Value, len(connectionIDRequiredConnectivityTypeValues))
-	for i, connectivityType := range connectionIDRequiredConnectivityTypeValues {
-		requiredConnectionTypes[i] = types.StringValue(string(connectivityType))
-	}
-
+func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-parameter
 	attributes := superschema.Attributes{
 		"workspace_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
@@ -96,9 +52,59 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 			},
 			DataSource: &schemaD.StringAttribute{Required: true},
 		},
+		"timeouts": superschema.TimeoutAttribute{
+			Resource: &superschema.ResourceTimeoutAttribute{
+				Create: true,
+				Read:   true,
+				Update: true,
+				Delete: true,
+			},
+			DataSource: &superschema.DatasourceTimeoutAttribute{Read: true},
+		},
+	}
+
+	if isList {
+		attributes["values"] = superschema.SuperSetNestedAttributeOf[connectionBindingPropertiesModel]{
+			DataSource: &schemaD.SetNestedAttribute{
+				MarkdownDescription: "The set of connection bindings for the semantic model.",
+				Computed:            true,
+			},
+			Attributes: bindingAttributes(true),
+		}
+	} else {
+		maps.Copy(attributes, bindingAttributes(false))
+	}
+
+	return superschema.Schema{
+		Resource: superschema.SchemaDetails{
+			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(ItemTypeInfo, false),
+		},
+		DataSource: superschema.SchemaDetails{
+			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, isList),
+		},
+		Attributes: attributes,
+	}
+}
+
+func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-line:flag-parameter
+	possibleConnectivityTypeValues := utils.RemoveSlicesByValues(
+		fabsemanticmodel.PossibleConnectivityTypeValues(),
+		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeNone},
+	)
+	connectionIDRequiredConnectivityTypeValues := utils.RemoveSlicesByValues(
+		possibleConnectivityTypeValues,
+		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeAutomatic},
+	)
+
+	requiredConnectionTypes := make([]attr.Value, len(connectionIDRequiredConnectivityTypeValues))
+	for i, connectivityType := range connectionIDRequiredConnectivityTypeValues {
+		requiredConnectionTypes[i] = types.StringValue(string(connectivityType))
+	}
+
+	return superschema.Attributes{
 		"id": superschema.StringAttribute{
 			Common: &schemaR.StringAttribute{
-				MarkdownDescription: "A stable identifier for this binding, derived from its semantic model and connection details.",
+				MarkdownDescription: "A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.",
 			},
 			Resource: &schemaR.StringAttribute{
 				Computed: true,
@@ -106,7 +112,7 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			DataSource: idDataSource,
+			DataSource: &schemaD.StringAttribute{Computed: true},
 		},
 		"connection_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
@@ -114,7 +120,7 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 				CustomType:          customtypes.UUIDType{},
 			},
 			Resource: &schemaR.StringAttribute{
-				MarkdownDescription: "Optional when `connectivity_type` is `Automatic`.",
+				MarkdownDescription: "Omit this ID when `connectivity_type` is `Automatic`.",
 				Optional:            true,
 				Validators: []validator.String{
 					superstringvalidator.RequireIfAttributeIsOneOf(
@@ -134,23 +140,29 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 		},
 		"connectivity_type": superschema.StringAttribute{
 			Common: &schemaR.StringAttribute{
-				MarkdownDescription: "The Fabric connectivity type of the binding.",
+				MarkdownDescription: "The connectivity type of the binding.",
 			},
 			Resource: &schemaR.StringAttribute{
-				MarkdownDescription: "Select the connectivity type to use for this data-source reference. `None` is reserved for unbinding when the resource is deleted.",
+				MarkdownDescription: "`None` cannot be configured; it is used to unbind the connection when the resource is deleted.",
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(possibleConnectivityTypeValues, true)...),
 				},
 			},
-			DataSource: connectivityDataSource,
+			DataSource: &schemaD.StringAttribute{
+				MarkdownDescription: "`None` means the data-source reference is unbound.",
+				Computed:            true,
+			},
 		},
 		"connection_details": superschema.SuperSingleNestedAttributeOf[connectionDetailsModel]{
 			Common: &schemaR.SingleNestedAttribute{
-				MarkdownDescription: "The semantic model data-source reference for the binding. Its path and type must exactly match a reference returned by the List Item Connections API.",
+				MarkdownDescription: "The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API.",
 			},
-			Resource:   &schemaR.SingleNestedAttribute{Required: true},
-			DataSource: connectionDetailsDataSource,
+			Resource: &schemaR.SingleNestedAttribute{Required: true},
+			DataSource: &schemaD.SingleNestedAttribute{
+				Required: !isList,
+				Computed: isList,
+			},
 			Attributes: superschema.Attributes{
 				"path": superschema.StringAttribute{
 					Common: &schemaR.StringAttribute{
@@ -162,7 +174,10 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 							stringplanmodifier.RequiresReplace(),
 						},
 					},
-					DataSource: connectionPathDataSource,
+					DataSource: &schemaD.StringAttribute{
+						Required: !isList,
+						Computed: isList,
+					},
 				},
 				"type": superschema.StringAttribute{
 					Common: &schemaR.StringAttribute{
@@ -174,7 +189,10 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 							stringplanmodifier.RequiresReplace(),
 						},
 					},
-					DataSource: connectionTypeDataSource,
+					DataSource: &schemaD.StringAttribute{
+						Required: !isList,
+						Computed: isList,
+					},
 				},
 			},
 		},
@@ -183,7 +201,7 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 				MarkdownDescription: "The display name of the bound Fabric connection.",
 			},
 			Resource:   &schemaR.StringAttribute{Computed: true},
-			DataSource: displayNameDataSource,
+			DataSource: &schemaD.StringAttribute{Computed: true},
 		},
 		"gateway_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
@@ -191,100 +209,7 @@ func itemSchema(_ context.Context, isList bool) superschema.Schema { //revive:di
 				CustomType:          customtypes.UUIDType{},
 			},
 			Resource:   &schemaR.StringAttribute{Computed: true},
-			DataSource: gatewayIDDataSource,
-		},
-		"timeouts": superschema.TimeoutAttribute{
-			Resource: &superschema.ResourceTimeoutAttribute{
-				Create: true,
-				Read:   true,
-				Update: true,
-				Delete: true,
-			},
-			DataSource: dsTimeout,
+			DataSource: &schemaD.StringAttribute{Computed: true},
 		},
 	}
-
-	if isList {
-		delete(attributes, "id")
-		delete(attributes, "connection_id")
-		delete(attributes, "connectivity_type")
-		delete(attributes, "connection_details")
-		delete(attributes, "display_name")
-		delete(attributes, "gateway_id")
-
-		attributes["values"] = superschema.SuperSetNestedAttributeOf[connectionBindingPropertiesModel]{
-			DataSource: &schemaD.SetNestedAttribute{
-				MarkdownDescription: "The set of connection bindings for the semantic model.",
-				Computed:            true,
-			},
-			Attributes: superschema.Attributes{
-				"id": superschema.StringAttribute{
-					DataSource: &schemaD.StringAttribute{
-						MarkdownDescription: "A stable identifier for this binding.",
-						Computed:            true,
-					},
-				},
-				"connection_id": superschema.SuperStringAttribute{
-					Common: &schemaR.StringAttribute{
-						MarkdownDescription: "The ID of the Fabric connection.",
-						CustomType:          customtypes.UUIDType{},
-					},
-					DataSource: &schemaD.StringAttribute{Computed: true},
-				},
-				"connectivity_type": superschema.StringAttribute{
-					DataSource: &schemaD.StringAttribute{
-						MarkdownDescription: "The current connectivity type. `None` means the data-source reference is currently unbound.",
-						Computed:            true,
-					},
-				},
-				"connection_details": superschema.SuperSingleNestedAttributeOf[connectionDetailsModel]{
-					DataSource: &schemaD.SingleNestedAttribute{
-						MarkdownDescription: "The semantic model data-source reference for this binding.",
-						Computed:            true,
-					},
-					Attributes: superschema.Attributes{
-						"path": superschema.StringAttribute{
-							DataSource: &schemaD.StringAttribute{
-								MarkdownDescription: "The path of the semantic model data-source reference.",
-								Computed:            true,
-							},
-						},
-						"type": superschema.StringAttribute{
-							DataSource: &schemaD.StringAttribute{
-								MarkdownDescription: "The type of the semantic model data-source reference.",
-								Computed:            true,
-							},
-						},
-					},
-				},
-				"display_name": superschema.StringAttribute{
-					DataSource: &schemaD.StringAttribute{
-						MarkdownDescription: "The display name of the bound Fabric connection.",
-						Computed:            true,
-					},
-				},
-				"gateway_id": superschema.SuperStringAttribute{
-					Common: &schemaR.StringAttribute{
-						MarkdownDescription: "The ID of the gateway used by the bound connection.",
-						CustomType:          customtypes.UUIDType{},
-					},
-					DataSource: &schemaD.StringAttribute{Computed: true},
-				},
-			},
-		}
-	}
-
-	return superschema.Schema{
-		Resource: superschema.SchemaDetails{
-			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(ItemTypeInfo, false),
-		},
-		DataSource: superschema.SchemaDetails{
-			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, isList),
-		},
-		Attributes: attributes,
-	}
-}
-
-func dataSourceSchema(ctx context.Context, isList bool) schemaD.Schema {
-	return itemSchema(ctx, isList).GetDataSource(ctx)
 }

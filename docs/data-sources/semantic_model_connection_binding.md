@@ -32,7 +32,7 @@ data "fabric_semantic_model_connection_binding" "example" {
 
 ### Required
 
-- `connection_details` (Attributes) The semantic model data-source reference for the binding. Its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
+- `connection_details` (Attributes) The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
 - `semantic_model_id` (String) The semantic model ID.
 - `workspace_id` (String) The workspace ID that contains the semantic model.
 
@@ -43,10 +43,10 @@ data "fabric_semantic_model_connection_binding" "example" {
 ### Read-Only
 
 - `connection_id` (String) The ID of the bound Fabric connection. Null when `connectivity_type` is `Automatic` or `None` (unbound).
-- `connectivity_type` (String) The Fabric connectivity type of the binding. The current connectivity type. `None` means the data-source reference is currently unbound.
+- `connectivity_type` (String) The connectivity type of the binding. `None` means the data-source reference is unbound.
 - `display_name` (String) The display name of the bound Fabric connection.
 - `gateway_id` (String) The ID of the gateway used by the bound connection.
-- `id` (String) A stable identifier for this binding, derived from its semantic model and connection details.
+- `id` (String) A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.
 
 <a id="nestedatt--connection_details"></a>
 
