@@ -500,10 +500,12 @@ func TestUnit_GetDiagsFromError_CapacityNotActive404(t *testing.T) {
 			notFound := utils.IsErrNotFound("item-id", &diags, fabcore.ErrCommon.EntityNotFound)
 
 			assert.Equal(t, tt.wantNotFound, notFound)
+
 			if tt.wantNotFound {
 				assert.False(t, diags.HasError())
 				assert.Len(t, diags.Warnings(), 1)
 				assert.Equal(t, "Resource not found", diags.Warnings()[0].Summary())
+
 				return
 			}
 
