@@ -16,6 +16,7 @@ import (
 
 type oneLakeImmutabilityPolicyStore struct {
 	policy            *fabcore.ImmutabilityPolicy
+	policies          []fabcore.ImmutabilityPolicy
 	modifyError       bool
 	modifyErrorOnCall int
 	modifyCalls       int
@@ -41,7 +42,9 @@ func fakeGetOneLakeSettings(
 			return resp, errResp
 		}
 
-		policies := make([]fabcore.ImmutabilityPolicy, 0, 1)
+		policies := make([]fabcore.ImmutabilityPolicy, 0, len(store.policies)+1)
+
+		policies = append(policies, store.policies...)
 		if store.policy != nil {
 			policies = append(policies, *store.policy)
 		}
