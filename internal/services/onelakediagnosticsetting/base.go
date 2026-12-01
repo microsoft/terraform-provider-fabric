@@ -12,8 +12,8 @@ const (
 )
 
 var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
-	Name:           "OneLake Diagnostic Setting",
-	Type:           "onelake_diagnostic_setting",
+	Name:           "Workspace OneLake Diagnostic Setting",
+	Type:           "workspace_onelake_diagnostic_setting",
 	DocsURL:        "https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-diagnostics",
 	IsPreview:      false,
 	IsSPNSupported: true,

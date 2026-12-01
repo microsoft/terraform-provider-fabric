@@ -1,5 +1,5 @@
 kind: added
-body: Added OneLake diagnostic setting resource.
+body: Added Workspace OneLake diagnostic setting resource.
 time: 2026-11-20T13:57:48.9071782+02:00
 custom:
     Issue: "1172"
