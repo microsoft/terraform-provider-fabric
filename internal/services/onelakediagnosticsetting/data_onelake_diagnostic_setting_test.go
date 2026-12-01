@@ -10,9 +10,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/microsoft/fabric-sdk-go/fabric"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
-	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
@@ -222,15 +220,16 @@ func TestUnit_OneLakeDiagnosticSettingDataSource(t *testing.T) {
 	}))
 }
 
-func TestUnit_OneLakeDiagnosticSettingDataSource_IgnoresUnrelatedLifecycleType(t *testing.T) {
+func TestUnit_OneLakeDiagnosticSettingDataSource_UsesSDKBooleanLifecycleType(t *testing.T) {
 	workspaceID := testhelp.RandomUUID()
-	serverFactory, _ := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{
+	serverFactory, settingsState := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{
 		workspaceID: {
 			Status: new("Disabled"),
 		},
 	})
+	settingsState.lifecycleWithBooleanStatus[workspaceID] = true
 
-	testCase := testhelp.NewTestUnitCase(t, nil, serverFactory, nil, []resource.TestStep{
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, serverFactory, nil, []resource.TestStep{
 		{
 			Config: at.CompileConfig(
 				testDataSourceItemHeader,
@@ -243,17 +242,7 @@ func TestUnit_OneLakeDiagnosticSettingDataSource_IgnoresUnrelatedLifecycleType(t
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "status", "Disabled"),
 			),
 		},
-	})
-
-	transport := &oneLakeSettingsResponseTransport{
-		transport: fabfake.NewServerFactoryTransport(serverFactory),
-	}
-	testCase.ProtoV6ProviderFactories = testhelp.GetTestUnitProtoV6ProviderFactories(
-		&fabric.ClientOptions{Transport: transport},
-		nil,
-	)
-
-	resource.ParallelTest(t, testCase)
+	}))
 }
 
 func TestAcc_OneLakeDiagnosticSettingDataSource(t *testing.T) {

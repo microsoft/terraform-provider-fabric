@@ -4,18 +4,12 @@
 package onelakediagnosticsetting_test
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -26,13 +20,15 @@ import (
 type oneLakeSettingsState struct {
 	settings                     map[string]fabcore.OneLakeDiagnosticSettings
 	omitDiagnostics              map[string]bool
+	lifecycleWithBooleanStatus   map[string]bool
 	noPreviousSettingsErrorCount int
 }
 
 func newFakeOneLakeSettingsServer(settings map[string]fabcore.OneLakeDiagnosticSettings) (*fabfake.ServerFactory, *oneLakeSettingsState) {
 	state := &oneLakeSettingsState{
-		settings:        settings,
-		omitDiagnostics: make(map[string]bool),
+		settings:                   settings,
+		omitDiagnostics:            make(map[string]bool),
+		lifecycleWithBooleanStatus: make(map[string]bool),
 	}
 
 	fakeServer := fakes.NewFakeServer()
@@ -62,8 +58,17 @@ func fakeGetOneLakeSettings(
 			return resp, errResp
 		}
 
-		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientGetSettingsResponse{
+		response := fabcore.GetOneLakeSettingsResponse{
 			Diagnostics: &settings,
+		}
+		if state.lifecycleWithBooleanStatus[workspaceID] {
+			response.Lifecycle = &fabcore.GetOneLakeSettingsResponseLifecycle{
+				AccessTimeTracking: new(true),
+			}
+		}
+
+		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientGetSettingsResponse{
+			GetOneLakeSettingsResponse: response,
 		}, nil)
 
 		return resp, errResp
@@ -147,63 +152,4 @@ func fakeNoPreviousSettingsError() error {
 		},
 		Body: io.NopCloser(strings.NewReader(errorResponse)),
 	})
-}
-
-type oneLakeSettingsResponseTransport struct {
-	transport policy.Transporter
-}
-
-func (t *oneLakeSettingsResponseTransport) Do(req *http.Request) (*http.Response, error) {
-	response, err := t.transport.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("sending fake Fabric request: %w", err)
-	}
-
-	if response == nil {
-		return nil, errors.New("fake Fabric transport returned a nil response")
-	}
-
-	if req.Method != http.MethodGet || !strings.HasSuffix(req.URL.Path, "/onelake/settings") || response.StatusCode != http.StatusOK {
-		return response, nil
-	}
-
-	if response.Body == nil {
-		return nil, errors.New("fake Fabric transport returned an empty settings response")
-	}
-
-	body, err := io.ReadAll(response.Body)
-	closeErr := response.Body.Close()
-
-	if err != nil {
-		return nil, fmt.Errorf("reading fake OneLake settings response: %w", err)
-	}
-
-	if closeErr != nil {
-		return nil, fmt.Errorf("closing fake OneLake settings response: %w", closeErr)
-	}
-
-	var responseBody map[string]json.RawMessage
-
-	err = json.Unmarshal(body, &responseBody)
-	if err != nil {
-		return nil, fmt.Errorf("unmarshalling fake OneLake settings response: %w", err)
-	}
-
-	responseBody["lifecycle"] = json.RawMessage(`{"accessTimeTracking":true}`)
-
-	body, err = json.Marshal(responseBody)
-	if err != nil {
-		return nil, fmt.Errorf("marshalling fake OneLake settings response: %w", err)
-	}
-
-	response.Body = io.NopCloser(bytes.NewReader(body))
-	response.ContentLength = int64(len(body))
-
-	if response.Header == nil {
-		response.Header = make(http.Header)
-	}
-
-	response.Header.Set("Content-Length", strconv.Itoa(len(body)))
-
-	return response, nil
 }

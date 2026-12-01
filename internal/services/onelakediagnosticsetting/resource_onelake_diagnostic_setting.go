@@ -304,16 +304,16 @@ func isDisabledWithoutDestination(settings fabcore.OneLakeDiagnosticSettings) bo
 }
 
 func (r *resourceOneLakeDiagnosticSetting) get(ctx context.Context, model *resourceOneLakeDiagnosticSettingModel) diag.Diagnostics {
-	diagnostics, err := getOneLakeDiagnosticSettings(ctx, r.pConfigData.FabricClient, model.WorkspaceID.ValueString())
+	respGet, err := r.client.GetSettings(ctx, model.WorkspaceID.ValueString(), nil)
 	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound); diags.HasError() {
 		return diags
 	}
 
-	if diagnostics == nil {
+	if respGet.Diagnostics == nil {
 		return diag.Diagnostics{
 			diag.NewErrorDiagnostic(common.ErrorReadHeader, "The OneLake settings response omitted diagnostics."),
 		}
 	}
 
-	return model.set(ctx, model.WorkspaceID.ValueString(), *diagnostics)
+	return model.set(ctx, model.WorkspaceID.ValueString(), *respGet.Diagnostics)
 }
