@@ -213,17 +213,12 @@ func (r *resourceOneLakeDefaultTier) get(ctx context.Context, model *resourceOne
 	workspaceID := model.WorkspaceID.ValueString()
 	tflog.Trace(ctx, "getting OneLake default tier for Workspace ID: "+workspaceID)
 
-	settings, err := getOneLakeSettings(ctx, r.pConfigData.FabricClient, workspaceID)
+	respGet, err := r.client.GetSettings(ctx, workspaceID, nil)
 	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound); diags.HasError() {
 		return diags
 	}
 
-	var tier *fabcore.OneLakeAccessTier
-	if settings.Lifecycle != nil {
-		tier = settings.Lifecycle.DefaultTier
-	}
-
-	if tier == nil {
+	if respGet.Lifecycle == nil || respGet.Lifecycle.DefaultTier == nil {
 		var diags diag.Diagnostics
 		diags.AddError(
 			"OneLake Default Tier Unavailable",
@@ -233,7 +228,7 @@ func (r *resourceOneLakeDefaultTier) get(ctx context.Context, model *resourceOne
 		return diags
 	}
 
-	model.set(workspaceID, tier)
+	model.set(workspaceID, respGet.Lifecycle.DefaultTier)
 
 	return nil
 }
