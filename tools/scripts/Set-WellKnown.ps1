@@ -1334,7 +1334,6 @@ $itemNaming = @{
   'Report'                          = 'rpt'
   'SemanticModel'                   = 'sm'
   'SemanticModelConnectionBinding'  = 'smcb'
-  'SemanticModelRS'                 = 'smrs'
   'SparkJobDefinition'              = 'sjd'
   'SQLDatabase'                     = 'sqldb'
   'SQLEndpoint'                     = 'sqle'
@@ -1666,15 +1665,6 @@ $wellKnown['SemanticModelConnectionBinding'] = @{
   id          = $semanticModelConnectionBinding.id
   displayName = $semanticModelConnectionBinding.displayName
   description = $semanticModelConnectionBinding.description
-}
-
-# Create SemanticModel in WorkspaceRS for resource acceptance tests
-$semanticModelRSDisplayName = "${displayName}_$($itemNaming['SemanticModelRS'])"
-$semanticModelRS = Set-FabricItem -DisplayName $semanticModelRSDisplayName -WorkspaceId $wellKnown['WorkspaceRS'].id -Type 'SemanticModel' -Definition $semanticModelConnectionBindingDefinition
-$wellKnown['SemanticModelRS'] = @{
-  id          = $semanticModelRS.id
-  displayName = $semanticModelRS.displayName
-  description = $semanticModelRS.description
 }
 
 # Create Report if not exists
@@ -2193,14 +2183,6 @@ $wellKnown['SemanticModelConnectionBinding']['connectionDetails'] = Set-WellKnow
   -Connection $shareableCloudConnection
 $wellKnown['SemanticModelConnectionBinding']['connectionId'] = $shareableCloudConnection.id
 $wellKnown['SemanticModelConnectionBinding']['connectivityType'] = 'ShareableCloud'
-
-$wellKnown['SemanticModelRS']['connectionDetails'] = Set-WellKnownSemanticModelConnectionBinding `
-  -WorkspaceId $wellKnown['WorkspaceRS'].id `
-  -SemanticModelId $wellKnown['SemanticModelRS'].id `
-  -Definition $semanticModelConnectionBindingDefinition `
-  -Connection $shareableCloudConnection
-$wellKnown['SemanticModelRS']['connectionId'] = $shareableCloudConnection.id
-$wellKnown['SemanticModelRS']['connectivityType'] = 'ShareableCloud'
 
 # Create Virtual Network Gateway Connection if not exists
 $displayNameTemp = "${displayName}_$($itemNaming['VirtualNetworkGatewayConnection'])"

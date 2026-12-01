@@ -1,0 +1,47 @@
+{
+  "compatibilityLevel": 1561,
+  "model": {
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "WebConnectionTest",
+        "columns": [
+          {
+            "name": "Name",
+            "dataType": "string",
+            "sourceColumn": "Name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Folder Path",
+            "dataType": "string",
+            "sourceColumn": "Folder Path",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "WebConnectionTest",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "  Source = try Web.Contents(\"https://example.com/\") otherwise #binary({}),",
+                "  Output = #table({\"Name\", \"Folder Path\"}, {{Text.From(Binary.Length(Source)), \"https://example.com/\"}})",
+                "in",
+                "  Output"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
