@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	superschema "github.com/orange-cloudavenue/terraform-plugin-framework-superschema"
 	supertypes "github.com/orange-cloudavenue/terraform-plugin-framework-supertypes"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
@@ -41,10 +42,10 @@ func (d *dataSourceSemanticModelConnectionBindings) Metadata(_ context.Context, 
 }
 
 func (d *dataSourceSemanticModelConnectionBindings) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	s := itemSchema(true).GetDataSource(ctx)
+	elements := superschema.Schema{Attributes: bindingAttributes(true)}
 
 	resp.Schema = schema.Schema{
-		MarkdownDescription: s.GetMarkdownDescription(),
+		MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, true),
 		Attributes: map[string]schema.Attribute{
 			"workspace_id": schema.StringAttribute{
 				MarkdownDescription: workspaceIDDescription,
@@ -61,7 +62,7 @@ func (d *dataSourceSemanticModelConnectionBindings) Schema(ctx context.Context, 
 				Computed:            true,
 				CustomType:          supertypes.NewSetNestedObjectTypeOf[connectionBindingPropertiesModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
-					Attributes: s.Attributes,
+					Attributes: elements.GetDataSource(ctx).Attributes,
 				},
 			},
 			"timeouts": timeouts.Attributes(ctx),

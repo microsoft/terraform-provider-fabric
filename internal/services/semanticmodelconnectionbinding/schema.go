@@ -4,6 +4,8 @@
 package semanticmodelconnectionbinding
 
 import (
+	"maps"
+
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema" //revive:disable-line:import-alias-naming
@@ -27,11 +29,9 @@ const (
 	semanticModelIDDescription = "The semantic model ID."
 )
 
-func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-parameter
-	attributes := bindingAttributes(isList)
-
-	if !isList {
-		attributes["workspace_id"] = superschema.SuperStringAttribute{
+func itemSchema() superschema.Schema {
+	attributes := superschema.Attributes{
+		"workspace_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: workspaceIDDescription,
 				CustomType:          customtypes.UUIDType{},
@@ -43,8 +43,8 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				},
 			},
 			DataSource: &schemaD.StringAttribute{Required: true},
-		}
-		attributes["semantic_model_id"] = superschema.SuperStringAttribute{
+		},
+		"semantic_model_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: semanticModelIDDescription,
 				CustomType:          customtypes.UUIDType{},
@@ -56,8 +56,8 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				},
 			},
 			DataSource: &schemaD.StringAttribute{Required: true},
-		}
-		attributes["timeouts"] = superschema.TimeoutAttribute{
+		},
+		"timeouts": superschema.TimeoutAttribute{
 			Resource: &superschema.ResourceTimeoutAttribute{
 				Create: true,
 				Read:   true,
@@ -65,15 +65,16 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				Delete: true,
 			},
 			DataSource: &superschema.DatasourceTimeoutAttribute{Read: true},
-		}
+		},
 	}
+	maps.Copy(attributes, bindingAttributes(false))
 
 	return superschema.Schema{
 		Resource: superschema.SchemaDetails{
 			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(ItemTypeInfo, false),
 		},
 		DataSource: superschema.SchemaDetails{
-			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, isList),
+			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, false),
 		},
 		Attributes: attributes,
 	}

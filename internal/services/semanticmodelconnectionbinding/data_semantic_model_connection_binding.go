@@ -37,7 +37,7 @@ func (d *dataSourceSemanticModelConnectionBinding) Metadata(_ context.Context, _
 }
 
 func (d *dataSourceSemanticModelConnectionBinding) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = itemSchema(false).GetDataSource(ctx)
+	resp.Schema = itemSchema().GetDataSource(ctx)
 }
 
 func (d *dataSourceSemanticModelConnectionBinding) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {

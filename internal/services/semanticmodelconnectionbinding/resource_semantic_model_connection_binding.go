@@ -50,7 +50,7 @@ func (r *resourceSemanticModelConnectionBinding) Metadata(_ context.Context, _ r
 }
 
 func (r *resourceSemanticModelConnectionBinding) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = itemSchema(false).GetResource(ctx)
+	resp.Schema = itemSchema().GetResource(ctx)
 }
 
 func (r *resourceSemanticModelConnectionBinding) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
