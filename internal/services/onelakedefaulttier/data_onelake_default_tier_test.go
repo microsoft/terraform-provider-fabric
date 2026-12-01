@@ -50,7 +50,6 @@ func TestUnit_OneLakeDefaultTierDataSource(t *testing.T) {
 				map[string]any{"workspace_id": workspaceID},
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testDataSourceItemFQN, "id", workspaceID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "workspace_id", workspaceID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "default_tier", string(fabcore.OneLakeAccessTierCool)),
 			),
@@ -104,7 +103,6 @@ func TestAcc_OneLakeDefaultTierDataSource(t *testing.T) {
 				map[string]any{"workspace_id": workspaceID},
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testDataSourceItemFQN, "id", workspaceID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "workspace_id", workspaceID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "default_tier", expectedTier),
 			),

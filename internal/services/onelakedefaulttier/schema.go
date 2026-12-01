@@ -33,21 +33,6 @@ func itemSchema() superschema.Schema {
 			) + "\n\nThis data source reads `lifecycle.defaultTier` through the [Get Settings API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings). The `default_tier` value is null when the API does not return lifecycle default-tier settings.",
 		},
 		Attributes: map[string]superschema.Attribute{
-			"id": superschema.SuperStringAttribute{
-				Common: &schemaR.StringAttribute{
-					MarkdownDescription: "The OneLake default tier resource ID, which is the Workspace ID.",
-					CustomType:          customtypes.UUIDType{},
-				},
-				Resource: &schemaR.StringAttribute{
-					Computed: true,
-					PlanModifiers: []planmodifier.String{
-						stringplanmodifier.UseStateForUnknown(),
-					},
-				},
-				DataSource: &schemaD.StringAttribute{
-					Computed: true,
-				},
-			},
 			"workspace_id": superschema.SuperStringAttribute{
 				Common: &schemaR.StringAttribute{
 					MarkdownDescription: "The Workspace ID.",

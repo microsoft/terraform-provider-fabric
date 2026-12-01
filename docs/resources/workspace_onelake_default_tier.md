@@ -37,10 +37,6 @@ resource "fabric_workspace_onelake_default_tier" "example" {
 
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
-### Read-Only
-
-- `id` (String) The OneLake default tier resource ID, which is the Workspace ID.
-
 <a id="nestedatt--timeouts"></a>
 
 ### Nested Schema for `timeouts`

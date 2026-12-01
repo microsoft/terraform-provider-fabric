@@ -191,7 +191,7 @@ func (r *resourceOneLakeDefaultTier) Delete(ctx context.Context, _ resource.Dele
 
 func (r *resourceOneLakeDefaultTier) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	tflog.Debug(ctx, "IMPORT", map[string]any{"action": "start"})
-	tflog.Trace(ctx, "IMPORT", map[string]any{"id": req.ID})
+	tflog.Trace(ctx, "IMPORT", map[string]any{"workspace_id": req.ID})
 
 	workspaceID, diags := customtypes.NewUUIDValueMust(req.ID)
 	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
@@ -203,8 +203,6 @@ func (r *resourceOneLakeDefaultTier) ImportState(ctx context.Context, req resour
 	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), workspaceID)...)
 
 	tflog.Debug(ctx, "IMPORT", map[string]any{"action": "end"})
 }

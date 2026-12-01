@@ -38,7 +38,6 @@ data "fabric_workspace_onelake_default_tier" "example" {
 ### Read-Only
 
 - `default_tier` (String) The workspace's default OneLake access tier, when lifecycle settings are available.
-- `id` (String) The OneLake default tier resource ID, which is the Workspace ID.
 
 <a id="nestedatt--timeouts"></a>
 

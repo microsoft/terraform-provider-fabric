@@ -13,13 +13,11 @@ import (
 )
 
 type baseOneLakeDefaultTierModel struct {
-	ID          customtypes.UUID `tfsdk:"id"`
 	WorkspaceID customtypes.UUID `tfsdk:"workspace_id"`
 	DefaultTier types.String     `tfsdk:"default_tier"`
 }
 
 func (to *baseOneLakeDefaultTierModel) set(workspaceID string, tier *fabcore.OneLakeAccessTier) {
-	to.ID = customtypes.NewUUIDValue(workspaceID)
 	to.WorkspaceID = customtypes.NewUUIDValue(workspaceID)
 	to.DefaultTier = types.StringPointerValue((*string)(tier))
 }

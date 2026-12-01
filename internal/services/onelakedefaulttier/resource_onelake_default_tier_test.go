@@ -72,7 +72,6 @@ func TestUnit_OneLakeDefaultTierResource_CRUD(t *testing.T) {
 				},
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testResourceItemFQN, "id", workspaceID),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "workspace_id", workspaceID),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "default_tier", string(fabcore.OneLakeAccessTierCool)),
 			),
@@ -91,10 +90,11 @@ func TestUnit_OneLakeDefaultTierResource_CRUD(t *testing.T) {
 			),
 		},
 		{
-			ResourceName:      testResourceItemFQN,
-			ImportState:       true,
-			ImportStateId:     workspaceID,
-			ImportStateVerify: true,
+			ResourceName:                         testResourceItemFQN,
+			ImportState:                          true,
+			ImportStateId:                        workspaceID,
+			ImportStateVerify:                    true,
+			ImportStateVerifyIdentifierAttribute: "workspace_id",
 		},
 	}))
 }
@@ -319,10 +319,11 @@ func TestAcc_OneLakeDefaultTierResource_CRUD(t *testing.T) {
 			),
 		},
 		{
-			ResourceName:      testResourceItemFQN,
-			ImportState:       true,
-			ImportStateId:     workspaceID,
-			ImportStateVerify: true,
+			ResourceName:                         testResourceItemFQN,
+			ImportState:                          true,
+			ImportStateId:                        workspaceID,
+			ImportStateVerify:                    true,
+			ImportStateVerifyIdentifierAttribute: "workspace_id",
 		},
 	}))
 }
