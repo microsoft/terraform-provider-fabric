@@ -7,11 +7,15 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	supertypes "github.com/orange-cloudavenue/terraform-plugin-framework-supertypes"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
+	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
@@ -37,7 +41,32 @@ func (d *dataSourceSemanticModelConnectionBindings) Metadata(_ context.Context, 
 }
 
 func (d *dataSourceSemanticModelConnectionBindings) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
-	resp.Schema = itemSchema(true).GetDataSource(ctx)
+	s := itemSchema(true).GetDataSource(ctx)
+
+	resp.Schema = schema.Schema{
+		MarkdownDescription: s.GetMarkdownDescription(),
+		Attributes: map[string]schema.Attribute{
+			"workspace_id": schema.StringAttribute{
+				MarkdownDescription: workspaceIDDescription,
+				Required:            true,
+				CustomType:          customtypes.UUIDType{},
+			},
+			"semantic_model_id": schema.StringAttribute{
+				MarkdownDescription: semanticModelIDDescription,
+				Required:            true,
+				CustomType:          customtypes.UUIDType{},
+			},
+			"values": schema.SetNestedAttribute{
+				MarkdownDescription: "The set of connection bindings for the semantic model.",
+				Computed:            true,
+				CustomType:          supertypes.NewSetNestedObjectTypeOf[connectionBindingPropertiesModel](ctx),
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: s.Attributes,
+				},
+			},
+			"timeouts": timeouts.Attributes(ctx),
+		},
+	}
 }
 
 func (d *dataSourceSemanticModelConnectionBindings) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {

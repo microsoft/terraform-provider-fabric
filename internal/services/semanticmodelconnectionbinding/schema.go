@@ -4,8 +4,6 @@
 package semanticmodelconnectionbinding
 
 import (
-	"maps"
-
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema" //revive:disable-line:import-alias-naming
@@ -24,11 +22,18 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
 )
 
+const (
+	workspaceIDDescription     = "The workspace ID that contains the semantic model."
+	semanticModelIDDescription = "The semantic model ID."
+)
+
 func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-parameter
-	attributes := superschema.Attributes{
-		"workspace_id": superschema.SuperStringAttribute{
+	attributes := bindingAttributes(isList)
+
+	if !isList {
+		attributes["workspace_id"] = superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
-				MarkdownDescription: "The workspace ID that contains the semantic model.",
+				MarkdownDescription: workspaceIDDescription,
 				CustomType:          customtypes.UUIDType{},
 			},
 			Resource: &schemaR.StringAttribute{
@@ -38,10 +43,10 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				},
 			},
 			DataSource: &schemaD.StringAttribute{Required: true},
-		},
-		"semantic_model_id": superschema.SuperStringAttribute{
+		}
+		attributes["semantic_model_id"] = superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
-				MarkdownDescription: "The semantic model ID.",
+				MarkdownDescription: semanticModelIDDescription,
 				CustomType:          customtypes.UUIDType{},
 			},
 			Resource: &schemaR.StringAttribute{
@@ -51,8 +56,8 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				},
 			},
 			DataSource: &schemaD.StringAttribute{Required: true},
-		},
-		"timeouts": superschema.TimeoutAttribute{
+		}
+		attributes["timeouts"] = superschema.TimeoutAttribute{
 			Resource: &superschema.ResourceTimeoutAttribute{
 				Create: true,
 				Read:   true,
@@ -60,19 +65,7 @@ func itemSchema(isList bool) superschema.Schema { //revive:disable-line:flag-par
 				Delete: true,
 			},
 			DataSource: &superschema.DatasourceTimeoutAttribute{Read: true},
-		},
-	}
-
-	if isList {
-		attributes["values"] = superschema.SuperSetNestedAttributeOf[connectionBindingPropertiesModel]{
-			DataSource: &schemaD.SetNestedAttribute{
-				MarkdownDescription: "The set of connection bindings for the semantic model.",
-				Computed:            true,
-			},
-			Attributes: bindingAttributes(true),
 		}
-	} else {
-		maps.Copy(attributes, bindingAttributes(false))
 	}
 
 	return superschema.Schema{
