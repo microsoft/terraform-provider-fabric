@@ -680,6 +680,7 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		workspaceogr.NewDataSourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewDataSourceWorkspaceNetworkCommunicationPolicy,
 		workspaceonelakeimmutability.NewDataSourceWorkspaceOneLakeImmutabilityPolicy,
+		workspaceonelakeimmutability.NewDataSourceWorkspaceOneLakeImmutabilityPolicies,
 		workspaceiar.NewDataSourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewDataSourceWorkspaceRoleAssignment,
 		workspacera.NewDataSourceWorkspaceRoleAssignments,

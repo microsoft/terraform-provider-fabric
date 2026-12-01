@@ -13,14 +13,23 @@ import (
 )
 
 func getImmutabilityPolicy(ctx context.Context, client *fabcore.OneLakeSettingsClient, workspaceID, scope string) (fabcore.ImmutabilityPolicy, bool, diag.Diagnostics) {
-	response, err := client.GetSettings(ctx, workspaceID, nil)
-	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound); diags.HasError() {
+	policies, diags := getImmutabilityPolicies(ctx, client, workspaceID)
+	if diags.HasError() {
 		return fabcore.ImmutabilityPolicy{}, false, diags
 	}
 
-	policy, found := findImmutabilityPolicy(response.ImmutabilityPolicies, scope)
+	policy, found := findImmutabilityPolicy(policies, scope)
 
 	return policy, found, nil
+}
+
+func getImmutabilityPolicies(ctx context.Context, client *fabcore.OneLakeSettingsClient, workspaceID string) ([]fabcore.ImmutabilityPolicy, diag.Diagnostics) {
+	response, err := client.GetSettings(ctx, workspaceID, nil)
+	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound); diags.HasError() {
+		return nil, diags
+	}
+
+	return response.ImmutabilityPolicies, nil
 }
 
 func findImmutabilityPolicy(policies []fabcore.ImmutabilityPolicy, scope string) (fabcore.ImmutabilityPolicy, bool) {
