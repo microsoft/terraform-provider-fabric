@@ -179,60 +179,6 @@ func TestUnit_OneLakeDefaultTierResource_UpdateError(t *testing.T) {
 	}))
 }
 
-func TestUnit_OneLakeDefaultTierResource_UpdateMissingModifyResponse(t *testing.T) {
-	workspaceID := testhelp.RandomUUID()
-	fakeServer := fakes.NewFakeServer()
-	state := &oneLakeDefaultTierState{}
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(state)
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyDefaultTier = fakeModifyDefaultTier(state)
-
-	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
-		{
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": workspaceID,
-					"default_tier": string(fabcore.OneLakeAccessTierCool),
-				},
-			),
-		},
-		{
-			PreConfig: func() {
-				fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyDefaultTier = fakeModifyDefaultTierMissingResponse()
-			},
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": workspaceID,
-					"default_tier": string(fabcore.OneLakeAccessTierCold),
-				},
-			),
-			ExpectError: regexp.MustCompile(`Modify Default Tier API did not return the resulting tier`),
-		},
-	}))
-}
-
-func TestUnit_OneLakeDefaultTierResource_MissingModifyResponse(t *testing.T) {
-	fakeServer := fakes.NewFakeServer()
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyDefaultTier = fakeModifyDefaultTierMissingResponse()
-
-	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
-		{
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": testhelp.RandomUUID(),
-					"default_tier": string(fabcore.OneLakeAccessTierCool),
-				},
-			),
-			ExpectError: regexp.MustCompile(`Modify Default Tier API did not return the resulting tier`),
-		},
-	}))
-}
-
 func TestUnit_OneLakeDefaultTierResource_ReadNotFoundRemovesState(t *testing.T) {
 	workspaceID := testhelp.RandomUUID()
 	fakeServer := fakes.NewFakeServer()

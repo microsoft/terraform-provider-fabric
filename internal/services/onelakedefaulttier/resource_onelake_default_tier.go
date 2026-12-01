@@ -92,15 +92,6 @@ func (r *resourceOneLakeDefaultTier) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	if respCreate.DefaultTier == nil {
-		resp.Diagnostics.AddError(
-			"Missing OneLake Default Tier",
-			fmt.Sprintf("The Modify Default Tier API did not return the resulting tier for workspace %s.", plan.WorkspaceID.ValueString()),
-		)
-
-		return
-	}
-
 	plan.set(plan.WorkspaceID.ValueString(), respCreate.DefaultTier)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 
@@ -160,15 +151,6 @@ func (r *resourceOneLakeDefaultTier) Update(ctx context.Context, req resource.Up
 
 	respUpdate, err := r.client.ModifyDefaultTier(ctx, plan.WorkspaceID.ValueString(), fabcore.OneLakeAccessTier(plan.DefaultTier.ValueString()), nil)
 	if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	if respUpdate.DefaultTier == nil {
-		resp.Diagnostics.AddError(
-			"Missing OneLake Default Tier",
-			fmt.Sprintf("The Modify Default Tier API did not return the resulting tier for workspace %s.", plan.WorkspaceID.ValueString()),
-		)
-
 		return
 	}
 

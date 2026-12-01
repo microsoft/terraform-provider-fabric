@@ -51,15 +51,6 @@ func fakeModifyDefaultTier(
 	}
 }
 
-func fakeModifyDefaultTierMissingResponse() func(ctx context.Context, workspaceID string, defaultTier fabcore.OneLakeAccessTier, options *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
-	return func(_ context.Context, _ string, _ fabcore.OneLakeAccessTier, _ *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
-		resp = azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse]{}
-		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientModifyDefaultTierResponse{}, nil)
-
-		return resp, errResp
-	}
-}
-
 func fakeModifyDefaultTierError() func(ctx context.Context, workspaceID string, defaultTier fabcore.OneLakeAccessTier, options *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
 	return func(_ context.Context, _ string, _ fabcore.OneLakeAccessTier, _ *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
 		errResp.SetError(fabfake.SetResponseError(http.StatusBadRequest, "InvalidInput", "Invalid OneLake access tier"))
