@@ -4,12 +4,8 @@
 package workspaceonelakeimmutability
 
 import (
-	"context"
-
 	timeoutsD "github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts" //revive:disable-line:import-alias-naming
 	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"   //revive:disable-line:import-alias-naming
-	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
@@ -22,32 +18,19 @@ type baseWorkspaceOneLakeImmutabilityPolicyModel struct {
 	RetentionDays types.Int64      `tfsdk:"retention_days"`
 }
 
-func (to *baseWorkspaceOneLakeImmutabilityPolicyModel) set(_ context.Context, workspaceID string, from fabcore.ImmutabilityPolicy) diag.Diagnostics {
-	var diags diag.Diagnostics
-
-	if from.Scope == nil {
-		diags.AddError(
-			"Invalid OneLake immutability policy response",
-			"The API response did not include the policy scope.",
-		)
-
-		return diags
-	}
-
-	if from.RetentionDays == nil {
-		diags.AddError(
-			"Invalid OneLake immutability policy response",
-			"The API response did not include the policy retention period.",
-		)
-
-		return diags
-	}
-
+func (to *baseWorkspaceOneLakeImmutabilityPolicyModel) set(workspaceID string, from fabcore.ImmutabilityPolicy) {
 	to.WorkspaceID = customtypes.NewUUIDValue(workspaceID)
-	to.Scope = types.StringValue(string(*from.Scope))
-	to.RetentionDays = types.Int64Value(int64(*from.RetentionDays))
 
-	return nil
+	to.Scope = types.StringPointerValue((*string)(from.Scope))
+
+	var retentionDays *int64
+
+	if from.RetentionDays != nil {
+		value := int64(*from.RetentionDays)
+		retentionDays = &value
+	}
+
+	to.RetentionDays = types.Int64PointerValue(retentionDays)
 }
 
 /*
@@ -74,36 +57,12 @@ type requestModifyWorkspaceOneLakeImmutabilityPolicy struct {
 	fabcore.ImmutabilityPolicyRequest
 }
 
-func (to *requestModifyWorkspaceOneLakeImmutabilityPolicy) set(from resourceWorkspaceOneLakeImmutabilityPolicyModel) diag.Diagnostics {
-	retentionDaysValue := from.RetentionDays.ValueInt64()
-	if retentionDaysValue < 1 || retentionDaysValue > maxRetentionDays {
-		var diags diag.Diagnostics
-		diags.AddAttributeError(
-			path.Root("retention_days"),
-			"Invalid retention period",
-			"The retention period must be between one day and the maximum value supported by the Fabric API.",
-		)
-
-		return diags
-	}
-
+func (to *requestModifyWorkspaceOneLakeImmutabilityPolicy) set(from resourceWorkspaceOneLakeImmutabilityPolicyModel) {
 	scope := fabcore.ImmutabilityScope(from.Scope.ValueString())
-	retentionDays := int32(retentionDaysValue)
+	retentionDays := int32(from.RetentionDays.ValueInt64()) //nolint:gosec // The schema validator enforces the SDK int32 range.
 
 	to.ImmutabilityPolicyRequest = fabcore.ImmutabilityPolicyRequest{
 		Scope:         &scope,
 		RetentionDays: &retentionDays,
 	}
-
-	return nil
-}
-
-func findImmutabilityPolicy(policies []fabcore.ImmutabilityPolicy, scope string) (fabcore.ImmutabilityPolicy, bool) {
-	for _, policy := range policies {
-		if policy.Scope != nil && string(*policy.Scope) == scope {
-			return policy, true
-		}
-	}
-
-	return fabcore.ImmutabilityPolicy{}, false
 }

@@ -72,7 +72,7 @@ func fakeModifyOneLakeImmutabilityPolicy(
 			return resp, errResp
 		}
 
-		if store.policy != nil && request.RetentionDays != nil && *request.RetentionDays < *store.policy.RetentionDays {
+		if store.policy != nil && store.policy.RetentionDays != nil && request.RetentionDays != nil && *request.RetentionDays < *store.policy.RetentionDays {
 			errResp.SetError(fabfake.SetResponseError(http.StatusBadRequest, "RetentionDaysReductionNotAllowed", "Retention days cannot be reduced"))
 			resp.SetResponse(http.StatusBadRequest, fabcore.OneLakeSettingsClientModifyImmutabilityPolicyResponse{}, nil)
 
@@ -98,6 +98,17 @@ type setPolicyBeforeApply struct {
 func (c setPolicyBeforeApply) CheckPlan(context.Context, plancheck.CheckPlanRequest, *plancheck.CheckPlanResponse) {
 	policy := newOneLakeImmutabilityPolicy(c.retentionDays)
 	c.store.policy = &policy
+}
+
+type setPolicyWithoutRetentionBeforeApply struct {
+	store *oneLakeImmutabilityPolicyStore
+}
+
+func (c setPolicyWithoutRetentionBeforeApply) CheckPlan(context.Context, plancheck.CheckPlanRequest, *plancheck.CheckPlanResponse) {
+	scope := fabcore.ImmutabilityScopeDiagnosticLogs
+	c.store.policy = &fabcore.ImmutabilityPolicy{
+		Scope: &scope,
+	}
 }
 
 func newOneLakeImmutabilityPolicy(retentionDays int32) fabcore.ImmutabilityPolicy {

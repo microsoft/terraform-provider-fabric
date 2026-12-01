@@ -96,9 +96,7 @@ func (d *dataSourceWorkspaceOneLakeImmutabilityPolicy) Read(ctx context.Context,
 		return
 	}
 
-	if resp.Diagnostics.Append(data.set(ctx, data.WorkspaceID.ValueString(), policy)...); resp.Diagnostics.HasError() {
-		return
-	}
+	data.set(data.WorkspaceID.ValueString(), policy)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, data)...)
 

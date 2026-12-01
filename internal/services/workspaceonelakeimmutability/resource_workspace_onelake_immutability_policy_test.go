@@ -69,6 +69,18 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_Attributes(t *testing.T
 			),
 			ExpectError: regexp.MustCompile(`retention_days`),
 		},
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(
+				testResourceItemHeader,
+				map[string]any{
+					"workspace_id":   workspaceID,
+					"scope":          string(fabcore.ImmutabilityScopeDiagnosticLogs),
+					"retention_days": int(1 << 31),
+				},
+			),
+			ExpectError: regexp.MustCompile(`must be between 1 and 2147483647`),
+		},
 	}))
 }
 
@@ -157,6 +169,52 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecrease
 			ExpectError: regexp.MustCompile(`Retention period cannot be reduced`),
 		},
 	}))
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_NilRetentionAtApply(t *testing.T) {
+	store := &oneLakeImmutabilityPolicyStore{}
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(store)
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyImmutabilityPolicy = fakeModifyOneLakeImmutabilityPolicy(store)
+
+	workspaceID := testhelp.RandomUUID()
+	scope := string(fabcore.ImmutabilityScopeDiagnosticLogs)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(
+				testResourceItemHeader,
+				map[string]any{
+					"workspace_id":   workspaceID,
+					"scope":          scope,
+					"retention_days": 7,
+				},
+			),
+		},
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(
+				testResourceItemHeader,
+				map[string]any{
+					"workspace_id":   workspaceID,
+					"scope":          scope,
+					"retention_days": 8,
+				},
+			),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					setPolicyWithoutRetentionBeforeApply{store: store},
+					plancheck.ExpectResourceAction(testResourceItemFQN, plancheck.ResourceActionUpdate),
+				},
+			},
+			ExpectError: regexp.MustCompile(`The API response did not include the policy retention period`),
+		},
+	}))
+
+	if store.modifyCalls != 1 {
+		t.Fatalf("expected no modify request after the remote policy returned null retention; got %d calls", store.modifyCalls)
+	}
 }
 
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_ModifyError(t *testing.T) {
