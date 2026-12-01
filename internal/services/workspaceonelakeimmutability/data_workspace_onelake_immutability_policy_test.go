@@ -71,6 +71,30 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource(t *testing.T) {
 	}))
 }
 
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_NilRetention(t *testing.T) {
+	scope := fabcore.ImmutabilityScopeDiagnosticLogs
+	store := &oneLakeImmutabilityPolicyStore{
+		policy: &fabcore.ImmutabilityPolicy{
+			Scope: &scope,
+		},
+	}
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(store)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			Config: at.CompileConfig(
+				testDataSourceItemHeader,
+				map[string]any{
+					"workspace_id": testhelp.RandomUUID(),
+					"scope":        string(scope),
+				},
+			),
+			Check: resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "retention_days"),
+		},
+	}))
+}
+
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_NotFound(t *testing.T) {
 	fakeServer := fakes.NewFakeServer()
 	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{})
@@ -106,47 +130,6 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_GetError(t *testing.T
 				},
 			),
 			ExpectError: regexp.MustCompile(common.ErrorReadHeader),
-		},
-	}))
-}
-
-func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_InvalidResponse(t *testing.T) {
-	scope := fabcore.ImmutabilityScopeDiagnosticLogs
-	invalidPolicy := fabcore.ImmutabilityPolicy{
-		Scope: &scope,
-	}
-
-	fakeServer := fakes.NewFakeServer()
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{policy: &invalidPolicy})
-
-	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
-		{
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id": testhelp.RandomUUID(),
-					"scope":        string(fabcore.ImmutabilityScopeDiagnosticLogs),
-				},
-			),
-			ExpectError: regexp.MustCompile(`Invalid OneLake immutability policy response`),
-		},
-	}))
-}
-
-func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_InvalidRetention(t *testing.T) {
-	fakeServer := fakes.NewFakeServer()
-	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{policy: ptrPolicy(0)})
-
-	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
-		{
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id": testhelp.RandomUUID(),
-					"scope":        string(fabcore.ImmutabilityScopeDiagnosticLogs),
-				},
-			),
-			ExpectError: regexp.MustCompile(`Invalid OneLake immutability policy response`),
 		},
 	}))
 }

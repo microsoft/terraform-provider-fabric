@@ -19,29 +19,16 @@ func getImmutabilityPolicy(ctx context.Context, client *fabcore.OneLakeSettingsC
 	}
 
 	policy, found := findImmutabilityPolicy(response.ImmutabilityPolicies, scope)
-	if !found {
-		return fabcore.ImmutabilityPolicy{}, false, nil
+
+	return policy, found, nil
+}
+
+func findImmutabilityPolicy(policies []fabcore.ImmutabilityPolicy, scope string) (fabcore.ImmutabilityPolicy, bool) {
+	for _, policy := range policies {
+		if policy.Scope != nil && string(*policy.Scope) == scope {
+			return policy, true
+		}
 	}
 
-	if policy.RetentionDays == nil {
-		var diags diag.Diagnostics
-		diags.AddError(
-			"Invalid OneLake immutability policy response",
-			"The API response did not include the policy retention period.",
-		)
-
-		return fabcore.ImmutabilityPolicy{}, false, diags
-	}
-
-	if *policy.RetentionDays < 1 {
-		var diags diag.Diagnostics
-		diags.AddError(
-			"Invalid OneLake immutability policy response",
-			"The API response included a retention period less than one day.",
-		)
-
-		return fabcore.ImmutabilityPolicy{}, false, diags
-	}
-
-	return policy, true, nil
+	return fabcore.ImmutabilityPolicy{}, false
 }

@@ -138,9 +138,7 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Read(ctx context.Context, r
 		return
 	}
 
-	if resp.Diagnostics.Append(state.set(ctx, state.WorkspaceID.ValueString(), policy)...); resp.Diagnostics.HasError() {
-		return
-	}
+	state.set(state.WorkspaceID.ValueString(), policy)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 
@@ -186,14 +184,22 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Delete(ctx context.Context,
 		return
 	}
 
+	warningDetail := fmt.Sprintf(
+		"The Fabric API does not support deleting or resetting the OneLake immutability policy for workspace %q and scope %q. Terraform will remove the resource from state, but the remote policy remains configured.",
+		state.WorkspaceID.ValueString(),
+		state.Scope.ValueString(),
+	)
+	if !state.RetentionDays.IsNull() && !state.RetentionDays.IsUnknown() {
+		warningDetail = fmt.Sprintf(
+			"%s The remote policy has a %d-day immutability period.",
+			warningDetail,
+			state.RetentionDays.ValueInt64(),
+		)
+	}
+
 	resp.Diagnostics.AddWarning(
 		"OneLake immutability policy remains configured",
-		fmt.Sprintf(
-			"The Fabric API does not support deleting or resetting the OneLake immutability policy for workspace %q and scope %q. Terraform will remove the resource from state, but the remote policy remains configured with a %d-day immutability period.",
-			state.WorkspaceID.ValueString(),
-			state.Scope.ValueString(),
-			state.RetentionDays.ValueInt64(),
-		),
+		warningDetail,
 	)
 }
 
@@ -252,15 +258,13 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) modify(ctx context.Context,
 	}
 
 	if found {
-		if diags := validateRetentionNotReduced(plan.RetentionDays.ValueInt64(), int64(*currentPolicy.RetentionDays)); diags.HasError() {
+		if diags := validateRetentionNotReduced(plan.RetentionDays.ValueInt64(), currentPolicy.RetentionDays); diags.HasError() {
 			return diags
 		}
 	}
 
 	var request requestModifyWorkspaceOneLakeImmutabilityPolicy
-	if diags := request.set(*plan); diags.HasError() {
-		return diags
-	}
+	request.set(*plan)
 
 	_, err := r.client.ModifyImmutabilityPolicy(ctx, plan.WorkspaceID.ValueString(), request.ImmutabilityPolicyRequest, nil)
 	if diags := utils.GetDiagsFromError(ctx, err, operation, nil); diags.HasError() {
@@ -281,7 +285,9 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) modify(ctx context.Context,
 		return diags
 	}
 
-	return plan.set(ctx, plan.WorkspaceID.ValueString(), updatedPolicy)
+	plan.set(plan.WorkspaceID.ValueString(), updatedPolicy)
+
+	return nil
 }
 
 func retentionDecreaseDiagnostics(requested, current int64) diag.Diagnostics {
@@ -295,9 +301,19 @@ func retentionDecreaseDiagnostics(requested, current int64) diag.Diagnostics {
 	return diags
 }
 
-func validateRetentionNotReduced(requested, current int64) diag.Diagnostics {
-	if requested < current {
-		return retentionDecreaseDiagnostics(requested, current)
+func validateRetentionNotReduced(requested int64, current *int32) diag.Diagnostics {
+	if current == nil {
+		var diags diag.Diagnostics
+		diags.AddError(
+			"Invalid OneLake immutability policy response",
+			"The API response did not include the policy retention period.",
+		)
+
+		return diags
+	}
+
+	if requested < int64(*current) {
+		return retentionDecreaseDiagnostics(requested, int64(*current))
 	}
 
 	return nil
