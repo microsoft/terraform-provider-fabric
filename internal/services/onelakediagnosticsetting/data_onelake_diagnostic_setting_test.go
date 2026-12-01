@@ -53,9 +53,8 @@ func TestUnit_OneLakeDiagnosticSettingDataSource(t *testing.T) {
 			Status: new("Enabled"),
 			Destination: &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 				Type: new("Lakehouse"),
-				Lakehouse: &fabcore.ItemReferenceByVariable{
-					ReferenceType:     to.Ptr(fabcore.ItemReferenceTypeByVariable),
-					VariableReference: new("$(/Library/Name)"),
+				Lakehouse: &fabcore.ItemReference{
+					ReferenceType: to.Ptr(fabcore.ItemReferenceType("ByName")),
 				},
 			},
 		},

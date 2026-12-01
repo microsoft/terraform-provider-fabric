@@ -183,6 +183,65 @@ func TestUnit_OneLakeDiagnosticSettingResource_CRUD(t *testing.T) {
 	resource.ParallelTest(t, testCase)
 }
 
+func TestUnit_OneLakeDiagnosticSettingResource_DestroyEnabled(t *testing.T) {
+	workspaceID := testhelp.RandomUUID()
+	destinationWorkspaceID := testhelp.RandomUUID()
+	destinationItemID := testhelp.RandomUUID()
+	serverFactory, state := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{
+		workspaceID: {
+			Status: new("Disabled"),
+		},
+	})
+
+	testCase := testhelp.NewTestUnitCase(t, &testResourceItemFQN, serverFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(
+				testResourceItemHeader,
+				map[string]any{
+					"workspace_id": workspaceID,
+					"status":       "Enabled",
+					"destination": map[string]any{
+						"lakehouse": map[string]any{
+							"workspace_id": destinationWorkspaceID,
+							"item_id":      destinationItemID,
+						},
+					},
+				},
+			),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Enabled"),
+				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.workspace_id", destinationWorkspaceID),
+				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.item_id", destinationItemID),
+			),
+		},
+	})
+
+	testCase.CheckDestroy = func(_ *terraform.State) error {
+		settings, ok := state.settings[workspaceID]
+		if !ok {
+			return errors.New("expected OneLake diagnostic settings to remain in fake state after destroy")
+		}
+
+		if settings.Status == nil || *settings.Status != "Disabled" {
+			return errors.New("expected destroy to disable OneLake diagnostics")
+		}
+
+		destination, ok := settings.Destination.(*fabcore.LakehouseOneLakeDiagnosticSettingsDestination)
+		if !ok || destination.Lakehouse != nil {
+			return errors.New("expected destroy to clear the Lakehouse destination")
+		}
+
+		if state.noPreviousSettingsErrorCount != 0 {
+			return errors.New("expected destroy from Enabled to modify settings instead of using the already-cleared path")
+		}
+
+		return nil
+	}
+
+	resource.ParallelTest(t, testCase)
+}
+
 func TestUnit_OneLakeDiagnosticSettingResource_ImportState(t *testing.T) {
 	workspaceID := testhelp.RandomUUID()
 	serverFactory, _ := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{

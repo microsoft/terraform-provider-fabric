@@ -163,16 +163,9 @@ type requestModifyOneLakeDiagnosticSetting struct {
 }
 
 func (to *requestModifyOneLakeDiagnosticSetting) set(ctx context.Context, from resourceOneLakeDiagnosticSettingModel) diag.Diagnostics {
-	if from.Status.IsNull() || from.Status.IsUnknown() {
+	if from.Status.IsUnknown() {
 		return diag.Diagnostics{
 			diag.NewAttributeErrorDiagnostic(path.Root("status"), common.ErrorAttConfigMissing, "A known status is required to modify OneLake diagnostics."),
-		}
-	}
-
-	status := from.Status.ValueString()
-	if status != diagnosticStatusEnabled && status != diagnosticStatusDisabled {
-		return diag.Diagnostics{
-			diag.NewAttributeErrorDiagnostic(path.Root("status"), common.ErrorInvalidValue, "Status must be either `Enabled` or `Disabled`."),
 		}
 	}
 
@@ -180,12 +173,6 @@ func (to *requestModifyOneLakeDiagnosticSetting) set(ctx context.Context, from r
 	to.Destination = nil
 
 	if from.Destination.IsNull() {
-		if status == diagnosticStatusEnabled {
-			return diag.Diagnostics{
-				diag.NewAttributeErrorDiagnostic(path.Root("destination"), common.ErrorAttConfigMissing, "A Lakehouse destination is required when diagnostics are enabled."),
-			}
-		}
-
 		to.Destination = &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 			Type: new(destinationTypeLakehouse),
 		}
@@ -204,9 +191,9 @@ func (to *requestModifyOneLakeDiagnosticSetting) set(ctx context.Context, from r
 		return diags
 	}
 
-	if destination.Lakehouse.IsNull() || destination.Lakehouse.IsUnknown() {
+	if destination.Lakehouse.IsUnknown() {
 		return diag.Diagnostics{
-			diag.NewAttributeErrorDiagnostic(path.Root("destination").AtName("lakehouse"), common.ErrorAttConfigMissing, "A Lakehouse reference is required when a destination is configured."),
+			diag.NewAttributeErrorDiagnostic(path.Root("destination").AtName("lakehouse"), common.ErrorInvalidValue, "The Lakehouse reference must be known before modifying OneLake diagnostics."),
 		}
 	}
 
@@ -215,9 +202,9 @@ func (to *requestModifyOneLakeDiagnosticSetting) set(ctx context.Context, from r
 		return diags
 	}
 
-	if lakehouse.WorkspaceID.IsNull() || lakehouse.WorkspaceID.IsUnknown() || lakehouse.ItemID.IsNull() || lakehouse.ItemID.IsUnknown() {
+	if lakehouse.WorkspaceID.IsUnknown() || lakehouse.ItemID.IsUnknown() {
 		return diag.Diagnostics{
-			diag.NewAttributeErrorDiagnostic(path.Root("destination").AtName("lakehouse"), common.ErrorAttConfigMissing, "The Lakehouse workspace and item IDs must be known."),
+			diag.NewAttributeErrorDiagnostic(path.Root("destination").AtName("lakehouse"), common.ErrorInvalidValue, "The Lakehouse workspace and item IDs must be known."),
 		}
 	}
 

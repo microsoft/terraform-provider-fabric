@@ -261,6 +261,7 @@ func (r *resourceOneLakeDiagnosticSetting) modifyDiagnostics(
 	return utils.GetDiagsFromError(ctx, err, operation, nil), false
 }
 
+// isNoPreviousSettingsError recognizes the API response for resetting diagnostics that are already absent.
 func isNoPreviousSettingsError(err error) bool {
 	var responseError *fabcore.ResponseError
 
@@ -289,6 +290,7 @@ func isNoPreviousSettingsError(err error) bool {
 	return false
 }
 
+// isDisabledWithoutDestination limits that exception to requests whose target state is disabled with no destination.
 func isDisabledWithoutDestination(settings fabcore.OneLakeDiagnosticSettings) bool {
 	if settings.Status == nil || *settings.Status != diagnosticStatusDisabled {
 		return false
