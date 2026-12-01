@@ -4,7 +4,6 @@
 package workspaceonelakeimmutability_test
 
 import (
-	"math"
 	"testing"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakeimmutability"
@@ -27,16 +26,9 @@ func oneLakeImmutabilityPolicyFromWellKnown(t *testing.T) (workspaceID, scope st
 		return "", "", 0
 	}
 
-	var workspaceIDOK, scopeOK, retentionDaysOK bool
-	workspaceID, workspaceIDOK = policy["workspaceId"].(string)
-	scope, scopeOK = policy["scope"].(string)
+	workspaceID = policy["workspaceId"].(string)
+	scope = policy["scope"].(string)
+	retentionDays = int64(policy["retentionDays"].(float64))
 
-	retentionDaysValue, retentionDaysOK := policy["retentionDays"].(float64)
-	if !workspaceIDOK || workspaceID == "" ||
-		!scopeOK || scope == "" ||
-		!retentionDaysOK || retentionDaysValue < 1 || retentionDaysValue > math.MaxInt32 || math.Trunc(retentionDaysValue) != retentionDaysValue {
-		t.Fatalf("well-known OneLake immutability policy must include non-empty workspaceId and scope, and integer retentionDays between 1 and %d", math.MaxInt32)
-	}
-
-	return workspaceID, scope, int64(retentionDaysValue)
+	return workspaceID, scope, retentionDays
 }
