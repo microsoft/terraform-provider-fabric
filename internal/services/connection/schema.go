@@ -100,8 +100,7 @@ func itemSchema(ctx context.Context, isList bool) superschema.Schema { //revive:
 					},
 				},
 				DataSource: &schemaD.StringAttribute{
-					Computed:            true,
-					MarkdownDescription: "Includes cloud, on-premises gateway, personal gateway, virtual network gateway, and streaming virtual network gateway connections.",
+					Computed: true,
 				},
 			},
 			"privacy_level": superschema.StringAttribute{

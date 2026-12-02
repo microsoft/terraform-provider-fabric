@@ -51,7 +51,7 @@ Optional:
 Read-Only:
 
 - `connection_details` (Attributes) The Connection connection details. (see [below for nested schema](#nestedatt--values--connection_details))
-- `connectivity_type` (String) The Connection connectivity type. Includes cloud, on-premises gateway, personal gateway, virtual network gateway, and streaming virtual network gateway connections.
+- `connectivity_type` (String) The Connection connectivity type.
 - `credential_details` (Attributes) The Connection credential details. (see [below for nested schema](#nestedatt--values--credential_details))
 - `display_name` (String) The Connection display name.
 - `id` (String) The Connection ID.
