@@ -126,10 +126,6 @@ func (to *baseConnectionModel[ConnectionDetails, CredentialDetails]) set(ctx con
 	to.CredentialDetails = credentialDetails
 
 	// connectivity type specific information
-	to.GatewayID = customtypes.NewUUIDNull()
-	to.AllowConnectionUsageInGateway = types.BoolNull()
-	to.AllowUsageInUserControlledCode = types.BoolNull()
-
 	switch v := from.(type) {
 	case *fabcore.ShareableCloudConnection:
 		if v.AllowConnectionUsageInGateway != nil {
@@ -143,11 +139,15 @@ func (to *baseConnectionModel[ConnectionDetails, CredentialDetails]) set(ctx con
 		} else {
 			to.AllowUsageInUserControlledCode = types.BoolValue(false) // default is false
 		}
-	case *fabcore.PersonalCloudConnection:
+	case *fabcore.VirtualNetworkGatewayConnection:
 		to.GatewayID = customtypes.NewUUIDPointerValue(v.GatewayID)
-		to.AllowConnectionUsageInGateway = types.BoolPointerValue(v.AllowConnectionUsageInGateway)
+		// keep it here due to default being "false"
+		to.AllowConnectionUsageInGateway = types.BoolNull()
+		to.AllowUsageInUserControlledCode = types.BoolNull()
 	default:
-		to.GatewayID = customtypes.NewUUIDPointerValue(fromConnection.GatewayID)
+		diags.AddError("unexpected connectivity type", "unsupported connection classification type")
+
+		return diags
 	}
 
 	return nil
