@@ -21,6 +21,7 @@ var AllowedJobTypesByItemType = map[string][]string{ //nolint:gochecknoglobals
 	"copyjob":      {"Execute"},
 	"dataflow":     {"Execute", "ApplyChanges"},
 	"datapipeline": {"Execute"},
+	"graphmodel":   {"RefreshGraph"},
 	"lakehouse":    {"RefreshMaterializedLakeViews"},
 }
 
