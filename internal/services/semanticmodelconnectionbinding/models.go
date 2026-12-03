@@ -28,7 +28,6 @@ func (to *connectionDetailsModel) set(from fabcore.ListConnectionDetails) {
 }
 
 type connectionBindingPropertiesModel struct {
-	ID                types.String                                                 `tfsdk:"id"`
 	ConnectionID      customtypes.UUID                                             `tfsdk:"connection_id"`
 	ConnectivityType  types.String                                                 `tfsdk:"connectivity_type"`
 	ConnectionDetails supertypes.SingleNestedObjectValueOf[connectionDetailsModel] `tfsdk:"connection_details"`
@@ -36,14 +35,13 @@ type connectionBindingPropertiesModel struct {
 	GatewayID         customtypes.UUID                                             `tfsdk:"gateway_id"`
 }
 
-func (to *connectionBindingPropertiesModel) set(ctx context.Context, workspaceID, semanticModelID string, from fabcore.ItemConnection) diag.Diagnostics {
+func (to *connectionBindingPropertiesModel) set(ctx context.Context, from fabcore.ItemConnection) diag.Diagnostics {
 	if from.ConnectionDetails == nil || from.ConnectionDetails.Path == nil || from.ConnectionDetails.Type == nil || from.ConnectivityType == nil {
 		return diag.Diagnostics{
 			diag.NewErrorDiagnostic("Invalid connection binding response", "The API response is missing required connection details or connectivity type."),
 		}
 	}
 
-	to.ID = types.StringValue(connectionBindingIdentifier(workspaceID, semanticModelID, *from.ConnectionDetails.Path, *from.ConnectionDetails.Type))
 	to.ConnectionID = customtypes.NewUUIDPointerValue(from.ID)
 	to.ConnectivityType = types.StringPointerValue((*string)(from.ConnectivityType))
 	to.DisplayName = types.StringPointerValue(from.DisplayName)
@@ -84,7 +82,7 @@ func (to *dataSourceSemanticModelConnectionBindingsModel) setValues(ctx context.
 
 	for _, binding := range from {
 		var bindingModel connectionBindingPropertiesModel
-		if diags := bindingModel.set(ctx, to.WorkspaceID.ValueString(), to.SemanticModelID.ValueString(), binding); diags.HasError() {
+		if diags := bindingModel.set(ctx, binding); diags.HasError() {
 			return diags
 		}
 

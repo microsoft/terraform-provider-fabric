@@ -110,7 +110,7 @@ func (d *dataSourceSemanticModelConnectionBinding) Read(ctx context.Context, req
 		return
 	}
 
-	if resp.Diagnostics.Append(data.set(ctx, data.WorkspaceID.ValueString(), data.SemanticModelID.ValueString(), binding)...); resp.Diagnostics.HasError() {
+	if resp.Diagnostics.Append(data.set(ctx, binding)...); resp.Diagnostics.HasError() {
 		return
 	}
 

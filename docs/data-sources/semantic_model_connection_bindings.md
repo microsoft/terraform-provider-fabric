@@ -57,7 +57,6 @@ Read-Only:
 - `connectivity_type` (String) The connectivity type of the binding. `None` means the data-source reference is unbound.
 - `display_name` (String) The display name of the bound Fabric connection.
 - `gateway_id` (String) The ID of the gateway used by the bound connection.
-- `id` (String) A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.
 
 <a id="nestedatt--values--connection_details"></a>
 

@@ -184,7 +184,7 @@ func TestUnit_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 				resource.TestCheckResourceAttr(testResourceFQN, "connection_details.type", connectionType),
 				resource.TestCheckResourceAttr(testResourceFQN, "display_name", "Test Connection"),
 				resource.TestCheckNoResourceAttr(testResourceFQN, "gateway_id"),
-				resource.TestCheckResourceAttrSet(testResourceFQN, "id"),
+				resource.TestCheckNoResourceAttr(testResourceFQN, "id"),
 			),
 		},
 		// Remove the remote binding and verify Read removes the managed resource.
@@ -242,11 +242,12 @@ func TestUnit_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 		},
 		// import the binding
 		{
-			ResourceName:      testResourceFQN,
-			Config:            config("Automatic", "", false),
-			ImportStateId:     importID,
-			ImportState:       true,
-			ImportStateVerify: true,
+			ResourceName:                         testResourceFQN,
+			Config:                               config("Automatic", "", false),
+			ImportStateId:                        importID,
+			ImportState:                          true,
+			ImportStateVerify:                    true,
+			ImportStateVerifyIdentifierAttribute: "semantic_model_id",
 		},
 	}))
 
@@ -434,8 +435,9 @@ resource "fabric_semantic_model_connection_binding" "test" {
 					connectionDetails["type"].(string),
 				), nil
 			},
-			ImportState:       true,
-			ImportStateVerify: true,
+			ImportState:                          true,
+			ImportStateVerify:                    true,
+			ImportStateVerifyIdentifierAttribute: "semantic_model_id",
 		},
 	}))
 }

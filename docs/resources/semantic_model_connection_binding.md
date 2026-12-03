@@ -42,14 +42,13 @@ resource "fabric_semantic_model_connection_binding" "example" {
 
 ### Optional
 
-- `connection_id` (String) The ID of the bound Fabric connection. Omit this ID when `connectivity_type` is `Automatic`. If the value of [`connectivity_type`](#connectivity_type) attribute is one of `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway` or `VirtualNetworkGateway` this attribute is **REQUIRED**. If the value of [`connectivity_type`](#connectivity_type) attribute is `Automatic` this attribute is **NULL**.
+- `connection_id` (String) The ID of the bound Fabric connection. If the value of [`connectivity_type`](#connectivity_type) attribute is one of `OnPremisesGateway`, `OnPremisesGatewayPersonal`, `PersonalCloud`, `ShareableCloud`, `StreamingVirtualNetworkGateway` or `VirtualNetworkGateway` this attribute is **REQUIRED**. If the value of [`connectivity_type`](#connectivity_type) attribute is `Automatic` this attribute is **NULL**.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
 
 - `display_name` (String) The display name of the bound Fabric connection.
 - `gateway_id` (String) The ID of the gateway used by the bound connection.
-- `id` (String) A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.
 
 <a id="nestedatt--connection_details"></a>
 

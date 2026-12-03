@@ -159,7 +159,7 @@ func (r *resourceSemanticModelConnectionBinding) Read(ctx context.Context, req r
 		return
 	}
 
-	if resp.Diagnostics.Append(state.set(ctx, state.WorkspaceID.ValueString(), state.SemanticModelID.ValueString(), binding)...); resp.Diagnostics.HasError() {
+	if resp.Diagnostics.Append(state.set(ctx, binding)...); resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -296,19 +296,12 @@ func (r *resourceSemanticModelConnectionBinding) ImportState(ctx context.Context
 		return
 	}
 
-	if resp.Diagnostics.Append(state.set(ctx, identifier.WorkspaceID, identifier.SemanticModelID, binding)...); resp.Diagnostics.HasError() {
+	if resp.Diagnostics.Append(state.set(ctx, binding)...); resp.Diagnostics.HasError() {
 		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 	tflog.Debug(ctx, "IMPORT", map[string]any{"action": "end"})
-}
-
-func connectionBindingIdentifier(workspaceID, semanticModelID, connectionPath, connectionType string) string {
-	encodedPath := base64.RawURLEncoding.EncodeToString([]byte(connectionPath))
-	encodedType := base64.RawURLEncoding.EncodeToString([]byte(connectionType))
-
-	return strings.Join([]string{workspaceID, semanticModelID, encodedPath, encodedType}, "/")
 }
 
 type connectionBindingImportIdentifier struct {
@@ -405,7 +398,7 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 		}
 
 		if found && matchesConnectionBinding(binding, connectivityType, connectionID) {
-			return model.set(ctx, workspaceID, semanticModelID, binding)
+			return model.set(ctx, binding)
 		}
 
 		if attempt == maxAttempts-1 {

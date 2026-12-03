@@ -35,27 +35,25 @@ func itemSchema() superschema.Schema {
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: workspaceIDDescription,
 				CustomType:          customtypes.UUIDType{},
+				Required:            true,
 			},
 			Resource: &schemaR.StringAttribute{
-				Required: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			DataSource: &schemaD.StringAttribute{Required: true},
 		},
 		"semantic_model_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: semanticModelIDDescription,
 				CustomType:          customtypes.UUIDType{},
+				Required:            true,
 			},
 			Resource: &schemaR.StringAttribute{
-				Required: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			DataSource: &schemaD.StringAttribute{Required: true},
 		},
 		"timeouts": superschema.TimeoutAttribute{
 			Resource: &superschema.ResourceTimeoutAttribute{
@@ -96,26 +94,13 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 	}
 
 	return superschema.Attributes{
-		"id": superschema.StringAttribute{
-			Common: &schemaR.StringAttribute{
-				MarkdownDescription: "A stable identifier for the binding, derived from the workspace ID, semantic model ID, and connection details.",
-			},
-			Resource: &schemaR.StringAttribute{
-				Computed: true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			DataSource: &schemaD.StringAttribute{Computed: true},
-		},
 		"connection_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: "The ID of the bound Fabric connection.",
 				CustomType:          customtypes.UUIDType{},
 			},
 			Resource: &schemaR.StringAttribute{
-				MarkdownDescription: "Omit this ID when `connectivity_type` is `Automatic`.",
-				Optional:            true,
+				Optional: true,
 				Validators: []validator.String{
 					superstringvalidator.RequireIfAttributeIsOneOf(
 						path.MatchRoot("connectivity_type"),
@@ -193,17 +178,15 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 		"display_name": superschema.StringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: "The display name of the bound Fabric connection.",
+				Computed:            true,
 			},
-			Resource:   &schemaR.StringAttribute{Computed: true},
-			DataSource: &schemaD.StringAttribute{Computed: true},
 		},
 		"gateway_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
 				MarkdownDescription: "The ID of the gateway used by the bound connection.",
 				CustomType:          customtypes.UUIDType{},
+				Computed:            true,
 			},
-			Resource:   &schemaR.StringAttribute{Computed: true},
-			DataSource: &schemaD.StringAttribute{Computed: true},
 		},
 	}
 }
