@@ -4,18 +4,28 @@
 package semanticmodelconnectionbinding_test
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"regexp"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/microsoft/fabric-sdk-go/fabric"
+	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
+	fabricprovider "github.com/microsoft/terraform-provider-fabric/internal/provider"
+	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodelconnectionbinding"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp/fakes"
@@ -338,17 +348,20 @@ func TestUnit_SemanticModelConnectionBindingResource_ErrorPaths(t *testing.T) {
 }
 
 func TestAcc_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
-	workspace := testhelp.WellKnown()["WorkspaceRS"].(map[string]any)
-	semanticModelConnectionBinding := testhelp.WellKnown()["SemanticModelConnectionBinding"].(map[string]any)
+	const (
+		modelAddress = "fabric_semantic_model.binding_test"
+		sourcePath   = "https://example.com/"
+		sourceType   = "Web"
+	)
+
+	workspaceID := testhelp.WellKnown()["WorkspaceRS"].(map[string]any)["id"].(string)
 	shareableCloudConnection := testhelp.WellKnown()["ShareableCloudConnection"].(map[string]any)
 	virtualNetworkGatewayConnection := testhelp.WellKnown()["VirtualNetworkGatewayConnection"].(map[string]any)
-	connectionDetails := semanticModelConnectionBinding["connectionDetails"].(map[string]any)
 	modelDefinitionPath := testhelp.GetFixturesDirPath("semantic_model_connection_binding")
 	semanticModelDefinitionPath := testhelp.GetFixturesDirPath("semantic_model_tmsl")
 	modelDisplayName := testhelp.RandomName()
 
-	config := func(connectionID, connectivityType string) string {
-		return fmt.Sprintf(`
+	modelConfig := fmt.Sprintf(`
 resource "fabric_semantic_model" "binding_test" {
   display_name = %q
   workspace_id = %q
@@ -364,7 +377,10 @@ resource "fabric_semantic_model" "binding_test" {
     }
   }
 }
+`, modelDisplayName, workspaceID, modelDefinitionPath+"/model.bim", semanticModelDefinitionPath+"/definition.pbism")
 
+	config := func(connectionID, connectivityType string) string {
+		return modelConfig + fmt.Sprintf(`
 resource "fabric_semantic_model_connection_binding" "test" {
   workspace_id      = %q
   semantic_model_id = fabric_semantic_model.binding_test.id
@@ -375,20 +391,45 @@ resource "fabric_semantic_model_connection_binding" "test" {
     type = %q
   }
 }
-`,
-			modelDisplayName,
-			workspace["id"],
-			modelDefinitionPath+"/model.bim",
-			semanticModelDefinitionPath+"/definition.pbism",
-			workspace["id"],
-			connectionID,
-			connectivityType,
-			connectionDetails["path"],
-			connectionDetails["type"],
-		)
+`, workspaceID, connectionID, connectivityType, sourcePath, sourceType)
 	}
 
-	resource.ParallelTest(t, testhelp.NewTestAccCase(t, &testResourceFQN, nil, []resource.TestStep{
+	modelID := func(state *terraform.State) (string, error) {
+		model := state.RootModule().Resources[modelAddress]
+		if model == nil || model.Primary == nil || model.Primary.Attributes["id"] == "" {
+			return "", errors.New("semantic model ID is unavailable in Terraform state")
+		}
+
+		return model.Primary.Attributes["id"], nil
+	}
+
+	var client atomic.Pointer[fabric.Client]
+
+	testCase := testhelp.NewTestAccCase(t, nil, nil, []resource.TestStep{
+		{
+			Config: modelConfig,
+			Check: func(state *terraform.State) error {
+				id, err := modelID(state)
+				if err != nil {
+					return err
+				}
+
+				configuredClient := client.Load()
+				if configuredClient == nil {
+					return errors.New("configured Fabric client is unavailable")
+				}
+
+				items := fabcore.NewClientFactoryWithClient(*configuredClient).NewItemsClient()
+				start := time.Now()
+				if err := waitForModelConnectionReference(t.Context(), items, workspaceID, id, sourcePath, sourceType); err != nil {
+					return err
+				}
+
+				t.Logf("New semantic model connection reference is visible before bind after %s", time.Since(start).Round(time.Millisecond))
+
+				return nil
+			},
+		},
 		// Create and read the WorkspaceRS semantic model binding.
 		{
 			ResourceName: testResourceFQN,
@@ -396,8 +437,8 @@ resource "fabric_semantic_model_connection_binding" "test" {
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceFQN, "connection_id", shareableCloudConnection["id"].(string)),
 				resource.TestCheckResourceAttr(testResourceFQN, "connectivity_type", "ShareableCloud"),
-				resource.TestCheckResourceAttr(testResourceFQN, "connection_details.path", connectionDetails["path"].(string)),
-				resource.TestCheckResourceAttr(testResourceFQN, "connection_details.type", connectionDetails["type"].(string)),
+				resource.TestCheckResourceAttr(testResourceFQN, "connection_details.path", sourcePath),
+				resource.TestCheckResourceAttr(testResourceFQN, "connection_details.type", sourceType),
 				resource.TestCheckResourceAttr(testResourceFQN, "display_name", shareableCloudConnection["displayName"].(string)),
 				resource.TestCheckNoResourceAttr(testResourceFQN, "gateway_id"),
 			),
@@ -418,28 +459,81 @@ resource "fabric_semantic_model_connection_binding" "test" {
 			ResourceName: testResourceFQN,
 			Config:       config(virtualNetworkGatewayConnection["id"].(string), "VirtualNetworkGateway"),
 			ImportStateIdFunc: func(state *terraform.State) (string, error) {
-				semanticModelState, ok := state.RootModule().Resources["fabric_semantic_model.binding_test"]
-				if !ok || semanticModelState.Primary == nil {
-					return "", errors.New("semantic model resource state is unavailable")
+				id, err := modelID(state)
+				if err != nil {
+					return "", err
 				}
 
-				semanticModelID := semanticModelState.Primary.Attributes["id"]
-				if semanticModelID == "" {
-					return "", errors.New("semantic model ID is unavailable")
-				}
-
-				return bindingImportID(
-					workspace["id"].(string),
-					semanticModelID,
-					connectionDetails["path"].(string),
-					connectionDetails["type"].(string),
-				), nil
+				return bindingImportID(workspaceID, id, sourcePath, sourceType), nil
 			},
 			ImportState:                          true,
 			ImportStateVerify:                    true,
 			ImportStateVerifyIdentifierAttribute: "semantic_model_id",
 		},
-	}))
+	})
+	testCase.ProtoV6ProviderFactories["fabric"] = func() (tfprotov6.ProviderServer, error) {
+		return providerserver.NewProtocol6WithError(&bindingReadinessProvider{
+			Provider: fabricprovider.New("testAcc"),
+			client:   &client,
+		})()
+	}
+
+	resource.ParallelTest(t, testCase)
+}
+
+type bindingReadinessProvider struct {
+	provider.Provider
+
+	client *atomic.Pointer[fabric.Client]
+}
+
+func (p *bindingReadinessProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	p.Provider.Configure(ctx, req, resp)
+
+	if data, ok := resp.ResourceData.(*pconfig.ProviderData); ok && !resp.Diagnostics.HasError() {
+		p.client.Store(data.FabricClient)
+	}
+}
+
+func waitForModelConnectionReference(ctx context.Context, client *fabcore.ItemsClient, workspaceID, modelID, sourcePath, sourceType string) error {
+	const timeout = time.Minute
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+
+	var seen []string
+
+	for {
+		connections, err := client.ListItemConnections(ctx, workspaceID, modelID, nil)
+		if err != nil {
+			return fmt.Errorf("list connection references on new semantic model %s before bind: %w", modelID, err)
+		}
+
+		seen = seen[:0]
+
+		for _, connection := range connections {
+			details := connection.ConnectionDetails
+			if details == nil || details.Path == nil || details.Type == nil {
+				return fmt.Errorf("new semantic model %s returned a connection reference without a path or type", modelID)
+			}
+
+			if *details.Path == sourcePath && *details.Type == sourceType {
+				return nil
+			}
+
+			seen = append(seen, fmt.Sprintf("type=%q path=%q", *details.Type, *details.Path))
+		}
+
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for connection reference with type=%q path=%q on new semantic model %s before bind (last listed: %v): %w",
+				sourceType, sourcePath, modelID, seen, ctx.Err())
+		case <-ticker.C:
+		}
+	}
 }
 
 func bindingImportID(workspaceID, semanticModelID, connectionPath, connectionType string) string {
