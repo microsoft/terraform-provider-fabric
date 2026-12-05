@@ -1,0 +1,25 @@
+{
+  "eventTypes": [
+    {
+      "id": "BicycleSchema",
+      "description": "Bicycle event schema",
+      "format": "CloudEvents/1.0",
+      "schemaUrl": "#/schemas/BicycleSchema",
+      "schemaFormat": "Avro/1.12.0"
+    }
+  ],
+  "schemas": [
+    {
+      "id": "BicycleSchema",
+      "description": "Bicycle schema",
+      "format": "Avro/1.12.0",
+      "versions": [
+        {
+          "id": "v1",
+          "format": "Avro/1.12.0",
+          "schema": "{\"type\":\"record\",\"name\":\"Bicycle\",\"fields\":[]}"
+        }
+      ]
+    }
+  ]
+}

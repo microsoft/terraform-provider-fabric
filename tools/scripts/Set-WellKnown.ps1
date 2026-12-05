@@ -273,6 +273,9 @@ function Set-FabricItem {
     'Eventhouse' {
       $itemEndpoint = 'eventhouses'
     }
+    'EventSchemaSet' {
+      $itemEndpoint = 'eventSchemaSets'
+    }
     'Eventstream' {
       $itemEndpoint = 'eventstreams'
     }
@@ -1224,6 +1227,7 @@ $itemNaming = @{
   'DigitalTwinBuilderFlow'          = 'dtbf'
   'Environment'                     = 'env'
   'Eventhouse'                      = 'eh'
+  'EventSchemaSet'                  = 'ess'
   'Eventstream'                     = 'es'
   'Folder'                          = 'fld'
   'FolderRS1'                       = 'fldrs1'
@@ -1416,7 +1420,7 @@ $wellKnown['WorkspaceCMK'] = @{
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
 # Define an array of item types to create
-$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'EventSchemaSet', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
 
 # Deployment Plan (preview) items can only be created when the 'ArtifactDeploymentPlanPreview' tenant setting is enabled
 $deploymentPlanTenantSettings = Get-TenantSettings -TenantSettingName 'ArtifactDeploymentPlanPreview'
