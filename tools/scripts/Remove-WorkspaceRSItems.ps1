@@ -362,6 +362,7 @@ function Remove-WorkspaceRSItems {
     else {
       Write-Log -Message "No recoverable items found in WorkspaceRS" -Level 'INFO'
     }
+
   }
   catch {
     Write-Log -Message "Failed to fetch recoverable items from WorkspaceRS: $($_.Exception.Message)" -Level 'ERROR' -Stop $RecoverableItemsOnly
