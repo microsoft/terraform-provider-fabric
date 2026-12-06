@@ -18,6 +18,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
+	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
 	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
 )
 
@@ -59,7 +60,7 @@ func (d *dataSourceWorkspaceOneLakeImmutabilityPolicies) Schema(ctx context.Cont
 							Computed:            true,
 						},
 						"retention_days": schema.Int64Attribute{
-							MarkdownDescription: "The number of days that diagnostic logs remain immutable.",
+							MarkdownDescription: "The number of days that data covered by the policy remains immutable.",
 							Computed:            true,
 						},
 					},
@@ -113,7 +114,7 @@ func (d *dataSourceWorkspaceOneLakeImmutabilityPolicies) Read(ctx context.Contex
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	policies, diags := getImmutabilityPolicies(ctx, d.client, data.WorkspaceID.ValueString())
+	policies, diags := getImmutabilityPolicies(ctx, d.client, data.WorkspaceID.ValueString(), utils.OperationRead, nil)
 	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
 		return
 	}

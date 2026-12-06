@@ -702,30 +702,43 @@ function Set-OneLakeDiagnostic {
 function Set-OneLakeImmutabilityPolicy {
   param (
     [Parameter(Mandatory = $true)]
-    [string]$WorkspaceId
+    [string]$DestinationWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SourceWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SourceLakehouseId
   )
 
-  $settings = (Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$WorkspaceId/onelake/settings").Response
+  $settingsEndpoint = "workspaces/$DestinationWorkspaceId/onelake/settings"
+  $settings = (Invoke-FabricRest -Method 'GET' -Endpoint $settingsEndpoint).Response
   $policy = @($settings.immutabilityPolicies) | Where-Object { $_.scope -eq 'DiagnosticLogs' } | Select-Object -First 1
 
   if (-not $policy) {
+    # Generate an event in the source workspace before seeding the destination policy.
+    $oneLakeToken = (Get-AzAccessToken -WarningAction SilentlyContinue -AsSecureString -ResourceUrl 'https://storage.azure.com/').Token
+    $oneLakeFilesUri = "https://onelake.dfs.fabric.microsoft.com/${SourceWorkspaceId}?resource=filesystem&directory=${SourceLakehouseId}/Files&recursive=false&maxResults=1"
+    Invoke-RestMethod -Authentication Bearer -Token $oneLakeToken -Uri $oneLakeFilesUri -Method 'GET' -Headers @{ 'x-ms-version' = '2023-11-03' } -ErrorAction Stop | Out-Null
+
+    Write-Log -Message "OneLake diagnostics can take up to one hour to start flowing. If policy setup reports WorkspaceNotSupported, rerun after diagnostic events arrive." -Level 'WARN'
     Write-Log -Message "Applying the minimum 1-day immutability policy to the dedicated OneLake diagnostics workspace." -Level 'WARN'
     $payload = @{
       scope         = 'DiagnosticLogs'
       retentionDays = 1
     }
-    Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$WorkspaceId/onelake/settings/modifyImmutabilityPolicy" -Payload $payload | Out-Null
+    Invoke-FabricRest -Method 'POST' -Endpoint "$settingsEndpoint/modifyImmutabilityPolicy" -Payload $payload | Out-Null
 
-    $settings = (Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$WorkspaceId/onelake/settings").Response
+    $settings = (Invoke-FabricRest -Method 'GET' -Endpoint $settingsEndpoint).Response
     $policy = @($settings.immutabilityPolicies) | Where-Object { $_.scope -eq 'DiagnosticLogs' } | Select-Object -First 1
   }
 
   if (-not $policy) {
-    Write-Log -Message "OneLake immutability policy was not returned for Workspace ID: $WorkspaceId" -Level 'ERROR'
+    Write-Log -Message "OneLake immutability policy was not returned for Workspace ID: $DestinationWorkspaceId" -Level 'ERROR'
   }
 
   if ($null -eq $policy.retentionDays -or $policy.retentionDays -lt 1) {
-    Write-Log -Message "OneLake immutability policy has an invalid retention period for Workspace ID: $WorkspaceId" -Level 'ERROR'
+    Write-Log -Message "OneLake immutability policy has an invalid retention period for Workspace ID: $DestinationWorkspaceId" -Level 'ERROR'
   }
 
   return $policy
@@ -1455,6 +1468,8 @@ $itemNaming = @{
   'WorkspaceCMK'                    = 'wscmk'
   'WorkspaceOneLakeImmutability'    = 'wsimm'
   'LakehouseOneLakeImmutability'    = 'lhimm'
+  'WorkspaceOneLakeDiagnosticSource' = 'wsdsrc'
+  'LakehouseOneLakeDiagnosticSource' = 'lhdsrc'
   'DomainParent'                    = 'parent'
   'DomainChild'                     = 'child'
   'EntraServicePrincipal'           = 'sp'
@@ -1660,8 +1675,16 @@ $wellKnown['LakehouseOneLakeImmutability'] = @{
   description = $item.description
 }
 
+# The immutability API requires logs from another workspace.
+$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeDiagnosticSource'])"
+$diagnosticSourceWorkspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
+$diagnosticSourceWorkspace = Set-FabricWorkspaceCapacity -WorkspaceId $diagnosticSourceWorkspace.id -CapacityId $capacity.id
+
+$displayNameTemp = "${displayName}_$($itemNaming['LakehouseOneLakeDiagnosticSource'])"
+$diagnosticSourceLakehouse = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $diagnosticSourceWorkspace.id -Type 'Lakehouse'
+
 Set-OneLakeDiagnostic `
-  -SourceWorkspaceId $wellKnown['WorkspaceDS'].id `
+  -SourceWorkspaceId $diagnosticSourceWorkspace.id `
   -DestinationWorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id `
   -DestinationLakehouseId $wellKnown['LakehouseOneLakeImmutability'].id
 
@@ -2651,9 +2674,10 @@ else {
 $wellKnownJson = $wellKnown | ConvertTo-Json -Depth 10
 $wellKnownJson | Set-Content -Path './internal/testhelp/fixtures/.wellknown.json' -Force -NoNewline -Encoding utf8
 
-# Configure immutability after OneLake diagnostics setup and item provisioning.
-Write-Log -Message "OneLake diagnostics can take up to one hour to start flowing. If policy setup reports WorkspaceNotSupported, rerun after diagnostic events arrive." -Level 'WARN'
-$immutabilityPolicy = Set-OneLakeImmutabilityPolicy -WorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id
+$immutabilityPolicy = Set-OneLakeImmutabilityPolicy `
+  -DestinationWorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id `
+  -SourceWorkspaceId $diagnosticSourceWorkspace.id `
+  -SourceLakehouseId $diagnosticSourceLakehouse.id
 Write-Log -Message "OneLake immutability is set to $($immutabilityPolicy.retentionDays) days and cannot be shortened or removed." -Level 'WARN'
 $wellKnown['OneLakeImmutabilityPolicy'] = @{
   workspaceId   = $wellKnown['WorkspaceOneLakeImmutability'].id

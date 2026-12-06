@@ -50,5 +50,5 @@ Optional:
 
 Read-Only:
 
-- `retention_days` (Number) The number of days that diagnostic logs remain immutable.
+- `retention_days` (Number) The number of days that data covered by the policy remains immutable.
 - `scope` (String) The scope of the immutability policy.

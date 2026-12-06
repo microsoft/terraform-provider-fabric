@@ -24,14 +24,7 @@ type oneLakeImmutabilityPolicyModel struct {
 func (to *oneLakeImmutabilityPolicyModel) set(from fabcore.ImmutabilityPolicy) {
 	to.Scope = types.StringPointerValue((*string)(from.Scope))
 
-	var retentionDays *int64
-
-	if from.RetentionDays != nil {
-		value := int64(*from.RetentionDays)
-		retentionDays = &value
-	}
-
-	to.RetentionDays = types.Int64PointerValue(retentionDays)
+	to.RetentionDays = int32PointerToInt64Value(from.RetentionDays)
 }
 
 type baseWorkspaceOneLakeImmutabilityPolicyModel struct {

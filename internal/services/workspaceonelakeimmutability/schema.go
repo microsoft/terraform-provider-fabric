@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	superschema "github.com/orange-cloudavenue/terraform-plugin-framework-superschema"
 
@@ -26,7 +25,8 @@ func itemSchema() superschema.Schema {
 			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(
 				ItemTypeInfo,
 				false,
-			) + "\n\nThe Fabric API does not support deleting or resetting this policy. Destroying the Terraform resource only removes it from state; the remote policy remains configured.",
+			) + "\n\nUse the workspace that hosts the diagnostic Lakehouse, not the workspace generating the events. The destination must be receiving OneLake diagnostic logs from another workspace, and the caller must have the Admin role on the destination workspace. See the Fabric API limitations linked above." +
+				"\n\nThe Fabric API does not support deleting or resetting this policy. Destroying the Terraform resource only removes it from state; the remote policy remains configured.",
 		},
 		DataSource: superschema.SchemaDetails{
 			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, false),
@@ -44,10 +44,9 @@ func itemSchema() superschema.Schema {
 					},
 				},
 			},
-			"scope": superschema.SuperStringAttribute{
+			"scope": superschema.StringAttribute{
 				Common: &schemaR.StringAttribute{
 					MarkdownDescription: "The scope of the immutability policy. Currently, only `DiagnosticLogs` is supported.",
-					CustomType:          basetypes.StringType{},
 					Validators: []validator.String{
 						stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(fabcore.PossibleImmutabilityScopeValues(), true)...),
 					},
@@ -62,16 +61,16 @@ func itemSchema() superschema.Schema {
 					Required: true,
 				},
 			},
-			"retention_days": superschema.SuperInt64Attribute{
+			"retention_days": superschema.Int64Attribute{
 				Common: &schemaR.Int64Attribute{
-					MarkdownDescription: "The number of days that diagnostic logs remain immutable. The API does not allow reducing this value.",
-					CustomType:          basetypes.Int64Type{},
+					MarkdownDescription: "The number of days that diagnostic logs remain immutable.",
+				},
+				Resource: &schemaR.Int64Attribute{
+					MarkdownDescription: "The API does not allow reducing this value. Terraform checks the live policy at plan time when the inputs are known, and checks again before applying a change.",
+					Required:            true,
 					Validators: []validator.Int64{
 						int64validator.Between(1, maxRetentionDays),
 					},
-				},
-				Resource: &schemaR.Int64Attribute{
-					Required: true,
 				},
 				DataSource: &schemaD.Int64Attribute{
 					Computed: true,

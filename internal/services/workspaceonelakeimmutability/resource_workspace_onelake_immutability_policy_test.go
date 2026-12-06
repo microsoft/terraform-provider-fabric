@@ -5,6 +5,7 @@ package workspaceonelakeimmutability_test
 
 import (
 	"fmt"
+	"net/http"
 	"regexp"
 	"strconv"
 	"testing"
@@ -129,6 +130,27 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_CRUD(t *testing.T) {
 	}))
 }
 
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecreaseAtPlan(t *testing.T) {
+	policy := newOneLakeImmutabilityPolicy(30)
+	store := &oneLakeImmutabilityPolicyStore{policy: &policy}
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(store)
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyImmutabilityPolicy = fakeModifyOneLakeImmutabilityPolicy(store)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(testResourceItemHeader, map[string]any{
+				"workspace_id":   testhelp.RandomUUID(),
+				"scope":          string(fabcore.ImmutabilityScopeDiagnosticLogs),
+				"retention_days": 7,
+			}),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(`Retention period cannot be reduced`),
+		},
+	}))
+}
+
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecreaseAtApply(t *testing.T) {
 	store := &oneLakeImmutabilityPolicyStore{}
 	fakeServer := fakes.NewFakeServer()
@@ -167,6 +189,39 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecrease
 				},
 			},
 			ExpectError: regexp.MustCompile(`Retention period cannot be reduced`),
+		},
+	}))
+
+	if store.modifyCalls != 1 {
+		t.Fatalf("expected no modify request after the remote retention increased; got %d calls", store.modifyCalls)
+	}
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_PlanDefersUnknownWorkspace(t *testing.T) {
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{
+		getErrorStatus: http.StatusNotFound,
+		getErrorCode:   "WorkspaceNotFound",
+	})
+
+	config := fmt.Sprintf(`
+resource "terraform_data" "workspace" {
+  input = %q
+}
+
+%s {
+  workspace_id   = terraform_data.workspace.output
+  scope          = "DiagnosticLogs"
+  retention_days = 7
+}
+`, testhelp.RandomUUID(), testResourceItemHeader)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName:       testResourceItemFQN,
+			Config:             config,
+			PlanOnly:           true,
+			ExpectNonEmptyPlan: true,
 		},
 	}))
 }
@@ -215,6 +270,65 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_NilRetentionAtApply(t *
 	if store.modifyCalls != 1 {
 		t.Fatalf("expected no modify request after the remote policy returned null retention; got %d calls", store.modifyCalls)
 	}
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_PlanSettingsError(t *testing.T) {
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{
+		getErrorStatus: http.StatusNotFound,
+		getErrorCode:   "WorkspaceNotFound",
+	})
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(testResourceItemHeader, map[string]any{
+				"workspace_id":   testhelp.RandomUUID(),
+				"scope":          string(fabcore.ImmutabilityScopeDiagnosticLogs),
+				"retention_days": 7,
+			}),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(`(?s)` + common.ErrorReadHeader + `.*The fake settings request failed.*WorkspaceNotFound`),
+		},
+	}))
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_MissingRetentionAfterModify(t *testing.T) {
+	store := &oneLakeImmutabilityPolicyStore{omitRetention: true}
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(store)
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyImmutabilityPolicy = fakeModifyOneLakeImmutabilityPolicy(store)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(testResourceItemHeader, map[string]any{
+				"workspace_id":   testhelp.RandomUUID(),
+				"scope":          string(fabcore.ImmutabilityScopeDiagnosticLogs),
+				"retention_days": 7,
+			}),
+			ExpectError: regexp.MustCompile(`did not return the policy retention period`),
+		},
+	}))
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_StaleRetentionAfterModify(t *testing.T) {
+	previousPolicy := newOneLakeImmutabilityPolicy(7)
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{policy: &previousPolicy})
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.ModifyImmutabilityPolicy = fakeModifyOneLakeImmutabilityPolicy(&oneLakeImmutabilityPolicyStore{})
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(testResourceItemHeader, map[string]any{
+				"workspace_id":   testhelp.RandomUUID(),
+				"scope":          string(fabcore.ImmutabilityScopeDiagnosticLogs),
+				"retention_days": 9,
+			}),
+			ExpectError: regexp.MustCompile(`returned 7 days instead of the\s+requested 9 days`),
+		},
+	}))
 }
 
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_ModifyError(t *testing.T) {
@@ -335,10 +449,17 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_ReadRemovesMissingWorks
 			PreConfig: func() {
 				store.getErrorStatus = 404
 				store.getErrorCode = "WorkspaceNotFound"
+				store.getErrorOnce = true
 			},
-			ResourceName:       testResourceItemFQN,
-			Config:             config,
-			PlanOnly:           true,
+			ResourceName: testResourceItemFQN,
+			RefreshState: true,
+			Check: func(state *terraform.State) error {
+				if _, exists := state.RootModule().Resources[testResourceItemFQN]; exists {
+					return fmt.Errorf("expected refresh to remove %s from state", testResourceItemFQN)
+				}
+
+				return nil
+			},
 			ExpectNonEmptyPlan: true,
 		},
 	}))
@@ -362,7 +483,7 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_ImportStateInvalid(t *t
 			Config:        config,
 			ImportState:   true,
 			ImportStateId: "invalid",
-			ExpectError:   regexp.MustCompile(`Expected import ID`),
+			ExpectError:   regexp.MustCompile(common.ErrorImportIdentifierHeader),
 		},
 		{
 			ResourceName:  testResourceItemFQN,

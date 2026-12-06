@@ -5,6 +5,7 @@ subcategory: ""
 description: |-
   The Workspace OneLake Immutability Policy resource allows you to manage a Fabric Workspace OneLake Immutability Policy https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-immutability-policy.
   -> This resource supports Service Principal authentication.
+  Use the workspace that hosts the diagnostic Lakehouse, not the workspace generating the events. The destination must be receiving OneLake diagnostic logs from another workspace, and the caller must have the Admin role on the destination workspace. See the Fabric API limitations linked above.
   The Fabric API does not support deleting or resetting this policy. Destroying the Terraform resource only removes it from state; the remote policy remains configured.
 ---
 
@@ -13,6 +14,8 @@ description: |-
 The Workspace OneLake Immutability Policy resource allows you to manage a Fabric [Workspace OneLake Immutability Policy](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-immutability-policy).
 
 -> This resource supports Service Principal authentication.
+
+Use the workspace that hosts the diagnostic Lakehouse, not the workspace generating the events. The destination must be receiving OneLake diagnostic logs from another workspace, and the caller must have the Admin role on the destination workspace. See the Fabric API limitations linked above.
 
 The Fabric API does not support deleting or resetting this policy. Destroying the Terraform resource only removes it from state; the remote policy remains configured.
 
@@ -31,7 +34,7 @@ resource "fabric_workspace_onelake_immutability_policy" "example" {
 
 ### Required
 
-- `retention_days` (Number) The number of days that diagnostic logs remain immutable. The API does not allow reducing this value. Value must be between 1 and 2147483647.
+- `retention_days` (Number) The number of days that diagnostic logs remain immutable. The API does not allow reducing this value. Terraform checks the live policy at plan time when the inputs are known, and checks again before applying a change. Value must be between 1 and 2147483647.
 - `scope` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The scope of the immutability policy. Currently, only `DiagnosticLogs` is supported. Value must be one of : `DiagnosticLogs`.
 - `workspace_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The workspace ID.
 

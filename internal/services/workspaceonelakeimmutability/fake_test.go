@@ -20,8 +20,10 @@ type oneLakeImmutabilityPolicyStore struct {
 	modifyError       bool
 	modifyErrorOnCall int
 	modifyCalls       int
+	omitRetention     bool
 	getErrorStatus    int
 	getErrorCode      string
+	getErrorOnce      bool
 }
 
 func fakeGetOneLakeSettings(
@@ -29,15 +31,20 @@ func fakeGetOneLakeSettings(
 ) func(ctx context.Context, workspaceID string, options *fabcore.OneLakeSettingsClientGetSettingsOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientGetSettingsResponse], errResp azfake.ErrorResponder) {
 	return func(_ context.Context, _ string, _ *fabcore.OneLakeSettingsClientGetSettingsOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientGetSettingsResponse], errResp azfake.ErrorResponder) {
 		if store.getErrorStatus != 0 {
+			status := store.getErrorStatus
+			if store.getErrorOnce {
+				store.getErrorStatus = 0
+			}
+
 			errorCode := store.getErrorCode
 			if errorCode == "" {
 				errorCode = "TestFailure"
 			}
 
-			errResp.SetError(fabfake.SetResponseError(store.getErrorStatus, errorCode, "The fake settings request failed"))
+			errResp.SetError(fabfake.SetResponseError(status, errorCode, "The fake settings request failed"))
 
 			resp = azfake.Responder[fabcore.OneLakeSettingsClientGetSettingsResponse]{}
-			resp.SetResponse(store.getErrorStatus, fabcore.OneLakeSettingsClientGetSettingsResponse{}, nil)
+			resp.SetResponse(status, fabcore.OneLakeSettingsClientGetSettingsResponse{}, nil)
 
 			return resp, errResp
 		}
@@ -85,6 +92,9 @@ func fakeModifyOneLakeImmutabilityPolicy(
 		store.policy = &fabcore.ImmutabilityPolicy{
 			Scope:         request.Scope,
 			RetentionDays: request.RetentionDays,
+		}
+		if store.omitRetention {
+			store.policy.RetentionDays = nil
 		}
 
 		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientModifyImmutabilityPolicyResponse{}, nil)

@@ -14,6 +14,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
+	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
 	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
 )
 
@@ -82,7 +83,7 @@ func (d *dataSourceWorkspaceOneLakeImmutabilityPolicy) Read(ctx context.Context,
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	policy, found, diags := getImmutabilityPolicy(ctx, d.client, data.WorkspaceID.ValueString(), data.Scope.ValueString())
+	policy, found, diags := getImmutabilityPolicy(ctx, d.client, data.WorkspaceID.ValueString(), data.Scope.ValueString(), utils.OperationRead, nil)
 	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
 		return
 	}

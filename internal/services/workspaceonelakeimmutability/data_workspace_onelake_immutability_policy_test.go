@@ -116,8 +116,8 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_NotFound(t *testing.T
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_GetError(t *testing.T) {
 	fakeServer := fakes.NewFakeServer()
 	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{
-		getErrorStatus: http.StatusForbidden,
-		getErrorCode:   "InsufficientPrivileges",
+		getErrorStatus: http.StatusNotFound,
+		getErrorCode:   "WorkspaceNotFound",
 	})
 
 	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
@@ -129,7 +129,7 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyDataSource_GetError(t *testing.T
 					"scope":        string(fabcore.ImmutabilityScopeDiagnosticLogs),
 				},
 			),
-			ExpectError: regexp.MustCompile(common.ErrorReadHeader),
+			ExpectError: regexp.MustCompile(`(?s)` + common.ErrorReadHeader + `.*The fake settings request failed.*WorkspaceNotFound`),
 		},
 	}))
 }

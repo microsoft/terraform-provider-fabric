@@ -25,6 +25,7 @@ import (
 var (
 	_ resource.ResourceWithConfigure   = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
 	_ resource.ResourceWithImportState = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
+	_ resource.ResourceWithModifyPlan  = (*resourceWorkspaceOneLakeImmutabilityPolicy)(nil)
 )
 
 type resourceWorkspaceOneLakeImmutabilityPolicy struct {
@@ -69,6 +70,34 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Configure(_ context.Context
 	}
 
 	r.client = fabcore.NewClientFactoryWithClient(*pConfigData.FabricClient).NewOneLakeSettingsClient()
+}
+
+func (r *resourceWorkspaceOneLakeImmutabilityPolicy) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var plan resourceWorkspaceOneLakeImmutabilityPolicyModel
+
+	if resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...); resp.Diagnostics.HasError() {
+		return
+	}
+
+	if plan.WorkspaceID.IsNull() || plan.WorkspaceID.IsUnknown() ||
+		plan.Scope.IsNull() || plan.Scope.IsUnknown() ||
+		plan.RetentionDays.IsNull() || plan.RetentionDays.IsUnknown() {
+		return
+	}
+
+	timeout, diags := plan.Timeouts.Read(ctx, r.pConfigData.Timeout)
+	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	resp.Diagnostics.Append(r.validateLiveRetention(ctx, plan, utils.OperationRead)...)
 }
 
 func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -120,7 +149,7 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Read(ctx context.Context, r
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	policy, found, diags := getImmutabilityPolicy(ctx, r.client, state.WorkspaceID.ValueString(), state.Scope.ValueString())
+	policy, found, diags := getImmutabilityPolicy(ctx, r.client, state.WorkspaceID.ValueString(), state.Scope.ValueString(), utils.OperationRead, fabcore.ErrCommon.EntityNotFound)
 	if utils.IsErrNotFound(state.WorkspaceID.ValueString(), &diags, fabcore.ErrCommon.EntityNotFound) {
 		resp.State.RemoveResource(ctx)
 		resp.Diagnostics.Append(diags...)
@@ -211,8 +240,8 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) ImportState(ctx context.Con
 	segments := strings.Split(req.ID, "/")
 	if len(segments) != 2 {
 		resp.Diagnostics.AddError(
-			common.ErrorImportHeader,
-			"Expected import ID in the format <workspace_id>/<scope>.",
+			common.ErrorImportIdentifierHeader,
+			fmt.Sprintf(common.ErrorImportIdentifierDetails, "WorkspaceID/Scope"),
 		)
 
 		return
@@ -252,15 +281,8 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) modify(ctx context.Context,
 		return diags
 	}
 
-	currentPolicy, found, diags := getImmutabilityPolicy(ctx, r.client, plan.WorkspaceID.ValueString(), plan.Scope.ValueString())
-	if diags.HasError() {
+	if diags := r.validateLiveRetention(ctx, *plan, operation); diags.HasError() {
 		return diags
-	}
-
-	if found {
-		if diags := validateRetentionNotReduced(plan.RetentionDays.ValueInt64(), currentPolicy.RetentionDays); diags.HasError() {
-			return diags
-		}
 	}
 
 	var request requestModifyWorkspaceOneLakeImmutabilityPolicy
@@ -271,7 +293,7 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) modify(ctx context.Context,
 		return diags
 	}
 
-	updatedPolicy, found, diags := getImmutabilityPolicy(ctx, r.client, plan.WorkspaceID.ValueString(), plan.Scope.ValueString())
+	updatedPolicy, found, diags := getImmutabilityPolicy(ctx, r.client, plan.WorkspaceID.ValueString(), plan.Scope.ValueString(), operation, nil)
 	if diags.HasError() {
 		return diags
 	}
@@ -285,9 +307,37 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) modify(ctx context.Context,
 		return diags
 	}
 
+	if updatedPolicy.RetentionDays == nil {
+		diags.AddError(
+			"Invalid OneLake immutability policy response",
+			"The API did not return the policy retention period after the modify request succeeded.",
+		)
+
+		return diags
+	}
+
+	if actual, requested := int64(*updatedPolicy.RetentionDays), plan.RetentionDays.ValueInt64(); actual != requested {
+		diags.AddAttributeError(
+			path.Root("retention_days"),
+			"OneLake immutability policy retention does not match the request",
+			fmt.Sprintf("The modify request succeeded, but Fabric returned %d days instead of the requested %d days. Refresh and verify the live policy before retrying.", actual, requested),
+		)
+
+		return diags
+	}
+
 	plan.set(plan.WorkspaceID.ValueString(), updatedPolicy)
 
 	return nil
+}
+
+func (r *resourceWorkspaceOneLakeImmutabilityPolicy) validateLiveRetention(ctx context.Context, plan resourceWorkspaceOneLakeImmutabilityPolicyModel, operation utils.Operation) diag.Diagnostics {
+	policy, found, diags := getImmutabilityPolicy(ctx, r.client, plan.WorkspaceID.ValueString(), plan.Scope.ValueString(), operation, nil)
+	if diags.HasError() || !found {
+		return diags
+	}
+
+	return validateRetentionNotReduced(plan.RetentionDays.ValueInt64(), policy.RetentionDays)
 }
 
 func retentionDecreaseDiagnostics(requested, current int64) diag.Diagnostics {

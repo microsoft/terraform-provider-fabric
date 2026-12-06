@@ -36,7 +36,7 @@ data "fabric_workspace_onelake_immutability_policy" "example" {
 
 ### Read-Only
 
-- `retention_days` (Number) The number of days that diagnostic logs remain immutable. The API does not allow reducing this value. Value must be between 1 and 2147483647.
+- `retention_days` (Number) The number of days that diagnostic logs remain immutable.
 
 <a id="nestedatt--timeouts"></a>
 

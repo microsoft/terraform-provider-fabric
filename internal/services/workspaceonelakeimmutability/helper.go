@@ -12,8 +12,14 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
 )
 
-func getImmutabilityPolicy(ctx context.Context, client *fabcore.OneLakeSettingsClient, workspaceID, scope string) (fabcore.ImmutabilityPolicy, bool, diag.Diagnostics) {
-	policies, diags := getImmutabilityPolicies(ctx, client, workspaceID)
+func getImmutabilityPolicy(
+	ctx context.Context,
+	client *fabcore.OneLakeSettingsClient,
+	workspaceID, scope string,
+	operation utils.Operation,
+	errNotFound error,
+) (fabcore.ImmutabilityPolicy, bool, diag.Diagnostics) {
+	policies, diags := getImmutabilityPolicies(ctx, client, workspaceID, operation, errNotFound)
 	if diags.HasError() {
 		return fabcore.ImmutabilityPolicy{}, false, diags
 	}
@@ -23,9 +29,15 @@ func getImmutabilityPolicy(ctx context.Context, client *fabcore.OneLakeSettingsC
 	return policy, found, nil
 }
 
-func getImmutabilityPolicies(ctx context.Context, client *fabcore.OneLakeSettingsClient, workspaceID string) ([]fabcore.ImmutabilityPolicy, diag.Diagnostics) {
+func getImmutabilityPolicies(
+	ctx context.Context,
+	client *fabcore.OneLakeSettingsClient,
+	workspaceID string,
+	operation utils.Operation,
+	errNotFound error,
+) ([]fabcore.ImmutabilityPolicy, diag.Diagnostics) {
 	response, err := client.GetSettings(ctx, workspaceID, nil)
-	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound); diags.HasError() {
+	if diags := utils.GetDiagsFromError(ctx, err, operation, errNotFound); diags.HasError() {
 		return nil, diags
 	}
 
