@@ -414,6 +414,7 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 		select {
 		case <-ctx.Done():
 			timer.Stop()
+
 			err := fmt.Errorf("binding with path %q, type %q, and connectivity type %q did not become visible: %w",
 				connectionPath, connectionType, connectivityType, ctx.Err())
 
