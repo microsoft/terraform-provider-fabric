@@ -415,10 +415,12 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 		case <-ctx.Done():
 			timer.Stop()
 
-			err := fmt.Errorf("binding with path %q, type %q, and connectivity type %q did not become visible: %w",
-				connectionPath, connectionType, connectivityType, ctx.Err())
+			diags.AddError("Semantic Model connection binding not visible", fmt.Sprintf(
+				"Binding with path %q, type %q, and connectivity type %q did not become visible: %v",
+				connectionPath, connectionType, connectivityType, ctx.Err(),
+			))
 
-			return utils.GetDiagsFromError(ctx, err, operation, nil)
+			return diags
 		case <-timer.C:
 		}
 	}

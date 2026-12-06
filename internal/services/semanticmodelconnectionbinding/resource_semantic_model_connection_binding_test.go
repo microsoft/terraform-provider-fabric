@@ -4,19 +4,31 @@
 package semanticmodelconnectionbinding_test
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"testing"
+	"time"
 
+	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/microsoft/fabric-sdk-go/fabric"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
+	fabsemanticmodel "github.com/microsoft/fabric-sdk-go/fabric/semanticmodel"
+	"github.com/stretchr/testify/require"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
+	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodelconnectionbinding"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp/fakes"
@@ -159,7 +171,6 @@ func TestUnit_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 
 	state := newSemanticModelConnectionBindingFakeState()
 	state.configure()
-	state.emptyListResponses = 1
 	state.bindings[bindingKey(workspaceID, semanticModelID, "unrelated", "SQL")] = fabcore.ItemConnection{}
 
 	config := func(connectivityType, connectionID string, includeConnectionID bool) string {
@@ -343,9 +354,89 @@ func TestUnit_SemanticModelConnectionBindingResource_ErrorPaths(t *testing.T) {
 					"create": "1s",
 				},
 			}),
-			ExpectError: regexp.MustCompile(`context deadline exceeded`),
+			ExpectError: regexp.MustCompile(`(?s)Semantic Model connection binding not visible.*context\s+deadline\s+exceeded`),
 		},
 	}))
+}
+
+func TestUnit_SemanticModelConnectionBindingResource_MissingParent(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	server := &fabfake.ServerFactory{}
+	notFound := func() error {
+		return fabfake.SetResponseError(http.StatusNotFound, "ItemNotFound", "Semantic model not found")
+	}
+	server.Core.ItemsServer.NewListItemConnectionsPager = func(string, string, *fabcore.ItemsClientListItemConnectionsOptions) (resp azfake.PagerResponder[fabcore.ItemsClientListItemConnectionsResponse]) {
+		resp.AddError(notFound())
+
+		return resp
+	}
+	server.SemanticModel.ItemsServer.BindSemanticModelConnection = func(
+		_ context.Context, _, _ string, req fabsemanticmodel.BindSemanticModelConnectionRequest, _ *fabsemanticmodel.ItemsClientBindSemanticModelConnectionOptions,
+	) (resp azfake.Responder[fabsemanticmodel.ItemsClientBindSemanticModelConnectionResponse], errResp azfake.ErrorResponder) {
+		if req.ConnectionBinding.ConnectivityType != nil && *req.ConnectionBinding.ConnectivityType == fabsemanticmodel.ConnectivityTypeNone {
+			errResp.SetError(notFound())
+		}
+
+		return resp, errResp
+	}
+
+	client, err := fabric.NewClient(&azfake.TokenCredential{}, nil, &fabric.ClientOptions{Transport: fabfake.NewServerFactoryTransport(server)})
+	require.NoError(t, err)
+
+	r, ok := semanticmodelconnectionbinding.NewResourceSemanticModelConnectionBinding().(fwresource.ResourceWithConfigure)
+	require.True(t, ok)
+
+	var configured fwresource.ConfigureResponse
+
+	r.Configure(ctx, fwresource.ConfigureRequest{
+		ProviderData: &pconfig.ProviderData{FabricClient: client, Timeout: time.Minute, Preview: true},
+	}, &configured)
+	require.Empty(t, configured.Diagnostics)
+
+	var schemaResp fwresource.SchemaResponse
+
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	require.Empty(t, schemaResp.Diagnostics)
+
+	objectType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	require.True(t, ok)
+
+	values := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, typ := range objectType.AttributeTypes {
+		values[name] = tftypes.NewValue(typ, nil)
+	}
+
+	values["workspace_id"] = tftypes.NewValue(tftypes.String, testhelp.RandomUUID())
+	values["semantic_model_id"] = tftypes.NewValue(tftypes.String, testhelp.RandomUUID())
+	values["connectivity_type"] = tftypes.NewValue(tftypes.String, "Automatic")
+	values["connection_details"] = tftypes.NewValue(objectType.AttributeTypes["connection_details"], map[string]tftypes.Value{
+		"path": tftypes.NewValue(tftypes.String, "server;database"),
+		"type": tftypes.NewValue(tftypes.String, "SQL"),
+	})
+	state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(objectType, values)}
+
+	t.Run("read", func(t *testing.T) {
+		t.Parallel()
+
+		resp := fwresource.ReadResponse{State: state}
+		r.Read(t.Context(), fwresource.ReadRequest{State: state}, &resp)
+		require.Empty(t, resp.Diagnostics.Errors())
+		require.Len(t, resp.Diagnostics.Warnings(), 1)
+		require.Equal(t, "Resource not found", resp.Diagnostics.Warnings()[0].Summary())
+		require.True(t, resp.State.Raw.IsNull())
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		t.Parallel()
+
+		resp := fwresource.DeleteResponse{State: state}
+		r.Delete(t.Context(), fwresource.DeleteRequest{State: state}, &resp)
+		require.Empty(t, resp.Diagnostics.Errors())
+		require.Len(t, resp.Diagnostics.Warnings(), 1)
+		require.Equal(t, "Resource not found", resp.Diagnostics.Warnings()[0].Summary())
+	})
 }
 
 func TestAcc_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
@@ -430,7 +521,7 @@ resource "fabric_semantic_model_connection_binding" "test" {
 				resource.TestCheckNoResourceAttr(testResourceFQN, "gateway_id"),
 			),
 		},
-		// Import the binding using its natural key; final cleanup exercises unbind.
+		// Import the binding using its natural key.
 		{
 			ResourceName: testResourceFQN,
 			Config:       config(shareableCloudConnection["id"].(string), "ShareableCloud"),
@@ -445,6 +536,24 @@ resource "fabric_semantic_model_connection_binding" "test" {
 			ImportState:                          true,
 			ImportStateVerify:                    true,
 			ImportStateVerifyIdentifierAttribute: "semantic_model_id",
+		},
+		// Destroy the binding while keeping the model so we can verify the remote reference.
+		{Config: modelConfig},
+		{
+			Config: modelConfig + fmt.Sprintf(`
+%s {
+  workspace_id      = %q
+  semantic_model_id = %s.id
+  connection_details = {
+    path = %q
+    type = %q
+  }
+}
+`, testDataSourceHeader, workspaceID, modelAddress, sourcePath, sourceType),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(testDataSourceFQN, "connectivity_type", "None"),
+				resource.TestCheckNoResourceAttr(testDataSourceFQN, "connection_id"),
+			),
 		},
 	}))
 }
