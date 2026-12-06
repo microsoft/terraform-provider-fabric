@@ -1,0 +1,5 @@
+kind: added
+body: Added the `fabric_event_schema_set` resource
+time: 2026-12-03T11:58:33.2694852+02:00
+custom:
+    Issue: "1193"
