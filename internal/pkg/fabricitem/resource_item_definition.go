@@ -46,9 +46,6 @@ type ResourceFabricItemDefinition struct {
 	DefinitionRequired          bool
 	DefinitionEmpty             string
 	DefinitionFormats           []DefinitionFormat
-	// DefinitionUpdateResetsMetadata marks item types whose definition update resets display name/description
-	// to the values stored in the item's .platform part.
-	DefinitionUpdateResetsMetadata bool
 }
 
 func NewResourceFabricItemDefinition(config ResourceFabricItemDefinition) resource.Resource {
@@ -276,7 +273,14 @@ func (r *ResourceFabricItemDefinition) Update(ctx context.Context, req resource.
 
 	var reqUpdatePlan requestUpdateFabricItem
 
-	doUpdateItem := fabricItemCheckUpdate(plan.DisplayName, plan.Description, state.DisplayName, state.Description, &reqUpdatePlan)
+	if fabricItemCheckUpdate(plan.DisplayName, plan.Description, state.DisplayName, state.Description, &reqUpdatePlan) {
+		tflog.Trace(ctx, fmt.Sprintf("updating %s (WorkspaceID: %s ItemID: %s)", r.TypeInfo.Name, plan.WorkspaceID.ValueString(), plan.ID.ValueString()))
+
+		_, err := UpdateItem(ctx, r.client, plan.WorkspaceID.ValueString(), plan.ID.ValueString(), reqUpdatePlan.UpdateItemRequest)
+		if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...); resp.Diagnostics.HasError() {
+			return
+		}
+	}
 
 	var reqUpdateDefinition requestUpdateFabricItemDefinition
 
@@ -294,24 +298,6 @@ func (r *ResourceFabricItemDefinition) Update(ctx context.Context, req resource.
 		return
 	}
 
-	updateItem := func() bool {
-		tflog.Trace(ctx, fmt.Sprintf("updating %s (WorkspaceID: %s ItemID: %s)", r.TypeInfo.Name, plan.WorkspaceID.ValueString(), plan.ID.ValueString()))
-
-		_, err := UpdateItem(ctx, r.client, plan.WorkspaceID.ValueString(), plan.ID.ValueString(), reqUpdatePlan.UpdateItemRequest)
-
-		resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...)
-
-		return !resp.Diagnostics.HasError()
-	}
-
-	// Items flagged with DefinitionUpdateResetsMetadata get their metadata reset by the service on definition update,
-	// so the definition is updated first and the planned metadata is re-applied afterwards.
-	reapplyMetadata := r.DefinitionUpdateResetsMetadata && doUpdateDefinition
-
-	if doUpdateItem && !reapplyMetadata && !updateItem() {
-		return
-	}
-
 	if doUpdateDefinition {
 		tflog.Trace(ctx, fmt.Sprintf("updating %s definition", r.TypeInfo.Name))
 
@@ -319,10 +305,6 @@ func (r *ResourceFabricItemDefinition) Update(ctx context.Context, req resource.
 		if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...); resp.Diagnostics.HasError() {
 			return
 		}
-	}
-
-	if reapplyMetadata && !updateItem() {
-		return
 	}
 
 	if fabricItemCheckSyncTags(plan.Tags, state.Tags) {

@@ -27,8 +27,6 @@ func NewResourceGraphModel() resource.Resource {
 		DefinitionRequired: false,
 		DefinitionEmpty:    ItemDefinitionEmpty,
 		DefinitionFormats:  itemDefinitionFormats,
-		// Graph Model updateDefinition resets display name to the value stored in .platform.
-		DefinitionUpdateResetsMetadata: true,
 	}
 
 	return fabricitem.NewResourceFabricItemDefinition(config)
