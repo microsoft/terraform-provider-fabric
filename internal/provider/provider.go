@@ -61,6 +61,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/domainwa"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/environment"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventhouse"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/eventschemaset"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstream"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstreamdestinationconnection"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstreamsourceconnection"
@@ -119,6 +120,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacencp"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceocr"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceogr"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakedefaulttier"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacera"
 )
 
@@ -483,6 +485,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		deploymentplan.NewResourceDeploymentPlan,
 		func() resource.Resource { return environment.NewResourceEnvironment(ctx) },
 		func() resource.Resource { return eventhouse.NewResourceEventhouse(ctx) },
+		eventschemaset.NewResourceEventSchemaSet,
 		eventstream.NewResourceEventstream,
 		externaldatashare.NewResourceExternalDataShares,
 		fabricmap.NewResourceMap,
@@ -536,6 +539,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		workspacegop.NewResourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewResourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewResourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewResourceWorkspaceOneLakeDefaultTier,
 		workspaceiar.NewResourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewResourceWorkspaceRoleAssignment,
 		workspacegit.NewResourceWorkspaceGit,
@@ -583,6 +587,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		func() datasource.DataSource { return environment.NewDataSourceEnvironments(ctx) },
 		func() datasource.DataSource { return eventhouse.NewDataSourceEventhouse(ctx) },
 		func() datasource.DataSource { return eventhouse.NewDataSourceEventhouses(ctx) },
+		eventschemaset.NewDataSourceEventSchemaSet,
+		eventschemaset.NewDataSourceEventSchemaSets,
 		eventstream.NewDataSourceEventstream,
 		eventstream.NewDataSourceEventstreams,
 		eventstreamdestinationconnection.NewDataSourceEventstreamDestinationConnection,
@@ -685,6 +691,7 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		workspacegop.NewDataSourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewDataSourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewDataSourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewDataSourceWorkspaceOneLakeDefaultTier,
 		workspaceiar.NewDataSourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewDataSourceWorkspaceRoleAssignment,
 		workspacera.NewDataSourceWorkspaceRoleAssignments,

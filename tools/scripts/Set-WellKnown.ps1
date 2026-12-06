@@ -275,6 +275,9 @@ function Set-FabricItem {
     'Eventhouse' {
       $itemEndpoint = 'eventhouses'
     }
+    'EventSchemaSet' {
+      $itemEndpoint = 'eventSchemaSets'
+    }
     'Eventstream' {
       $itemEndpoint = 'eventstreams'
     }
@@ -1311,6 +1314,7 @@ $itemNaming = @{
   'DigitalTwinBuilderFlow'          = 'dtbf'
   'Environment'                     = 'env'
   'Eventhouse'                      = 'eh'
+  'EventSchemaSet'                  = 'ess'
   'Eventstream'                     = 'es'
   'Folder'                          = 'fld'
   'FolderRS1'                       = 'fldrs1'
@@ -1345,9 +1349,11 @@ $itemNaming = @{
   'Warehouse'                       = 'wh'
   'WarehouseSnapshot'               = 'whs'
   'WorkspaceDS'                     = 'wsds'
+  'WorkspaceOneLakeTierDS'          = 'oltds'
   'WorkspaceOAP'                    = 'wsoap'
   'WorkspaceIAP'                    = 'wsiap'
   'WorkspaceRS'                     = 'wsrs'
+  'OneLakeTierLakehouse'            = 'onelake'
   'WorkspaceMPE'                    = 'wsmpe'
   'WorkspaceCMK'                    = 'wscmk'
   'DomainParent'                    = 'parent'
@@ -1485,6 +1491,35 @@ $wellKnown['WorkspaceDS'] = @{
 # Assign SPN to WorkspaceDS if not already assigned
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
+# An empty Lakehouse provisions OneLake storage for the read-only fixture.
+# Create WorkspaceOneLakeTierDS if not exists
+$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeTierDS'])"
+$workspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
+$workspace = Set-FabricWorkspaceCapacity -WorkspaceId $workspace.id -CapacityId $capacity.id
+
+Write-Log -Message "WorkspaceOneLakeTierDS - Name: $($workspace.displayName) / ID: $($workspace.id)"
+Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
+
+$displayNameTemp = "${displayName}_$($itemNaming['OneLakeTierLakehouse'])"
+$item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $workspace.id -Type 'Lakehouse'
+$wellKnown['LakehouseOneLakeTierDS'] = @{
+  id          = $item.id
+  displayName = $item.displayName
+  description = $item.description
+}
+
+$oneLakeTierResponse = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$($workspace.id)/onelake/settings/modifyDefaultTier?defaultTier=Hot").Response
+if ($oneLakeTierResponse.defaultTier -ne 'Hot') {
+  Write-Log -Message "Failed to set the OneLake default tier to Hot for WorkspaceOneLakeTierDS." -Level 'ERROR'
+}
+
+$wellKnown['WorkspaceOneLakeTierDS'] = @{
+  id          = $workspace.id
+  displayName = $workspace.displayName
+  description = $workspace.description
+  defaultTier = $oneLakeTierResponse.defaultTier
+}
+
 # Create WorkspaceCMK if not exists
 # Kept empty on purpose: CMK cannot be enabled on a workspace that contains items unsupported by customer-managed keys.
 $displayNameTemp = "${displayName}_$($itemNaming['WorkspaceCMK'])"
@@ -1504,7 +1539,7 @@ $wellKnown['WorkspaceCMK'] = @{
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
 # Define an array of item types to create
-$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'EventSchemaSet', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
 
 # Deployment Plan (preview) items can only be created when the 'ArtifactDeploymentPlanPreview' tenant setting is enabled
 $deploymentPlanTenantSettings = Get-TenantSettings -TenantSettingName 'ArtifactDeploymentPlanPreview'
