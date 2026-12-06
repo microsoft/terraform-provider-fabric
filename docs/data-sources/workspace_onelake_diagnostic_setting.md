@@ -3,13 +3,13 @@
 page_title: "fabric_workspace_onelake_diagnostic_setting Data Source - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The Workspace OneLake Diagnostic Setting data-source allows you to retrieve details about a Fabric Workspace OneLake Diagnostic Setting https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-diagnostics.
+  The Workspace OneLake Diagnostic Setting data-source allows you to retrieve details about a Fabric Workspace OneLake Diagnostic Setting https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings.
   -> This data-source supports Service Principal authentication.
 ---
 
 # fabric_workspace_onelake_diagnostic_setting (Data Source)
 
-The Workspace OneLake Diagnostic Setting data-source allows you to retrieve details about a Fabric [Workspace OneLake Diagnostic Setting](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-diagnostics).
+The Workspace OneLake Diagnostic Setting data-source allows you to retrieve details about a Fabric [Workspace OneLake Diagnostic Setting](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings).
 
 -> This data-source supports Service Principal authentication.
 
@@ -34,7 +34,7 @@ data "fabric_workspace_onelake_diagnostic_setting" "example" {
 
 ### Read-Only
 
-- `destination` (Attributes) The destination where OneLake diagnostic logs are stored. Required when diagnostics are enabled. When diagnostics are disabled, include the destination to retain it or omit it to clear it. The destination Lakehouse must be in the same capacity as the source Workspace, and the caller must have a Contributor or higher role on the destination Workspace. (see [below for nested schema](#nestedatt--destination))
+- `destination` (Attributes) The destination where OneLake diagnostic logs are stored. (see [below for nested schema](#nestedatt--destination))
 - `status` (String) The status of OneLake diagnostic logging. Possible values: `Enabled`, `Disabled`.
 
 <a id="nestedatt--timeouts"></a>

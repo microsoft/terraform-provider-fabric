@@ -59,6 +59,23 @@ func TestUnit_OneLakeDiagnosticSettingResource_Attributes(t *testing.T) {
 			Config: at.CompileConfig(
 				testResourceItemHeader,
 				map[string]any{
+					"workspace_id": workspaceID,
+					"status":       "Disabled",
+					"destination": map[string]any{
+						"lakehouse": map[string]any{
+							"workspace_id": destinationWorkspaceID,
+							"item_id":      testhelp.RandomUUID(),
+						},
+					},
+				},
+			),
+			ExpectError: regexp.MustCompile(`Invalid configuration for attribute destination`),
+		},
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.CompileConfig(
+				testResourceItemHeader,
+				map[string]any{
 					"workspace_id": "invalid-uuid",
 					"status":       "Disabled",
 				},
@@ -114,27 +131,6 @@ func TestUnit_OneLakeDiagnosticSettingResource_CRUD(t *testing.T) {
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceItemFQN, "workspace_id", workspaceID),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Enabled"),
-				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.workspace_id", destinationWorkspaceID),
-				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.item_id", destinationItemID),
-			),
-		},
-		{
-			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": workspaceID,
-					"status":       "Disabled",
-					"destination": map[string]any{
-						"lakehouse": map[string]any{
-							"workspace_id": destinationWorkspaceID,
-							"item_id":      destinationItemID,
-						},
-					},
-				},
-			),
-			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Disabled"),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.workspace_id", destinationWorkspaceID),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "destination.lakehouse.item_id", destinationItemID),
 			),
@@ -244,10 +240,10 @@ func TestUnit_OneLakeDiagnosticSettingResource_DestroyEnabled(t *testing.T) {
 
 func TestUnit_OneLakeDiagnosticSettingResource_ImportState(t *testing.T) {
 	workspaceID := testhelp.RandomUUID()
+	destinationWorkspaceID := testhelp.RandomUUID()
+	destinationItemID := testhelp.RandomUUID()
 	serverFactory, _ := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{
-		workspaceID: {
-			Status: new("Disabled"),
-		},
+		workspaceID: newEnabledOneLakeDiagnosticSetting(destinationWorkspaceID, destinationItemID),
 	})
 
 	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, serverFactory, nil, []resource.TestStep{
@@ -270,17 +266,73 @@ func TestUnit_OneLakeDiagnosticSettingResource_ImportState(t *testing.T) {
 				testResourceItemHeader,
 				map[string]any{
 					"workspace_id": workspaceID,
-					"status":       "Disabled",
+					"status":       "Enabled",
+					"destination": map[string]any{
+						"lakehouse": map[string]any{
+							"workspace_id": destinationWorkspaceID,
+							"item_id":      destinationItemID,
+						},
+					},
 				},
 			),
 			ImportState:   true,
 			ImportStateId: workspaceID,
-			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testResourceItemFQN, "workspace_id", workspaceID),
-				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Disabled"),
-			),
+			ImportStateCheck: func(states []*terraform.InstanceState) error {
+				if len(states) != 1 {
+					return errors.New("expected exactly one imported diagnostics resource")
+				}
+
+				attrs := states[0].Attributes
+				if attrs["workspace_id"] != workspaceID || attrs["status"] != "Enabled" ||
+					attrs["destination.lakehouse.workspace_id"] != destinationWorkspaceID ||
+					attrs["destination.lakehouse.item_id"] != destinationItemID {
+					return errors.New("expected import to read the enabled diagnostics and its Lakehouse destination")
+				}
+
+				return nil
+			},
 		},
 	}))
+}
+
+func TestUnit_OneLakeDiagnosticSettingResource_DestroyMissingWorkspace(t *testing.T) {
+	workspaceID := testhelp.RandomUUID()
+	destinationWorkspaceID := testhelp.RandomUUID()
+	destinationItemID := testhelp.RandomUUID()
+	serverFactory, state := newFakeOneLakeSettingsServer(map[string]fabcore.OneLakeDiagnosticSettings{
+		workspaceID: {Status: new("Disabled")},
+	})
+	config := at.CompileConfig(testResourceItemHeader, map[string]any{
+		"workspace_id": workspaceID,
+		"status":       "Enabled",
+		"destination": map[string]any{
+			"lakehouse": map[string]any{
+				"workspace_id": destinationWorkspaceID,
+				"item_id":      destinationItemID,
+			},
+		},
+	})
+
+	testCase := testhelp.NewTestUnitCase(t, &testResourceItemFQN, serverFactory, nil, []resource.TestStep{
+		{
+			Config: config,
+		},
+		{
+			// Keep refresh working and simulate the workspace disappearing when Delete calls ModifyDiagnostics.
+			PreConfig: func() { state.removeWorkspaceOnModify = true },
+			Config:    config,
+			Destroy:   true,
+		},
+	})
+	testCase.CheckDestroy = func(_ *terraform.State) error {
+		if _, ok := state.settings[workspaceID]; ok {
+			return errors.New("expected the workspace to disappear during the diagnostics reset")
+		}
+
+		return nil
+	}
+
+	resource.ParallelTest(t, testCase)
 }
 
 func TestUnit_OneLakeDiagnosticSettingResource_ReadNotFound(t *testing.T) {
@@ -321,29 +373,33 @@ func TestUnit_OneLakeDiagnosticSettingResource_ReadNotFound(t *testing.T) {
 }
 
 func TestAcc_OneLakeDiagnosticSettingResource_CRUD(t *testing.T) {
-	sourceWorkspace := testhelp.WellKnown()["WorkspaceOD"].(map[string]any)
+	capacity := testhelp.WellKnown()["Capacity"].(map[string]any)
 	destinationWorkspace := testhelp.WellKnown()["WorkspaceDS"].(map[string]any)
 	lakehouse := testhelp.WellKnown()["Lakehouse"].(map[string]any)
 
-	sourceWorkspaceID := sourceWorkspace["id"].(string)
+	workspaceResourceHCL, workspaceResourceFQN := testhelp.TestAccWorkspaceResource(t, capacity["id"].(string))
+	sourceWorkspaceID := testhelp.RefByFQN(workspaceResourceFQN, "id")
 	destinationWorkspaceID := destinationWorkspace["id"].(string)
 	destinationItemID := lakehouse["id"].(string)
 
 	resource.Test(t, testhelp.NewTestAccCase(t, &testResourceItemFQN, nil, []resource.TestStep{
 		{
 			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": sourceWorkspaceID,
-					"status":       "Enabled",
-					"destination": map[string]any{
-						"lakehouse": map[string]any{
-							"workspace_id": destinationWorkspaceID,
-							"item_id":      destinationItemID,
+			Config: at.JoinConfigs(
+				workspaceResourceHCL,
+				at.CompileConfig(
+					testResourceItemHeader,
+					map[string]any{
+						"workspace_id": sourceWorkspaceID,
+						"status":       "Enabled",
+						"destination": map[string]any{
+							"lakehouse": map[string]any{
+								"workspace_id": destinationWorkspaceID,
+								"item_id":      destinationItemID,
+							},
 						},
 					},
-				},
+				),
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Enabled"),
@@ -352,13 +408,30 @@ func TestAcc_OneLakeDiagnosticSettingResource_CRUD(t *testing.T) {
 			),
 		},
 		{
+			ResourceName:                         testResourceItemFQN,
+			ImportState:                          true,
+			ImportStateVerify:                    true,
+			ImportStateVerifyIdentifierAttribute: "workspace_id",
+			ImportStateIdFunc: func(state *terraform.State) (string, error) {
+				workspace := state.RootModule().Resources[workspaceResourceFQN]
+				if workspace == nil || workspace.Primary == nil || workspace.Primary.ID == "" {
+					return "", errors.New("expected the source workspace ID in state")
+				}
+
+				return workspace.Primary.ID, nil
+			},
+		},
+		{
 			ResourceName: testResourceItemFQN,
-			Config: at.CompileConfig(
-				testResourceItemHeader,
-				map[string]any{
-					"workspace_id": sourceWorkspaceID,
-					"status":       "Disabled",
-				},
+			Config: at.JoinConfigs(
+				workspaceResourceHCL,
+				at.CompileConfig(
+					testResourceItemHeader,
+					map[string]any{
+						"workspace_id": sourceWorkspaceID,
+						"status":       "Disabled",
+					},
+				),
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceItemFQN, "status", "Disabled"),

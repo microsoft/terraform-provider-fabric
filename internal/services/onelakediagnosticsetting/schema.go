@@ -21,13 +21,16 @@ import (
 )
 
 func itemSchema() superschema.Schema {
+	dataSourceTypeInfo := ItemTypeInfo
+	dataSourceTypeInfo.DocsURL = "https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings"
+
 	return superschema.Schema{
 		Resource: superschema.SchemaDetails{
 			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(ItemTypeInfo, false) +
 				"\n\n**Important:** Destroying this resource disables OneLake diagnostics and clears the destination. Changing `workspace_id` also disables and clears diagnostics on the old workspace because the API does not expose a delete operation.",
 		},
 		DataSource: superschema.SchemaDetails{
-			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, false),
+			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(dataSourceTypeInfo, false),
 		},
 		Attributes: map[string]superschema.Attribute{
 			"workspace_id": superschema.SuperStringAttribute{
@@ -61,14 +64,19 @@ func itemSchema() superschema.Schema {
 			},
 			"destination": superschema.SuperSingleNestedAttributeOf[oneLakeDiagnosticDestinationModel]{
 				Common: &schemaR.SingleNestedAttribute{
-					MarkdownDescription: "The destination where OneLake diagnostic logs are stored. Required when diagnostics are enabled. When diagnostics are disabled, include the destination to retain it or omit it to clear it. The destination Lakehouse must be in the same capacity as the source Workspace, and the caller must have a Contributor or higher role on the destination Workspace.",
+					MarkdownDescription: "The destination where OneLake diagnostic logs are stored.",
 				},
 				Resource: &schemaR.SingleNestedAttribute{
-					Optional: true,
+					MarkdownDescription: "To disable diagnostics and clear the destination, set `status` to `Disabled` and omit `destination`. The destination Lakehouse must be in the same capacity as the source Workspace, and the caller must have a Contributor or higher role on the destination Workspace.",
+					Optional:            true,
 					Validators: []validator.Object{
 						superobjectvalidator.RequireIfAttributeIsOneOf(
 							path.MatchRoot("status"),
 							[]attr.Value{types.StringValue(diagnosticStatusEnabled)},
+						),
+						superobjectvalidator.NullIfAttributeIsOneOf(
+							path.MatchRoot("status"),
+							[]attr.Value{types.StringValue(diagnosticStatusDisabled)},
 						),
 					},
 				},

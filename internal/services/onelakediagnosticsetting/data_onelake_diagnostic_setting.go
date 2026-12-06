@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
@@ -65,6 +66,8 @@ func (d *dataSourceOneLakeDiagnosticSetting) Configure(_ context.Context, req da
 }
 
 func (d *dataSourceOneLakeDiagnosticSetting) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	tflog.Debug(ctx, "READ", map[string]any{"action": "start"})
+
 	var data dataSourceOneLakeDiagnosticSettingModel
 	if resp.Diagnostics.Append(req.Config.Get(ctx, &data)...); resp.Diagnostics.HasError() {
 		return
@@ -83,9 +86,12 @@ func (d *dataSourceOneLakeDiagnosticSetting) Read(ctx context.Context, req datas
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, data)...)
+	tflog.Debug(ctx, "READ", map[string]any{"action": "end"})
 }
 
 func (d *dataSourceOneLakeDiagnosticSetting) get(ctx context.Context, model *dataSourceOneLakeDiagnosticSettingModel) diag.Diagnostics {
+	tflog.Trace(ctx, fmt.Sprintf("getting %s for Workspace ID: %s", d.TypeInfo.Name, model.WorkspaceID.ValueString()))
+
 	respGet, err := d.client.GetSettings(ctx, model.WorkspaceID.ValueString(), nil)
 	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, nil); diags.HasError() {
 		return diags

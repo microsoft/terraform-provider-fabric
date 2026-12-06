@@ -42,7 +42,7 @@ resource "fabric_workspace_onelake_diagnostic_setting" "example" {
 
 ### Optional
 
-- `destination` (Attributes) The destination where OneLake diagnostic logs are stored. Required when diagnostics are enabled. When diagnostics are disabled, include the destination to retain it or omit it to clear it. The destination Lakehouse must be in the same capacity as the source Workspace, and the caller must have a Contributor or higher role on the destination Workspace. If the value of [`status`](#status) attribute is `Enabled` this attribute is **REQUIRED**. (see [below for nested schema](#nestedatt--destination))
+- `destination` (Attributes) The destination where OneLake diagnostic logs are stored. To disable diagnostics and clear the destination, set `status` to `Disabled` and omit `destination`. The destination Lakehouse must be in the same capacity as the source Workspace, and the caller must have a Contributor or higher role on the destination Workspace. If the value of [`status`](#status) attribute is `Enabled` this attribute is **REQUIRED**. If the value of [`status`](#status) attribute is `Disabled` this attribute is **NULL**. (see [below for nested schema](#nestedatt--destination))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 <a id="nestedatt--destination"></a>

@@ -21,6 +21,7 @@ type oneLakeSettingsState struct {
 	settings                     map[string]fabcore.OneLakeDiagnosticSettings
 	omitDiagnostics              map[string]bool
 	lifecycleWithBooleanStatus   map[string]bool
+	removeWorkspaceOnModify      bool
 	noPreviousSettingsErrorCount int
 }
 
@@ -80,6 +81,10 @@ func fakeModifyOneLakeDiagnostics(
 ) func(ctx context.Context, workspaceID string, options *fabcore.OneLakeSettingsClientBeginModifyDiagnosticsOptions) (resp azfake.PollerResponder[fabcore.OneLakeSettingsClientModifyDiagnosticsResponse], errResp azfake.ErrorResponder) {
 	return func(_ context.Context, workspaceID string, options *fabcore.OneLakeSettingsClientBeginModifyDiagnosticsOptions) (resp azfake.PollerResponder[fabcore.OneLakeSettingsClientModifyDiagnosticsResponse], errResp azfake.ErrorResponder) {
 		resp = azfake.PollerResponder[fabcore.OneLakeSettingsClientModifyDiagnosticsResponse]{}
+
+		if state.removeWorkspaceOnModify {
+			delete(state.settings, workspaceID)
+		}
 
 		if _, ok := state.settings[workspaceID]; !ok {
 			errResp.SetError(fabfake.SetResponseError(http.StatusNotFound, "WorkspaceNotFound", "Workspace not found"))

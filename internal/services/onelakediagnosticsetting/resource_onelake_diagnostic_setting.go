@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 
-	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts" //revive:disable-line:import-alias-naming
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -195,12 +194,12 @@ func (r *resourceOneLakeDiagnosticSetting) Delete(ctx context.Context, req resou
 		},
 	}
 
-	diags, alreadyCleared := r.modifyDiagnostics(ctx, state.WorkspaceID.ValueString(), settings, utils.OperationDelete)
+	diags, noResetNeeded := r.modifyDiagnostics(ctx, state.WorkspaceID.ValueString(), settings, utils.OperationDelete)
 	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
 		return
 	}
 
-	if !alreadyCleared {
+	if !noResetNeeded {
 		resp.Diagnostics.AddWarning(
 			"Disabling OneLake diagnostics",
 			"OneLake diagnostic settings cannot be deleted. Destroying this resource disables diagnostics and clears the destination.",
@@ -220,21 +219,7 @@ func (r *resourceOneLakeDiagnosticSetting) ImportState(ctx context.Context, req 
 		return
 	}
 
-	var timeout timeoutsR.Value
-	if resp.Diagnostics.Append(resp.State.GetAttribute(ctx, path.Root("timeouts"), &timeout)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	state := resourceOneLakeDiagnosticSettingModel{
-		WorkspaceID: workspaceID,
-		Timeouts:    timeout,
-	}
-
-	if resp.Diagnostics.Append(r.get(ctx, &state)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("workspace_id"), workspaceID)...)
 	tflog.Debug(ctx, "IMPORT", map[string]any{"action": "end"})
 }
 
@@ -251,6 +236,12 @@ func (r *resourceOneLakeDiagnosticSetting) modifyDiagnostics(
 			ModifyOneLakeDiagnosticSettingRequest: &settings,
 		},
 	)
+
+	if operation == utils.OperationDelete && errors.Is(err, fabcore.ErrWorkspace.WorkspaceNotFound) {
+		tflog.Debug(ctx, "Skipping OneLake diagnostics reset because the workspace no longer exists")
+
+		return nil, true
+	}
 
 	if isDisabledWithoutDestination(settings) && isNoPreviousSettingsError(err) {
 		tflog.Debug(ctx, "OneLake diagnostics are already disabled and cleared")
