@@ -37,6 +37,16 @@ func NewResourceOntology() resource.Resource {
 						false,
 					),
 				),
+				fwvalidators.PatternsIfAttributeIsOneOf(
+					path.MatchRoot("format"),
+					[]attr.Value{types.StringValue(definitionFormatTMDL)},
+					fabricitem.GetDefinitionFormatPaths(itemDefinitionFormats, definitionFormatTMDL),
+					"Definition path must match one of the following: "+utils.ConvertStringSlicesToString(
+						fabricitem.GetDefinitionFormatPaths(itemDefinitionFormats, definitionFormatTMDL),
+						true,
+						false,
+					),
+				),
 			),
 		},
 		DefinitionRequired: false,
