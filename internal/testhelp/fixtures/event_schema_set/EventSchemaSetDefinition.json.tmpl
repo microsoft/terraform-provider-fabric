@@ -1,0 +1,24 @@
+{
+  "eventTypes": [
+    {
+      "id": "{{ .MyValue1 }}",
+      "description": "Event type {{ .MyValue1 }}",
+      "format": "CloudEvents/1.0",
+      "schemaUrl": "#/schemas/{{ .MyValue1 }}",
+      "schemaFormat": "Avro/1.12.0"
+    }
+  ],
+  "schemas": [
+    {
+      "id": "{{ .MyValue1 }}",
+      "format": "Avro/1.12.0",
+      "versions": [
+        {
+          "id": "{{ .MyValue2 }}",
+          "format": "Avro/1.12.0",
+          "schema": "{\"type\":\"record\",\"name\":\"Event\",\"fields\":[]}"
+        }
+      ]
+    }
+  ]
+}
