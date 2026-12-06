@@ -3,13 +3,13 @@
 page_title: "fabric_workspace_onelake_immutability_policy Data Source - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The Workspace OneLake Immutability Policy data-source allows you to retrieve details about a Fabric Workspace OneLake Immutability Policy https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-immutability-policy.
+  The Workspace OneLake Immutability Policy data-source allows you to retrieve details about a Fabric Workspace OneLake Immutability Policy https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings.
   -> This data-source supports Service Principal authentication.
 ---
 
 # fabric_workspace_onelake_immutability_policy (Data Source)
 
-The Workspace OneLake Immutability Policy data-source allows you to retrieve details about a Fabric [Workspace OneLake Immutability Policy](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-immutability-policy).
+The Workspace OneLake Immutability Policy data-source allows you to retrieve details about a Fabric [Workspace OneLake Immutability Policy](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings).
 
 -> This data-source supports Service Principal authentication.
 

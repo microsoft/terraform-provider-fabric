@@ -29,7 +29,7 @@ func itemSchema() superschema.Schema {
 				"\n\nThe Fabric API does not support deleting or resetting this policy. Destroying the Terraform resource only removes it from state; the remote policy remains configured.",
 		},
 		DataSource: superschema.SchemaDetails{
-			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, false),
+			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(dataSourceTypeInfo(), false),
 		},
 		Attributes: superschema.Attributes{
 			"workspace_id": superschema.SuperStringAttribute{
@@ -66,7 +66,7 @@ func itemSchema() superschema.Schema {
 					MarkdownDescription: "The number of days that diagnostic logs remain immutable.",
 				},
 				Resource: &schemaR.Int64Attribute{
-					MarkdownDescription: "The API does not allow reducing this value. Terraform checks the live policy at plan time when the inputs are known, and checks again before applying a change.",
+					MarkdownDescription: "The API does not allow reducing this value. When planning to create, replace, or change a policy, Terraform checks the live policy if the inputs are known and the provider is configured. Terraform checks again before writing to Fabric.",
 					Required:            true,
 					Validators: []validator.Int64{
 						int64validator.Between(1, maxRetentionDays),

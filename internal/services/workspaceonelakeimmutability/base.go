@@ -16,3 +16,10 @@ var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	IsPreview:      false,
 	IsSPNSupported: true,
 }
+
+func dataSourceTypeInfo() tftypeinfo.TFTypeInfo {
+	info := ItemTypeInfo
+	info.DocsURL = "https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings"
+
+	return info
+}

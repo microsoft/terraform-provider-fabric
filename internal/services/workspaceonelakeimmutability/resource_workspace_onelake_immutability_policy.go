@@ -73,7 +73,7 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) Configure(_ context.Context
 }
 
 func (r *resourceWorkspaceOneLakeImmutabilityPolicy) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.Plan.Raw.IsNull() {
+	if req.Plan.Raw.IsNull() || r.pConfigData == nil || r.client == nil {
 		return
 	}
 
@@ -87,6 +87,18 @@ func (r *resourceWorkspaceOneLakeImmutabilityPolicy) ModifyPlan(ctx context.Cont
 		plan.Scope.IsNull() || plan.Scope.IsUnknown() ||
 		plan.RetentionDays.IsNull() || plan.RetentionDays.IsUnknown() {
 		return
+	}
+
+	if !req.State.Raw.IsNull() {
+		var state resourceWorkspaceOneLakeImmutabilityPolicyModel
+
+		if resp.Diagnostics.Append(req.State.Get(ctx, &state)...); resp.Diagnostics.HasError() {
+			return
+		}
+
+		if plan.WorkspaceID.Equal(state.WorkspaceID) && plan.Scope.Equal(state.Scope) && plan.RetentionDays.Equal(state.RetentionDays) {
+			return
+		}
 	}
 
 	timeout, diags := plan.Timeouts.Read(ctx, r.pConfigData.Timeout)

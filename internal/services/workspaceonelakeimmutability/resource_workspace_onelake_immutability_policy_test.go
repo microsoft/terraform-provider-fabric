@@ -9,15 +9,25 @@ import (
 	"regexp"
 	"strconv"
 	"testing"
+	"time"
 
+	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
+	tfresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/microsoft/fabric-sdk-go/fabric"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
+	"github.com/stretchr/testify/require"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
+	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakeimmutability"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp/fakes"
 )
@@ -149,6 +159,85 @@ func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecrease
 			ExpectError: regexp.MustCompile(`Retention period cannot be reduced`),
 		},
 	}))
+}
+
+func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_ModifyPlanLiveRead(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := workspaceonelakeimmutability.NewResourceWorkspaceOneLakeImmutabilityPolicy()
+	modifier, ok := r.(tfresource.ResourceWithModifyPlan)
+	require.True(t, ok)
+
+	var schemaResp tfresource.SchemaResponse
+	r.Schema(ctx, tfresource.SchemaRequest{}, &schemaResp)
+	require.False(t, schemaResp.Diagnostics.HasError(), "%v", schemaResp.Diagnostics)
+
+	objectType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	require.True(t, ok)
+
+	timeoutsType := objectType.AttributeTypes["timeouts"]
+	noTimeouts := tftypes.NewValue(timeoutsType, nil)
+	policyValue := func(workspaceID string, retentionDays int, timeouts tftypes.Value) tftypes.Value {
+		return tftypes.NewValue(objectType, map[string]tftypes.Value{
+			"workspace_id":   tftypes.NewValue(tftypes.String, workspaceID),
+			"scope":          tftypes.NewValue(tftypes.String, string(fabcore.ImmutabilityScopeDiagnosticLogs)),
+			"retention_days": tftypes.NewValue(tftypes.Number, retentionDays),
+			"timeouts":       timeouts,
+		})
+	}
+
+	workspaceID := testhelp.RandomUUID()
+	current := policyValue(workspaceID, 7, noTimeouts)
+	req := tfresource.ModifyPlanRequest{
+		Plan:  tfsdk.Plan{Schema: schemaResp.Schema, Raw: current},
+		State: tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(objectType, nil)},
+	}
+	var resp tfresource.ModifyPlanResponse
+	modifier.ModifyPlan(ctx, req, &resp)
+	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.OneLakeSettingsServer.GetSettings = fakeGetOneLakeSettings(&oneLakeImmutabilityPolicyStore{
+		getErrorStatus: http.StatusNotFound,
+		getErrorCode:   "WorkspaceNotFound",
+	})
+	client, err := fabric.NewClient(&azfake.TokenCredential{}, nil, &fabric.ClientOptions{
+		Transport: fabfake.NewServerFactoryTransport(fakeServer.ServerFactory),
+	})
+	require.NoError(t, err)
+
+	configurable, ok := r.(tfresource.ResourceWithConfigure)
+	require.True(t, ok)
+	var configResp tfresource.ConfigureResponse
+	configurable.Configure(ctx, tfresource.ConfigureRequest{ProviderData: &pconfig.ProviderData{
+		FabricClient: client,
+		Timeout:      time.Minute,
+	}}, &configResp)
+	require.False(t, configResp.Diagnostics.HasError(), "%v", configResp.Diagnostics)
+
+	req.State.Raw = current
+	modifier.ModifyPlan(ctx, req, &resp)
+	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+
+	req.Plan.Raw = policyValue(workspaceID, 7, tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
+		"create": tftypes.NewValue(tftypes.String, nil),
+		"read":   tftypes.NewValue(tftypes.String, "2m"),
+		"update": tftypes.NewValue(tftypes.String, nil),
+	}))
+	modifier.ModifyPlan(ctx, req, &resp)
+	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+
+	for _, changed := range []tftypes.Value{
+		policyValue(testhelp.RandomUUID(), 7, noTimeouts),
+		policyValue(workspaceID, 6, noTimeouts),
+	} {
+		req.Plan.Raw = changed
+		var changedResp tfresource.ModifyPlanResponse
+		modifier.ModifyPlan(ctx, req, &changedResp)
+		require.Len(t, changedResp.Diagnostics.Errors(), 1)
+		require.Contains(t, changedResp.Diagnostics.Errors()[0].Detail(), "WorkspaceNotFound")
+	}
 }
 
 func TestUnit_WorkspaceOneLakeImmutabilityPolicyResource_RetentionCannotDecreaseAtApply(t *testing.T) {

@@ -34,7 +34,7 @@ resource "fabric_workspace_onelake_immutability_policy" "example" {
 
 ### Required
 
-- `retention_days` (Number) The number of days that diagnostic logs remain immutable. The API does not allow reducing this value. Terraform checks the live policy at plan time when the inputs are known, and checks again before applying a change. Value must be between 1 and 2147483647.
+- `retention_days` (Number) The number of days that diagnostic logs remain immutable. The API does not allow reducing this value. When planning to create, replace, or change a policy, Terraform checks the live policy if the inputs are known and the provider is configured. Terraform checks again before writing to Fabric. Value must be between 1 and 2147483647.
 - `scope` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The scope of the immutability policy. Currently, only `DiagnosticLogs` is supported. Value must be one of : `DiagnosticLogs`.
 - `workspace_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The workspace ID.
 

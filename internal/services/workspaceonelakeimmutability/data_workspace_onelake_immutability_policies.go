@@ -32,7 +32,7 @@ type dataSourceWorkspaceOneLakeImmutabilityPolicies struct {
 
 func NewDataSourceWorkspaceOneLakeImmutabilityPolicies() datasource.DataSource {
 	return &dataSourceWorkspaceOneLakeImmutabilityPolicies{
-		TypeInfo: ItemTypeInfo,
+		TypeInfo: dataSourceTypeInfo(),
 	}
 }
 
