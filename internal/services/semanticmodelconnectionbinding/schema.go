@@ -93,6 +93,17 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 		requiredConnectionTypes[i] = types.StringValue(string(connectivityType))
 	}
 
+	const referenceMatchDescription = "Its path and type must exactly match a reference returned by the List Item Connections API."
+
+	referenceValidators := []validator.String{stringvalidator.LengthAtLeast(1)}
+	referenceInput := ""
+	var lookupValidators []validator.String
+
+	if !isList {
+		referenceInput = referenceMatchDescription
+		lookupValidators = referenceValidators
+	}
+
 	return superschema.Attributes{
 		"connection_id": superschema.SuperStringAttribute{
 			Common: &schemaR.StringAttribute{
@@ -135,12 +146,16 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 		},
 		"connection_details": superschema.SuperSingleNestedAttributeOf[connectionDetailsModel]{
 			Common: &schemaR.SingleNestedAttribute{
-				MarkdownDescription: "The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API.",
+				MarkdownDescription: "The semantic model data-source reference for the binding.",
 			},
-			Resource: &schemaR.SingleNestedAttribute{Required: true},
+			Resource: &schemaR.SingleNestedAttribute{
+				MarkdownDescription: referenceMatchDescription,
+				Required:            true,
+			},
 			DataSource: &schemaD.SingleNestedAttribute{
-				Required: !isList,
-				Computed: isList,
+				MarkdownDescription: referenceInput,
+				Required:            !isList,
+				Computed:            isList,
 			},
 			Attributes: superschema.Attributes{
 				"path": superschema.StringAttribute{
@@ -152,10 +167,12 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.RequiresReplace(),
 						},
+						Validators: referenceValidators,
 					},
 					DataSource: &schemaD.StringAttribute{
-						Required: !isList,
-						Computed: isList,
+						Required:   !isList,
+						Computed:   isList,
+						Validators: lookupValidators,
 					},
 				},
 				"type": superschema.StringAttribute{
@@ -167,10 +184,12 @@ func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-li
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.RequiresReplace(),
 						},
+						Validators: referenceValidators,
 					},
 					DataSource: &schemaD.StringAttribute{
-						Required: !isList,
-						Computed: isList,
+						Required:   !isList,
+						Computed:   isList,
+						Validators: lookupValidators,
 					},
 				},
 			},

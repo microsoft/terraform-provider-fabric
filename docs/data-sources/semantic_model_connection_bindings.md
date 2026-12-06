@@ -52,7 +52,7 @@ Optional:
 
 Read-Only:
 
-- `connection_details` (Attributes) The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--values--connection_details))
+- `connection_details` (Attributes) The semantic model data-source reference for the binding. (see [below for nested schema](#nestedatt--values--connection_details))
 - `connection_id` (String) The ID of the bound Fabric connection. Null when `connectivity_type` is `Automatic` or `None` (unbound).
 - `connectivity_type` (String) The connectivity type of the binding. `None` means the data-source reference is unbound.
 - `display_name` (String) The display name of the bound Fabric connection.

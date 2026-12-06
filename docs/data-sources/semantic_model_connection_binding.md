@@ -32,7 +32,7 @@ data "fabric_semantic_model_connection_binding" "example" {
 
 ### Required
 
-- `connection_details` (Attributes) The semantic model data-source reference for the binding. When configured, its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
+- `connection_details` (Attributes) The semantic model data-source reference for the binding. Its path and type must exactly match a reference returned by the List Item Connections API. (see [below for nested schema](#nestedatt--connection_details))
 - `semantic_model_id` (String) The semantic model ID.
 - `workspace_id` (String) The workspace ID that contains the semantic model.
 
@@ -53,8 +53,8 @@ data "fabric_semantic_model_connection_binding" "example" {
 
 Required:
 
-- `path` (String) The path of the semantic model data-source reference.
-- `type` (String) The type of the semantic model data-source reference.
+- `path` (String) The path of the semantic model data-source reference. String length must be at least 1.
+- `type` (String) The type of the semantic model data-source reference. String length must be at least 1.
 
 <a id="nestedatt--timeouts"></a>
 

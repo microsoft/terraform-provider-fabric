@@ -124,6 +124,13 @@ func TestUnit_SemanticModelConnectionBindingResource_ImportState(t *testing.T) {
 			ImportState:   true,
 			ExpectError:   regexp.MustCompile(`(?s)decode connection\s+path`),
 		},
+		{
+			ResourceName:  testResourceFQN,
+			Config:        at.CompileConfig(testResourceHeader, map[string]any{}),
+			ImportStateId: bindingImportID(workspaceID, semanticModelID, "", "SQL"),
+			ImportState:   true,
+			ExpectError:   regexp.MustCompile(`type segments must not be empty`),
+		},
 		// error - invalid workspace UUID
 		{
 			ResourceName:  testResourceFQN,
@@ -162,6 +169,7 @@ func TestUnit_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 	state := newSemanticModelConnectionBindingFakeState()
 	state.configure()
 	state.emptyListResponses = 1
+	state.bindings[bindingKey(workspaceID, semanticModelID, "unrelated", "SQL")] = fabcore.ItemConnection{}
 
 	config := func(connectivityType, connectionID string, includeConnectionID bool) string {
 		attributes := map[string]any{
@@ -261,8 +269,10 @@ func TestUnit_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 		},
 	}))
 
-	if _, ok := state.bindings[bindingKey(workspaceID, semanticModelID, connectionPath, connectionType)]; ok {
-		t.Fatal("expected delete to remove the binding from the fake server")
+	binding, ok := state.bindings[bindingKey(workspaceID, semanticModelID, connectionPath, connectionType)]
+	if !ok || binding.ConnectivityType == nil || *binding.ConnectivityType != fabcore.ConnectivityTypeNone ||
+		binding.ID != nil || binding.DisplayName != nil || binding.GatewayID != nil {
+		t.Fatal("expected delete to retain an unbound reference without connection metadata")
 	}
 }
 
@@ -349,8 +359,9 @@ func TestUnit_SemanticModelConnectionBindingResource_ErrorPaths(t *testing.T) {
 
 func TestAcc_SemanticModelConnectionBindingResource_CRUD(t *testing.T) {
 	const (
+		webServer    = "example.com"
 		modelAddress = "fabric_semantic_model.binding_test"
-		sourcePath   = "https://example.com/"
+		sourcePath   = "https://" + webServer + "/"
 		sourceType   = "Web"
 	)
 
@@ -370,14 +381,14 @@ resource "fabric_semantic_model" "binding_test" {
     "model.bim" = {
       source           = %q
       tokens_delimiter = "<<>>"
-      tokens           = {}
+      tokens           = { WEB_SERVER = %q }
     }
     "definition.pbism" = {
       source = %q
     }
   }
 }
-`, modelDisplayName, workspaceID, modelDefinitionPath+"/model.bim", semanticModelDefinitionPath+"/definition.pbism")
+`, modelDisplayName, workspaceID, modelDefinitionPath+"/model.bim.tmpl", webServer, semanticModelDefinitionPath+"/definition.pbism")
 
 	config := func(connectionID, connectivityType string) string {
 		return modelConfig + fmt.Sprintf(`
@@ -454,10 +465,19 @@ resource "fabric_semantic_model_connection_binding" "test" {
 				resource.TestCheckResourceAttr(testResourceFQN, "gateway_id", virtualNetworkGatewayConnection["gatewayId"].(string)),
 			),
 		},
+		{
+			ResourceName: testResourceFQN,
+			Config:       config(shareableCloudConnection["id"].(string), "ShareableCloud"),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(testResourceFQN, "connection_id", shareableCloudConnection["id"].(string)),
+				resource.TestCheckResourceAttr(testResourceFQN, "connectivity_type", "ShareableCloud"),
+				resource.TestCheckNoResourceAttr(testResourceFQN, "gateway_id"),
+			),
+		},
 		// Import the binding using its natural key; final cleanup exercises unbind.
 		{
 			ResourceName: testResourceFQN,
-			Config:       config(virtualNetworkGatewayConnection["id"].(string), "VirtualNetworkGateway"),
+			Config:       config(shareableCloudConnection["id"].(string), "ShareableCloud"),
 			ImportStateIdFunc: func(state *terraform.State) (string, error) {
 				id, err := modelID(state)
 				if err != nil {

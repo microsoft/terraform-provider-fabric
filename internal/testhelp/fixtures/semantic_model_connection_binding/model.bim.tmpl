@@ -32,8 +32,8 @@
             "source": {
               "expression": [
                 "let",
-                "  Source = try Web.Contents(\"https://{{ .WEB_SERVER }}/\") otherwise #binary({}),",
-                "  Output = #table({\"Name\", \"Folder Path\"}, {{Text.From(Binary.Length(Source)), \"https://{{ .WEB_SERVER }}/\"}})",
+                "  Source = try Web.Contents(\"https://<< .WEB_SERVER >>/\") otherwise #binary({}),",
+                "  Output = #table({\"Name\", \"Folder Path\"}, {{Text.From(Binary.Length(Source)), \"https://<< .WEB_SERVER >>/\"}})",
                 "in",
                 "  Output"
               ],

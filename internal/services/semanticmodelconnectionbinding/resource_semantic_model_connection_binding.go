@@ -131,6 +131,7 @@ func (r *resourceSemanticModelConnectionBinding) Read(ctx context.Context, req r
 	if err != nil {
 		errorDiags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound)
 		if utils.IsErrNotFound(state.SemanticModelID.ValueString(), &errorDiags, fabcore.ErrCommon.EntityNotFound) {
+			resp.Diagnostics.Append(errorDiags...)
 			resp.State.RemoveResource(ctx)
 
 			return
@@ -217,7 +218,9 @@ func (r *resourceSemanticModelConnectionBinding) Delete(ctx context.Context, req
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	resp.Diagnostics.Append(r.bind(ctx, state, fabsemanticmodel.ConnectivityTypeNone, utils.OperationDelete)...)
+	bindDiags := r.bind(ctx, state, fabsemanticmodel.ConnectivityTypeNone, utils.OperationDelete)
+	utils.IsErrNotFound(state.SemanticModelID.ValueString(), &bindDiags, fabcore.ErrCommon.EntityNotFound)
+	resp.Diagnostics.Append(bindDiags...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -270,7 +273,7 @@ func (r *resourceSemanticModelConnectionBinding) ImportState(ctx context.Context
 
 	bindings, err := listItemConnections(ctx, r.coreClient, identifier.WorkspaceID, identifier.SemanticModelID)
 	if err != nil {
-		resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrCommon.EntityNotFound)...)
+		resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationImport, nil)...)
 
 		return
 	}
@@ -317,6 +320,10 @@ func parseConnectionBindingIdentifier(identifier string) (connectionBindingImpor
 		return connectionBindingImportIdentifier{}, errors.New("expected four slash-separated identifier segments")
 	}
 
+	if parts[2] == "" || parts[3] == "" {
+		return connectionBindingImportIdentifier{}, errors.New("connection path and type segments must not be empty")
+	}
+
 	pathBytes, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil {
 		return connectionBindingImportIdentifier{}, fmt.Errorf("decode connection path: %w", err)
@@ -358,7 +365,12 @@ func (r *resourceSemanticModelConnectionBinding) bind(
 		nil,
 	)
 
-	return utils.GetDiagsFromError(ctx, err, operation, nil)
+	var notFound error
+	if operation == utils.OperationDelete {
+		notFound = fabcore.ErrCommon.EntityNotFound
+	}
+
+	return utils.GetDiagsFromError(ctx, err, operation, notFound)
 }
 
 func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
@@ -371,10 +383,7 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 		return diags
 	}
 
-	const (
-		maxAttempts = 6
-		retryDelay  = 5 * time.Second
-	)
+	const retryDelay = 5 * time.Second
 
 	workspaceID := model.WorkspaceID.ValueString()
 	semanticModelID := model.SemanticModelID.ValueString()
@@ -383,7 +392,7 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 	connectivityType := fabcore.ConnectivityType(model.ConnectivityType.ValueString())
 	connectionID := model.ConnectionID.ValueStringPointer()
 
-	for attempt := range maxAttempts {
+	for {
 		bindings, err := listItemConnections(ctx, r.coreClient, workspaceID, semanticModelID)
 		if err != nil {
 			return utils.GetDiagsFromError(ctx, err, operation, nil)
@@ -401,37 +410,17 @@ func (r *resourceSemanticModelConnectionBinding) setPostWriteState(
 			return model.set(ctx, binding)
 		}
 
-		if attempt == maxAttempts-1 {
-			break
-		}
-
 		timer := time.NewTimer(retryDelay)
 		select {
 		case <-ctx.Done():
-			if !timer.Stop() {
-				select {
-				case <-timer.C:
-				default:
-				}
-			}
+			timer.Stop()
+			err := fmt.Errorf("binding with path %q, type %q, and connectivity type %q did not become visible: %w",
+				connectionPath, connectionType, connectivityType, ctx.Err())
 
-			return utils.GetDiagsFromError(ctx, ctx.Err(), operation, nil)
+			return utils.GetDiagsFromError(ctx, err, operation, nil)
 		case <-timer.C:
 		}
 	}
-
-	diags.AddError(
-		"Semantic Model connection binding not visible",
-		fmt.Sprintf(
-			"The binding for connection details path %q and type %q was not returned with connectivity type %q after %d attempts.",
-			connectionPath,
-			connectionType,
-			connectivityType,
-			maxAttempts,
-		),
-	)
-
-	return diags
 }
 
 func matchesConnectionBinding(binding fabcore.ItemConnection, connectivityType fabcore.ConnectivityType, connectionID *string) bool {
@@ -443,7 +432,7 @@ func matchesConnectionBinding(binding fabcore.ItemConnection, connectivityType f
 		return binding.ID == nil
 	}
 
-	return binding.ID != nil && *binding.ID == *connectionID
+	return binding.ID != nil && strings.EqualFold(*binding.ID, *connectionID)
 }
 
 func listItemConnections(ctx context.Context, client *fabcore.ItemsClient, workspaceID, semanticModelID string) ([]fabcore.ItemConnection, error) {
@@ -455,16 +444,13 @@ func findConnectionBinding(bindings []fabcore.ItemConnection, connectionPath, co
 	found := false
 
 	for _, binding := range bindings {
-		if binding.ConnectionDetails == nil || binding.ConnectionDetails.Path == nil || binding.ConnectionDetails.Type == nil {
-			return fabcore.ItemConnection{}, false, errors.New("item connection response is missing required connection details")
+		details := binding.ConnectionDetails
+		if details == nil || details.Path == nil || details.Type == nil || *details.Path != connectionPath || *details.Type != connectionType {
+			continue
 		}
 
 		if binding.ConnectivityType == nil {
-			return fabcore.ItemConnection{}, false, errors.New("item connection response is missing required connectivity type")
-		}
-
-		if *binding.ConnectionDetails.Path != connectionPath || *binding.ConnectionDetails.Type != connectionType {
-			continue
+			return fabcore.ItemConnection{}, false, errors.New("matched item connection is missing required connectivity type")
 		}
 
 		if found {

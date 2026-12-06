@@ -50,6 +50,8 @@ func (s *semanticModelConnectionBindingFakeState) unbind(workspaceID, semanticMo
 	binding := s.bindings[key]
 	connectivityType := fabcore.ConnectivityTypeNone
 	binding.ID = nil
+	binding.DisplayName = nil
+	binding.GatewayID = nil
 	binding.ConnectivityType = &connectivityType
 	s.bindings[key] = binding
 }
@@ -75,7 +77,9 @@ func (s *semanticModelConnectionBindingFakeState) bind(
 
 	key := bindingKey(workspaceID, semanticModelID, *connectionBinding.ConnectionDetails.Path, *connectionBinding.ConnectionDetails.Type)
 	if *connectionBinding.ConnectivityType == fabsemanticmodel.ConnectivityTypeNone {
-		delete(s.bindings, key)
+		if _, exists := s.bindings[key]; exists {
+			s.unbind(workspaceID, semanticModelID, *connectionBinding.ConnectionDetails.Path, *connectionBinding.ConnectionDetails.Type)
+		}
 	} else {
 		connectivityType := fabcore.ConnectivityType(*connectionBinding.ConnectivityType)
 
