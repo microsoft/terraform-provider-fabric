@@ -1,7 +1,7 @@
 // Copyright Microsoft Corporation 2026
 // SPDX-License-Identifier: MPL-2.0
 
-package onelakedefaulttier
+package workspaceonelakedefaulttier
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -24,13 +24,16 @@ func itemSchema() superschema.Schema {
 			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(
 				ItemTypeInfo,
 				false,
-			) + "\n\nUse the [Modify Default Tier API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier) to set the tier. Destroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation.",
+			) + "\n\nUse the [Modify Default Tier API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier) to set the tier. The caller must have the Admin role in the workspace. OneLake lifecycle settings are not supported in My Workspace." +
+				"\n\nProvision OneLake storage in the workspace before setting the tier, for example by creating a Lakehouse. If Terraform creates the Lakehouse in the same configuration, make the tier resource depend on it." +
+				"\n\nDestroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation." +
+				"\n\nIf a successful Fabric response omits the default tier during refresh, Terraform reports an error and keeps the resource in state. Verify that the workspace has OneLake storage and a readable default tier before retrying. To stop managing the setting when refresh cannot succeed, remove the resource from Terraform configuration and use `terraform state rm` to remove it from state without changing the tier in Fabric.",
 		},
 		DataSource: superschema.SchemaDetails{
 			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(
 				ItemTypeInfo,
 				false,
-			) + "\n\nThis data source reads `lifecycle.defaultTier` through the [Get Settings API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings). The `default_tier` value is null when the API does not return lifecycle default-tier settings.",
+			) + "\n\nThis data source reads `lifecycle.defaultTier` through the [Get Settings API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings). The caller must have the Admin role in the workspace. The `default_tier` value is null when a successful response omits lifecycle default-tier settings.",
 		},
 		Attributes: map[string]superschema.Attribute{
 			"workspace_id": superschema.SuperStringAttribute{
@@ -53,7 +56,7 @@ func itemSchema() superschema.Schema {
 					MarkdownDescription: "The workspace's default OneLake access tier. Changing the tier moves files without an explicitly set tier and may incur transaction charges. `Cool` and `Cold` have minimum storage periods of 30 and 60 days, respectively.",
 					Required:            true,
 					Validators: []validator.String{
-						stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(fabcore.PossibleOneLakeAccessTierValues(), false)...),
+						stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(fabcore.PossibleOneLakeAccessTierValues(), true)...),
 					},
 				},
 				DataSource: &schemaD.StringAttribute{
@@ -66,7 +69,6 @@ func itemSchema() superschema.Schema {
 					Create: true,
 					Read:   true,
 					Update: true,
-					Delete: true,
 				},
 				DataSource: &superschema.DatasourceTimeoutAttribute{
 					Read: true,

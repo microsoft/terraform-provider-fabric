@@ -84,7 +84,6 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/mounteddatafactory"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/notebook"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakedataaccesssecurity"
-	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakedefaulttier"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/ontology"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/operationsagent"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/orgapp"
@@ -118,6 +117,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacencp"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceocr"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceogr"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakedefaulttier"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacera"
 )
 
@@ -502,7 +502,6 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		mlexperiment.NewResourceMLExperiment,
 		mlmodel.NewResourceMLModel,
 		onelakedataaccesssecurity.NewResourceOneLakeDataAccessSecurity,
-		onelakedefaulttier.NewResourceOneLakeDefaultTier,
 		ontology.NewResourceOntology,
 		tenantsetting.NewResourceTenantSettings,
 		shortcut.NewResourceShortcut,
@@ -534,6 +533,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		workspacegop.NewResourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewResourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewResourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewResourceWorkspaceOneLakeDefaultTier,
 		workspaceiar.NewResourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewResourceWorkspaceRoleAssignment,
 		workspacegit.NewResourceWorkspaceGit,
@@ -634,7 +634,6 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		orgappaudience.NewDataSourceOrgAppAudiences,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurity,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurities,
-		onelakedefaulttier.NewDataSourceOneLakeDefaultTier,
 		ontology.NewDataSourceOntology,
 		ontology.NewDataSourceOntologies,
 		paginatedreport.NewDataSourcePaginatedReport,
@@ -680,6 +679,7 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		workspacegop.NewDataSourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewDataSourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewDataSourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewDataSourceWorkspaceOneLakeDefaultTier,
 		workspaceiar.NewDataSourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewDataSourceWorkspaceRoleAssignment,
 		workspacera.NewDataSourceWorkspaceRoleAssignments,

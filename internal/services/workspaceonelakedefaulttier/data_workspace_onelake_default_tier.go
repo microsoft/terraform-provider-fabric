@@ -1,7 +1,7 @@
 // Copyright Microsoft Corporation 2026
 // SPDX-License-Identifier: MPL-2.0
 
-package onelakedefaulttier
+package workspaceonelakedefaulttier
 
 import (
 	"context"
@@ -27,7 +27,7 @@ type dataSourceOneLakeDefaultTier struct {
 	TypeInfo    tftypeinfo.TFTypeInfo
 }
 
-func NewDataSourceOneLakeDefaultTier() datasource.DataSource {
+func NewDataSourceWorkspaceOneLakeDefaultTier() datasource.DataSource {
 	return &dataSourceOneLakeDefaultTier{
 		TypeInfo: ItemTypeInfo,
 	}

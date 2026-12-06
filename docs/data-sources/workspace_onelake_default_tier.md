@@ -3,18 +3,18 @@
 page_title: "fabric_workspace_onelake_default_tier Data Source - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The OneLake Default Tier data-source allows you to retrieve details about a Fabric OneLake Default Tier https://learn.microsoft.com/rest/api/fabric/core/onelake-settings.
+  The Workspace OneLake Default Tier data-source allows you to retrieve details about a Fabric Workspace OneLake Default Tier https://learn.microsoft.com/rest/api/fabric/core/onelake-settings.
   -> This data-source supports Service Principal authentication.
-  This data source reads lifecycle.defaultTier through the Get Settings API https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings. The default_tier value is null when the API does not return lifecycle default-tier settings.
+  This data source reads lifecycle.defaultTier through the Get Settings API https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings. The caller must have the Admin role in the workspace. The default_tier value is null when a successful response omits lifecycle default-tier settings.
 ---
 
 # fabric_workspace_onelake_default_tier (Data Source)
 
-The OneLake Default Tier data-source allows you to retrieve details about a Fabric [OneLake Default Tier](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings).
+The Workspace OneLake Default Tier data-source allows you to retrieve details about a Fabric [Workspace OneLake Default Tier](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings).
 
 -> This data-source supports Service Principal authentication.
 
-This data source reads `lifecycle.defaultTier` through the [Get Settings API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings). The `default_tier` value is null when the API does not return lifecycle default-tier settings.
+This data source reads `lifecycle.defaultTier` through the [Get Settings API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/get-settings). The caller must have the Admin role in the workspace. The `default_tier` value is null when a successful response omits lifecycle default-tier settings.
 
 ## Example Usage
 

@@ -1,7 +1,7 @@
 // Copyright Microsoft Corporation 2026
 // SPDX-License-Identifier: MPL-2.0
 
-package onelakedefaulttier_test
+package workspaceonelakedefaulttier_test
 
 import (
 	"context"
@@ -23,7 +23,8 @@ func fakeGetOneLakeSettings(
 		response := fabcore.GetOneLakeSettingsResponse{}
 		if state.defaultTier != nil {
 			response.Lifecycle = &fabcore.GetOneLakeSettingsResponseLifecycle{
-				DefaultTier: state.defaultTier,
+				DefaultTier:        state.defaultTier,
+				AccessTimeTracking: new(true),
 			}
 		}
 
@@ -46,6 +47,14 @@ func fakeModifyDefaultTier(
 		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientModifyDefaultTierResponse{
 			DefaultTier: &defaultTier,
 		}, nil)
+
+		return resp, errResp
+	}
+}
+
+func fakeModifyDefaultTierMissingResponse() func(ctx context.Context, workspaceID string, defaultTier fabcore.OneLakeAccessTier, options *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
+	return func(_ context.Context, _ string, _ fabcore.OneLakeAccessTier, _ *fabcore.OneLakeSettingsClientModifyDefaultTierOptions) (resp azfake.Responder[fabcore.OneLakeSettingsClientModifyDefaultTierResponse], errResp azfake.ErrorResponder) {
+		resp.SetResponse(http.StatusOK, fabcore.OneLakeSettingsClientModifyDefaultTierResponse{}, nil)
 
 		return resp, errResp
 	}

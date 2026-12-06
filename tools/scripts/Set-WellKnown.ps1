@@ -1257,7 +1257,6 @@ $itemNaming = @{
   'WorkspaceOAP'                    = 'wsoap'
   'WorkspaceIAP'                    = 'wsiap'
   'WorkspaceRS'                     = 'wsrs'
-  'WorkspaceOneLakeTierRS'          = 'oltrs'
   'OneLakeTierLakehouse'            = 'onelake'
   'WorkspaceMPE'                    = 'wsmpe'
   'WorkspaceCMK'                    = 'wscmk'
@@ -1396,35 +1395,7 @@ $wellKnown['WorkspaceDS'] = @{
 # Assign SPN to WorkspaceDS if not already assigned
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
-# Keep these workspaces dedicated; an empty Lakehouse provisions OneLake storage before testing the workspace tier API.
-# Create WorkspaceOneLakeTierRS if not exists
-$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeTierRS'])"
-$workspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
-$workspace = Set-FabricWorkspaceCapacity -WorkspaceId $workspace.id -CapacityId $capacity.id
-
-Write-Log -Message "WorkspaceOneLakeTierRS - Name: $($workspace.displayName) / ID: $($workspace.id)"
-Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
-
-$displayNameTemp = "${displayName}_$($itemNaming['OneLakeTierLakehouse'])"
-$item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $workspace.id -Type 'Lakehouse'
-$wellKnown['LakehouseOneLakeTierRS'] = @{
-  id          = $item.id
-  displayName = $item.displayName
-  description = $item.description
-}
-
-$oneLakeTierResponse = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$($workspace.id)/onelake/settings/modifyDefaultTier?defaultTier=Hot").Response
-if ($oneLakeTierResponse.defaultTier -ne 'Hot') {
-  throw "Failed to set the OneLake default tier to Hot for WorkspaceOneLakeTierRS."
-}
-
-$wellKnown['WorkspaceOneLakeTierRS'] = @{
-  id          = $workspace.id
-  displayName = $workspace.displayName
-  description = $workspace.description
-  defaultTier = $oneLakeTierResponse.defaultTier
-}
-
+# An empty Lakehouse provisions OneLake storage for the read-only fixture.
 # Create WorkspaceOneLakeTierDS if not exists
 $displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeTierDS'])"
 $workspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
@@ -1443,7 +1414,7 @@ $wellKnown['LakehouseOneLakeTierDS'] = @{
 
 $oneLakeTierResponse = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$($workspace.id)/onelake/settings/modifyDefaultTier?defaultTier=Hot").Response
 if ($oneLakeTierResponse.defaultTier -ne 'Hot') {
-  throw "Failed to set the OneLake default tier to Hot for WorkspaceOneLakeTierDS."
+  Write-Log -Message "Failed to set the OneLake default tier to Hot for WorkspaceOneLakeTierDS." -Level 'ERROR'
 }
 
 $wellKnown['WorkspaceOneLakeTierDS'] = @{

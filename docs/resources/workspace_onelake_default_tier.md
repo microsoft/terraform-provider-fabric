@@ -3,18 +3,27 @@
 page_title: "fabric_workspace_onelake_default_tier Resource - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The OneLake Default Tier resource allows you to manage a Fabric OneLake Default Tier https://learn.microsoft.com/rest/api/fabric/core/onelake-settings.
+  The Workspace OneLake Default Tier resource allows you to manage a Fabric Workspace OneLake Default Tier https://learn.microsoft.com/rest/api/fabric/core/onelake-settings.
   -> This resource supports Service Principal authentication.
-  Use the Modify Default Tier API https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier to set the tier. Destroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation.
+  Use the Modify Default Tier API https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier to set the tier. The caller must have the Admin role in the workspace. OneLake lifecycle settings are not supported in My Workspace.
+  Provision OneLake storage in the workspace before setting the tier, for example by creating a Lakehouse. If Terraform creates the Lakehouse in the same configuration, make the tier resource depend on it.
+  Destroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation.
+  If a successful Fabric response omits the default tier during refresh, Terraform reports an error and keeps the resource in state. Verify that the workspace has OneLake storage and a readable default tier before retrying. To stop managing the setting when refresh cannot succeed, remove the resource from Terraform configuration and use terraform state rm to remove it from state without changing the tier in Fabric.
 ---
 
 # fabric_workspace_onelake_default_tier (Resource)
 
-The OneLake Default Tier resource allows you to manage a Fabric [OneLake Default Tier](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings).
+The Workspace OneLake Default Tier resource allows you to manage a Fabric [Workspace OneLake Default Tier](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings).
 
 -> This resource supports Service Principal authentication.
 
-Use the [Modify Default Tier API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier) to set the tier. Destroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation.
+Use the [Modify Default Tier API](https://learn.microsoft.com/rest/api/fabric/core/onelake-settings/modify-default-tier) to set the tier. The caller must have the Admin role in the workspace. OneLake lifecycle settings are not supported in My Workspace.
+
+Provision OneLake storage in the workspace before setting the tier, for example by creating a Lakehouse. If Terraform creates the Lakehouse in the same configuration, make the tier resource depend on it.
+
+Destroying this resource removes it from Terraform state but leaves the remote tier unchanged; the Fabric API does not provide a reset operation.
+
+If a successful Fabric response omits the default tier during refresh, Terraform reports an error and keeps the resource in state. Verify that the workspace has OneLake storage and a readable default tier before retrying. To stop managing the setting when refresh cannot succeed, remove the resource from Terraform configuration and use `terraform state rm` to remove it from state without changing the tier in Fabric.
 
 ## Example Usage
 
@@ -44,7 +53,6 @@ resource "fabric_workspace_onelake_default_tier" "example" {
 Optional:
 
 - `create` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
-- `delete` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours). Setting a timeout for a Delete operation is only applicable if changes are saved into state before the destroy operation occurs.
 - `read` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.
 - `update` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
 

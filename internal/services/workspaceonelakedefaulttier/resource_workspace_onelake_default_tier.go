@@ -1,7 +1,7 @@
 // Copyright Microsoft Corporation 2026
 // SPDX-License-Identifier: MPL-2.0
 
-package onelakedefaulttier
+package workspaceonelakedefaulttier
 
 import (
 	"context"
@@ -32,7 +32,7 @@ type resourceOneLakeDefaultTier struct {
 	TypeInfo    tftypeinfo.TFTypeInfo
 }
 
-func NewResourceOneLakeDefaultTier() resource.Resource {
+func NewResourceWorkspaceOneLakeDefaultTier() resource.Resource {
 	return &resourceOneLakeDefaultTier{
 		TypeInfo: ItemTypeInfo,
 	}
@@ -89,6 +89,15 @@ func (r *resourceOneLakeDefaultTier) Create(ctx context.Context, req resource.Cr
 
 	respCreate, err := r.client.ModifyDefaultTier(ctx, plan.WorkspaceID.ValueString(), fabcore.OneLakeAccessTier(plan.DefaultTier.ValueString()), nil)
 	if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationCreate, nil)...); resp.Diagnostics.HasError() {
+		return
+	}
+
+	if respCreate.DefaultTier == nil {
+		resp.Diagnostics.AddError(
+			"Missing OneLake Default Tier",
+			fmt.Sprintf("The Modify Default Tier API did not return the resulting tier for workspace %s.", plan.WorkspaceID.ValueString()),
+		)
+
 		return
 	}
 
@@ -154,6 +163,15 @@ func (r *resourceOneLakeDefaultTier) Update(ctx context.Context, req resource.Up
 		return
 	}
 
+	if respUpdate.DefaultTier == nil {
+		resp.Diagnostics.AddError(
+			"Missing OneLake Default Tier",
+			fmt.Sprintf("The Modify Default Tier API did not return the resulting tier for workspace %s.", plan.WorkspaceID.ValueString()),
+		)
+
+		return
+	}
+
 	plan.set(plan.WorkspaceID.ValueString(), respUpdate.DefaultTier)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 
@@ -161,6 +179,8 @@ func (r *resourceOneLakeDefaultTier) Update(ctx context.Context, req resource.Up
 }
 
 func (r *resourceOneLakeDefaultTier) Delete(ctx context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
+	tflog.Debug(ctx, "DELETE", map[string]any{"action": "start"})
+
 	resp.Diagnostics.AddWarning(
 		"OneLake default tier remains configured",
 		fmt.Sprintf(
@@ -168,7 +188,8 @@ func (r *resourceOneLakeDefaultTier) Delete(ctx context.Context, _ resource.Dele
 			r.TypeInfo.Name,
 		),
 	)
-	resp.State.RemoveResource(ctx)
+
+	tflog.Debug(ctx, "DELETE", map[string]any{"action": "end"})
 }
 
 func (r *resourceOneLakeDefaultTier) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

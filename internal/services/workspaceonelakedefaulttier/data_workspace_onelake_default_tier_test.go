@@ -1,7 +1,7 @@
 // Copyright Microsoft Corporation 2026
 // SPDX-License-Identifier: MPL-2.0
 
-package onelakedefaulttier_test
+package workspaceonelakedefaulttier_test
 
 import (
 	"regexp"
@@ -95,7 +95,7 @@ func TestAcc_OneLakeDefaultTierDataSource(t *testing.T) {
 	workspaceID := workspace["id"].(string)
 	expectedTier := workspace["defaultTier"].(string)
 
-	resource.ParallelTest(t, testhelp.NewTestAccCase(t, &testDataSourceItemFQN, nil, []resource.TestStep{
+	resource.ParallelTest(t, testhelp.NewTestAccCase(t, nil, nil, []resource.TestStep{
 		{
 			ResourceName: testDataSourceItemFQN,
 			Config: at.CompileConfig(
