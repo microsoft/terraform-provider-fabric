@@ -408,13 +408,13 @@ tasks:
       #   msg: You must have a clean working tree to release
       - sh: |
           {{if ne .CLI_ARGS ""}}
-            {{if (regexMatch "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z]+\\.[0-9]+)?$" .CLI_ARGS) }}
+            {{if (regexMatch `^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$` .CLI_ARGS) }}
               exit 0
             {{else}}
               exit 1
             {{end}}
           {{end}}
-        msg: "Version must be in the valid semver format vX.Y.Z"
+        msg: "Version must be vMAJOR.MINOR.PATCH without leading zeroes"
       - sh: |
           gh auth status
         msg: "You must be authenticated to GitHub CLI"

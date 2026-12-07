@@ -42,21 +42,15 @@ jobs:
             throw 'Expected exactly one added release notes file'
           }
           $number = '(?:0|[1-9][0-9]*)'
-          $identifier = "(?:${number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
-          $versionPattern = "v${number}\.${number}\.${number}(?:-${identifier}(?:\.${identifier})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+          $versionPattern = "v${number}\.${number}\.${number}"
           $notes = $files[0]
           if ($notes -cnotmatch "\A\.changes/(?<tag>${versionPattern})\.md\z") {
-            throw 'Release notes filename must be .changes/v<semver>.md'
+            throw 'Release notes filename must be .changes/vMAJOR.MINOR.PATCH.md'
           }
           $tag = $Matches.tag
-          $link = [System.IO.FileAttributes]::ReparsePoint
-          $directory = Get-Item -LiteralPath .changes -Force
-          if ($directory -isnot [System.IO.DirectoryInfo] -or ($directory.Attributes -band $link)) {
-            throw 'Release notes directory must not be a symbolic link'
-          }
-          $file = Get-Item -LiteralPath $notes -Force
-          if ($file -isnot [System.IO.FileInfo] -or ($file.Attributes -band $link)) {
-            throw 'Release notes must be a regular file in .changes'
+          $entry = git ls-tree HEAD -- $notes
+          if ($LASTEXITCODE -ne 0 -or [string]$entry -cnotmatch '\A100(?:644|755) blob ') {
+            throw 'Release notes must be a regular file in the commit being tagged'
           }
           $payload = @{ tag = $tag } | ConvertTo-Json -Compress
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8 -Value "tag=$tag", "payload=$payload"
