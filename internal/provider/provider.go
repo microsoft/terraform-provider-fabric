@@ -87,6 +87,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/mounteddatafactory"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/notebook"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakedataaccesssecurity"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakediagnosticsetting"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/ontology"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/operationsagent"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/orgapp"
@@ -95,6 +96,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/plan"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/report"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodel"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodelconnectionbinding"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/shortcut"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/snowflakedatabase"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/sparkcustompool"
@@ -508,6 +510,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		mlexperiment.NewResourceMLExperiment,
 		mlmodel.NewResourceMLModel,
 		onelakedataaccesssecurity.NewResourceOneLakeDataAccessSecurity,
+		onelakediagnosticsetting.NewResourceOneLakeDiagnosticSetting,
 		ontology.NewResourceOntology,
 		tenantsetting.NewResourceTenantSettings,
 		shortcut.NewResourceShortcut,
@@ -520,6 +523,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		plan.NewResourcePlan,
 		report.NewResourceReport,
 		semanticmodel.NewResourceSemanticModel,
+		semanticmodelconnectionbinding.NewResourceSemanticModelConnectionBinding,
 		sparkcustompool.NewResourceSparkCustomPool,
 		sparkenvsettings.NewResourceSparkEnvironmentSettings,
 		sparkwssettings.NewResourceSparkWorkspaceSettings,
@@ -646,6 +650,7 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		orgappaudience.NewDataSourceOrgAppAudiences,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurity,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurities,
+		onelakediagnosticsetting.NewDataSourceOneLakeDiagnosticSetting,
 		ontology.NewDataSourceOntology,
 		ontology.NewDataSourceOntologies,
 		paginatedreport.NewDataSourcePaginatedReport,
@@ -662,6 +667,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		report.NewDataSourceReports,
 		semanticmodel.NewDataSourceSemanticModel,
 		semanticmodel.NewDataSourceSemanticModels,
+		semanticmodelconnectionbinding.NewDataSourceSemanticModelConnectionBinding,
+		semanticmodelconnectionbinding.NewDataSourceSemanticModelConnectionBindings,
 		sparkcustompool.NewDataSourceSparkCustomPool,
 		sparkenvsettings.NewDataSourceSparkEnvironmentSettings,
 		sparkwssettings.NewDataSourceSparkWorkspaceSettings,
