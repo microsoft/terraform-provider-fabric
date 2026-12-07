@@ -91,7 +91,9 @@ The provider will use the `FABRIC_OIDC_TOKEN` environment variable as an OIDC to
 
 When running in GitHub Actions, the provider will detect the `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` environment variables set by the GitHub Actions runner runtime. You can also specify the `FABRIC_OIDC_REQUEST_TOKEN` and `FABRIC_OIDC_REQUEST_URL` environment variables.
 
-The requested ID token audience defaults to `api://AzureADTokenExchange` and must match the app's federated credential. If a different audience is configured, supply it in the `audience` query parameter of `oidc_request_url` or `FABRIC_OIDC_REQUEST_URL`.
+The requested ID token audience defaults to `api://AzureADTokenExchange` and must match the app's federated credential. If a different audience is configured, supply it in the `audience` query parameter of `oidc_request_url` or `FABRIC_OIDC_REQUEST_URL` (matching the runner URL when using the GitHub Actions runner token).
+
+All bearer-token request URLs must use HTTPS, and token requests do not follow redirects. When using the GitHub Actions runner token (`ACTIONS_ID_TOKEN_REQUEST_TOKEN`), the request URL must match `ACTIONS_ID_TOKEN_REQUEST_URL` on a trusted GitHub Actions endpoint; only the `audience` query parameter may differ.
 
 For GitHub Actions workflows, you'll need to ensure the workflow has `write` permissions for the `id-token`.
 
@@ -105,7 +107,7 @@ For more information about OIDC in GitHub Actions, see [official documentation](
 
 ### Azure DevOps Pipelines (Environment Variables)
 
-When running in Azure DevOps Pipelines, the provider will detect the `SYSTEM_ACCESSTOKEN` environment variable set by the Azure DevOps agent runtime. You can also specify the `FABRIC_OIDC_REQUEST_TOKEN` environment variables.
+When running in Azure DevOps Pipelines, the provider uses `SYSTEM_OIDCREQUESTURI` (a trusted Azure DevOps HTTPS endpoint) with `SYSTEM_ACCESSTOKEN`, `FABRIC_OIDC_REQUEST_TOKEN`, `ARM_OIDC_REQUEST_TOKEN`, or `oidc_request_token`. An ambient Azure DevOps bearer cannot be used with a GitHub Actions or custom endpoint, and an ambient GitHub Actions bearer cannot be used with an Azure DevOps service connection. Redirects are not followed.
 
 ```yaml
 steps:
@@ -115,7 +117,7 @@ steps:
       FABRIC_USE_OIDC: true
       FABRIC_TENANT_ID: 00000000-0000-0000-0000-000000000000
       FABRIC_CLIENT_ID: 00000000-0000-0000-0000-000000000000
-      FABRIC_OIDC_REQUEST_TOKEN: $(System.AccessToken) # or SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
       FABRIC_AZURE_DEVOPS_SERVICE_CONNECTION_ID: "your-service-connection-id"
 
   # PowerShell example
@@ -124,7 +126,7 @@ steps:
       FABRIC_USE_OIDC: true
       FABRIC_TENANT_ID: 00000000-0000-0000-0000-000000000000
       FABRIC_CLIENT_ID: 00000000-0000-0000-0000-000000000000
-      FABRIC_OIDC_REQUEST_TOKEN: $(System.AccessToken) # or SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
       FABRIC_AZURE_DEVOPS_SERVICE_CONNECTION_ID: "your-service-connection-id"
 ```
 
