@@ -27,12 +27,52 @@ jobs:
     environment:
       name: release
     steps:
+      - name: 🏷️ Validate Release Tag
+        id: release_version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag_version || github.event.client_payload.tag }}
+        run: |
+          $number = '(?:0|[1-9][0-9]*)'
+          $identifier = "(?:${number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+          $versionPattern = "v${number}\.${number}\.${number}(?:-${identifier}(?:\.${identifier})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+          $tag = $env:RELEASE_TAG
+          if ($tag -cnotmatch "\A${versionPattern}\z") {
+            throw 'Release tag must be v<semver>'
+          }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8 -Value "tag=$tag"
+
       - name: ⤵️ Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
-          ref: "refs/tags/${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag)}}"
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: 🏷️ Verify Release Eligibility
+        env:
+          RELEASE_TAG: ${{ steps.release_version.outputs.tag }}
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          if ! tag_object=$(git show-ref --verify --hash "$tag_ref"); then
+            echo "::error::Release tag does not exist"
+            exit 1
+          fi
+          if ! tag_commit=$(git rev-parse --verify "$tag_object^{commit}"); then
+            echo "::error::Release tag must reference a commit"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tag_commit" refs/remotes/origin/main; then
+            echo "::error::Release tag must reference a commit on main"
+            exit 1
+          fi
+          git checkout --detach "$tag_commit"
+          release_notes=".changes/$RELEASE_TAG.md"
+          if [[ -L .changes || -L "$release_notes" || ! -f "$release_notes" ]]; then
+            echo "::error::Release tag must contain matching regular release notes"
+            exit 1
+          fi
 
       - name: 🚧 Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -54,11 +94,11 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "~> v2"
-          args: release --clean --release-notes=".changes/${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag) }}.md" --verbose
+          args: release --clean --release-notes=".changes/${{ steps.release_version.outputs.tag }}.md" --verbose
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GPG_FINGERPRINT: ${{ steps.import-gpg.outputs.fingerprint }}
-          GORELEASER_CURRENT_TAG: ${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag) }}
+          GORELEASER_CURRENT_TAG: ${{ steps.release_version.outputs.tag }}
 
       - name: 📝 Attest Archives
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

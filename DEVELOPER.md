@@ -404,3 +404,9 @@ Given a version number MAJOR.MINOR.PATCH, increment the:
 - PATCH version when you make backward compatible bug fixes
 
 Use the `beta` suffix with identifier to the MAJOR.MINOR.PATCH format for preview release such as `v0.1.0-beta.1`.
+
+The tag workflow requires exactly one added `.changes/v<semver>.md` release notes file per release push to `main`.
+Stable versions and semantic-version prerelease/build identifiers are supported; numeric version and prerelease identifiers must not have leading zeroes.
+The release workflow accepts the same tag through the manual `tag_version` input or the `release` repository dispatch payload's `tag` field.
+Before importing signing credentials or publishing, it verifies that the tag exists, references a commit on `main`, and contains its matching regular release notes file.
+Manual reruns can target an existing eligible tag.
