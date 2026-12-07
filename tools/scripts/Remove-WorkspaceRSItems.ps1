@@ -1,3 +1,5 @@
+#Requires -Version 7.0
+
 #
 # Remove-WorkspaceRSItems.ps1
 #
@@ -8,6 +10,11 @@
 # 4. FolderRS1 and FolderRS2 folders
 #
 # It reads the workspace ID from the .wellknown.json file.
+#
+# Dependencies:
+#   Use supported PowerShell 7+. Missing pinned versions are installed from the official PSGallery.
+#   If the installer rejects an unsigned pin, pre-provision it from an approved source.
+#   Use a trusted module cache; version pins do not verify preinstalled files.
 #
 # Usage:
 #   .\Remove-WorkspaceRSItems.ps1 [-WellKnownPath <path>] [-Force] [-DryRun] [-RecoverableItemsOnly]
@@ -75,43 +82,6 @@ function Write-Log {
     exit 1
   }
 }
-
-function Install-ModuleIfNotInstalled {
-  param (
-    [Parameter(Mandatory = $true)]
-    [string]$ModuleName
-  )
-
-  if (-not (Get-Module -Name $ModuleName -ListAvailable)) {
-    try {
-      Write-Log -Message "Installing module: $ModuleName" -Level 'DEBUG'
-      Install-Module -Name $ModuleName -AllowClobber -Force -Scope CurrentUser -Repository PSGallery -Confirm:$false -SkipPublisherCheck -AcceptLicense
-    }
-    catch {
-      Write-Error $_.Exception.Message
-      Write-Log -Message "Unable to install module: $ModuleName" -Level 'ERROR'
-    }
-  }
-}
-
-function Import-ModuleIfNotImported {
-  param (
-    [Parameter(Mandatory = $true)]
-    [string]$ModuleName
-  )
-
-  if (-not (Get-Module -Name $ModuleName)) {
-    try {
-      Write-Log -Message "Importing module: $ModuleName" -Level 'DEBUG'
-      Import-Module -Name $ModuleName
-    }
-    catch {
-      Write-Error $_.Exception.Message
-      Write-Log -Message "Unable to import module: $ModuleName" -Level 'ERROR'
-    }
-  }
-}
-
 
 function Invoke-FabricRest {
   param (
@@ -693,13 +663,15 @@ function Remove-WorkspaceRSItems {
 }
 
 # Main execution
-# Define an array of modules to install
-$modules = @('Az.Accounts', 'Az.Fabric', 'pwsh-dotenv')
+. (Join-Path $PSScriptRoot 'Initialize-RequiredModule.ps1')
 
-# Loop through each module and install if not installed
-foreach ($module in $modules) {
-  Install-ModuleIfNotInstalled -ModuleName $module
-  Import-ModuleIfNotImported -ModuleName $module
+$requiredModules = [ordered]@{
+  'Az.Accounts' = '5.5.5'
+  'pwsh-dotenv' = '1.0.3'
+}
+
+foreach ($module in $requiredModules.GetEnumerator()) {
+  Initialize-RequiredModule -ModuleName $module.Key -RequiredVersion $module.Value
 }
 
 
