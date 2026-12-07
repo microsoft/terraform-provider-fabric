@@ -34,7 +34,7 @@ For application security recommendations, see [Microsoft identity platform best 
 
 ## Configuring Terraform to use the Client Secret
 
-For GCC High, use credentials from your government tenant and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`.
+For GCC High, use credentials from your government tenant and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. For Bleu, use credentials from your Bleu tenant and set `environment = "bleu"` in the Fabric provider or `FABRIC_ENVIRONMENT=bleu`.
 
 ### Environment Variables
 
