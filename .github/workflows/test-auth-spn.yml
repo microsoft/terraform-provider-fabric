@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+---
+name: 🔐 Test SPN Certificate and Secret
+
+on:
+  schedule:
+    - cron: "15 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test-auth-spn:
+    name: 🔐 Test Auth (SPN ${{ matrix.method }})
+    if: >-
+      github.event_name == 'schedule' &&
+      github.repository == 'microsoft/terraform-provider-fabric' &&
+      github.ref == 'refs/heads/main'
+    environment:
+      name: acceptance-auth
+    env:
+      FABRIC_TESTACC_WELLKNOWN: ${{ vars.FABRIC_TESTACC_WELLKNOWN }}
+      FABRIC_TIMEOUT: 40m
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [certificate, secret]
+    steps:
+      - name: ⤵️ Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🚧 Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: 🚧 Setup Task
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          repo-token: ${{ github.token }}
+
+      - name: ⚙️ Configure TF dev overrides
+        run: .devcontainer/features/tfprovider-local-dev/install.sh
+        env:
+          PROVIDERNAME: microsoft/fabric
+
+      - name: 🚧 Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: 🔨 Setup Test tools
+        run: task test:tools
+
+      - name: 🧪 Run acceptance tests (Certificate)
+        if: matrix.method == 'certificate'
+        run: |
+          : "${FABRIC_TENANT_ID:?Missing certificate test tenant ID}"
+          : "${FABRIC_CLIENT_ID:?Missing certificate test client ID}"
+          : "${FABRIC_CLIENT_CERTIFICATE:?Missing test client certificate}"
+          task testacc -- WorkspaceResource_CRUD ./internal/services/workspace
+        env:
+          FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
+          FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_CERT_CLIENT_ID }}
+          FABRIC_CLIENT_CERTIFICATE: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE }}
+          FABRIC_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD }}
+
+      - name: 🧪 Run acceptance tests (Secret)
+        if: matrix.method == 'secret'
+        run: |
+          : "${FABRIC_TENANT_ID:?Missing client-secret test tenant ID}"
+          : "${FABRIC_CLIENT_ID:?Missing client-secret test client ID}"
+          : "${FABRIC_CLIENT_SECRET:?Missing test client secret}"
+          task testacc -- WorkspaceResource_CRUD ./internal/services/workspace
+        env:
+          FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
+          FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_ID }}
+          FABRIC_CLIENT_SECRET: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_SECRET }}

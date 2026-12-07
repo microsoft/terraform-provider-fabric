@@ -80,7 +80,7 @@ jobs:
         run: ./tools/scripts/Remove-WorkspaceRSItems.ps1 -Force -RecoverableItemsOnly
 
   test-auth-spn:
-    name: 🔐 Test Auth (SPN ${{ matrix.method }})
+    name: 🔐 Test Auth (SPN oidc)
     needs:
       - changes
       - cleanup-workspace
@@ -88,10 +88,6 @@ jobs:
     environment:
       name: development
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        method: [oidc, certificate, secret]
     steps:
       - name: ⤵️ Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,29 +117,11 @@ jobs:
         run: task test:tools
 
       - name: 🧪 Run acceptance tests (OIDC)
-        if: matrix.method == 'oidc'
         run: task testacc -- WorkspaceResource_CRUD ./internal/services/workspace
         env:
           FABRIC_USE_OIDC: true
           FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
           FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_OIDC_CLIENT_ID }}
-
-      - name: 🧪 Run acceptance tests (Certificate)
-        if: matrix.method == 'certificate'
-        run: task testacc -- WorkspaceResource_CRUD ./internal/services/workspace
-        env:
-          FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
-          FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_CERT_CLIENT_ID }}
-          FABRIC_CLIENT_CERTIFICATE: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE }}
-          FABRIC_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD }}
-
-      - name: 🧪 Run acceptance tests (Secret)
-        if: matrix.method == 'secret'
-        run: task testacc -- WorkspaceResource_CRUD ./internal/services/workspace
-        env:
-          FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
-          FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_ID }}
-          FABRIC_CLIENT_SECRET: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_SECRET }}
 
   # test-auth-msi:
   #   name: 🔐 Test Auth (MSI ${{ matrix.method }})
