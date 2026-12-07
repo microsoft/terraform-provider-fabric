@@ -27,12 +27,42 @@ jobs:
     environment:
       name: release
     steps:
+      - name: 🏷️ Validate Release Tag
+        id: release_tag
+        env:
+          INPUT_TAG: ${{ inputs.tag_version }}
+          PAYLOAD_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+          release_tag="${INPUT_TAG:-${PAYLOAD_TAG:-}}"
+          if [[ ! "${release_tag}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Release tag must match v<semver> (e.g. v1.2.3 or v1.2.3-rc.1)."
+            exit 1
+          fi
+          echo "tag=${release_tag}" >> "${GITHUB_OUTPUT}"
+
       - name: ⤵️ Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
-          ref: "refs/tags/${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag)}}"
+          ref: "refs/tags/${{ steps.release_tag.outputs.tag }}"
+          persist-credentials: false
+
+      - name: 🔍 Verify Release Tag
+        env:
+          RELEASE_TAG: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! git merge-base --is-ancestor "refs/tags/${RELEASE_TAG}^{commit}" refs/remotes/origin/main; then
+            echo "::error::Release tag ${RELEASE_TAG} does not point to a commit on main."
+            exit 1
+          fi
+          release_notes=".changes/${RELEASE_TAG}.md"
+          if [[ -L .changes || -L "${release_notes}" || ! -f "${release_notes}" ]]; then
+            echo "::error::Release notes file ${release_notes} must be a regular file."
+            exit 1
+          fi
 
       - name: 🚧 Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -54,11 +84,11 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "~> v2"
-          args: release --clean --release-notes=".changes/${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag) }}.md" --verbose
+          args: release --clean --release-notes=".changes/${{ steps.release_tag.outputs.tag }}.md" --verbose
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GPG_FINGERPRINT: ${{ steps.import-gpg.outputs.fingerprint }}
-          GORELEASER_CURRENT_TAG: ${{ case(inputs.tag_version != '', inputs.tag_version, github.event.client_payload.tag) }}
+          GORELEASER_CURRENT_TAG: ${{ steps.release_tag.outputs.tag }}
 
       - name: 📝 Attest Archives
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
