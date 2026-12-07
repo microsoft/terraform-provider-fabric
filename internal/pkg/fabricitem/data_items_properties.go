@@ -79,6 +79,7 @@ func (d *DataSourceFabricItemsProperties[Ttfprop, Titemprop]) Schema(ctx context
 
 	resp.Schema = schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, true),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes: map[string]schema.Attribute{
 			"workspace_id": schema.StringAttribute{
 				MarkdownDescription: "The Workspace ID.",
