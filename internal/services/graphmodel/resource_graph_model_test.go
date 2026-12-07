@@ -545,8 +545,6 @@ func TestAcc_GraphModelDefinitionResource_CRUD(t *testing.T) {
 			),
 		},
 		// Update definition content only and Read
-		// Definition and rename updates are kept in separate steps: the Graph Model API restores the creation-time
-		// display name on any definition update after a rename (service bug, no provider workaround).
 		{
 			ResourceName: testResourceItemFQN,
 			Config: at.JoinConfigs(

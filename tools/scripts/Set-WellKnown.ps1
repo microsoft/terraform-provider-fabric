@@ -1464,7 +1464,6 @@ if ($deploymentPlanTenantSettings.enabled -eq $false) {
   $itemTypes = $itemTypes | Where-Object { $_ -ne 'DeploymentPlan' }
 }
 
-
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
 
