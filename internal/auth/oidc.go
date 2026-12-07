@@ -38,13 +38,9 @@ func BindOIDCRequest(requestURL *string, bearer, source, serviceConnectionID str
 
 		endpoint := os.Getenv("SYSTEM_OIDCREQUESTURI")
 
-		host, err := oidcEndpointHost(endpoint, "443")
+		err := validateOIDCEndpoint(endpoint)
 		if err != nil {
 			return OIDCRequest{}, err
-		}
-
-		if host != "vstoken.dev.azure.com" && host != "dev.azure.com" && !strings.HasSuffix(host, ".visualstudio.com") {
-			return OIDCRequest{}, errors.New("OIDC: token endpoint does not belong to Azure DevOps")
 		}
 
 		return OIDCRequest{endpoint: endpoint, bearer: bearer, serviceConnectionID: serviceConnectionID}, nil
@@ -55,11 +51,6 @@ func BindOIDCRequest(requestURL *string, bearer, source, serviceConnectionID str
 	}
 
 	github := source == "ACTIONS_ID_TOKEN_REQUEST_TOKEN"
-
-	var requiredPort string
-	if github {
-		requiredPort = "443"
-	}
 
 	runtimeURL := ""
 	if github {
@@ -73,7 +64,7 @@ func BindOIDCRequest(requestURL *string, bearer, source, serviceConnectionID str
 		// Preserve the legacy audience override only when it targets the runner endpoint.
 		legacyURL := strings.TrimSpace(os.Getenv("FABRIC_OIDC_REQUEST_URL"))
 
-		_, err := oidcEndpointHost(legacyURL, requiredPort)
+		err := validateOIDCEndpoint(legacyURL)
 		if err == nil && sameOIDCEndpoint(legacyURL, runtimeURL) {
 			endpoint = legacyURL
 		}
@@ -83,40 +74,30 @@ func BindOIDCRequest(requestURL *string, bearer, source, serviceConnectionID str
 		return OIDCRequest{}, errors.New("OIDC: provide a direct assertion or both a request URL and request token")
 	}
 
-	host, err := oidcEndpointHost(endpoint, requiredPort)
+	err := validateOIDCEndpoint(endpoint)
 	if err != nil {
 		return OIDCRequest{}, err
 	}
 
-	if github {
-		if host != "actions.githubusercontent.com" && !strings.HasSuffix(host, ".actions.githubusercontent.com") {
-			return OIDCRequest{}, errors.New("OIDC: token endpoint does not belong to GitHub Actions")
-		}
-
-		if requestURL != nil && !sameOIDCEndpoint(endpoint, runtimeURL) {
-			return OIDCRequest{}, errors.New("OIDC: GitHub Actions request token requires the GitHub Actions runtime URL")
-		}
+	if github && requestURL != nil && !sameOIDCEndpoint(endpoint, runtimeURL) {
+		return OIDCRequest{}, errors.New("OIDC: GitHub Actions request token requires the GitHub Actions runtime URL")
 	}
 
 	return OIDCRequest{endpoint: endpoint, bearer: bearer}, nil
 }
 
-func oidcEndpointHost(rawURL, requiredPort string) (string, error) {
+func validateOIDCEndpoint(rawURL string) error {
 	endpoint, err := url.Parse(rawURL)
 	if err != nil || endpoint.Scheme != "https" || endpoint.Hostname() == "" ||
 		endpoint.User != nil || endpoint.Fragment != "" || endpoint.Opaque != "" {
-		return "", errors.New("OIDC: request token endpoint must be an absolute HTTPS URL without userinfo or a fragment")
+		return errors.New("OIDC: request token endpoint must be an absolute HTTPS URL without userinfo or a fragment")
 	}
 
-	if requiredPort != "" && endpoint.Port() != "" && endpoint.Port() != requiredPort {
-		return "", errors.New("OIDC: CI token endpoints require HTTPS port 443")
-	}
-
-	return strings.ToLower(endpoint.Hostname()), nil
+	return nil
 }
 
 func sameOIDCEndpoint(rawURL, runtimeURL string) bool {
-	_, err := oidcEndpointHost(runtimeURL, "")
+	err := validateOIDCEndpoint(runtimeURL)
 	if err != nil {
 		return false
 	}
