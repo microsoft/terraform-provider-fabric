@@ -13,6 +13,7 @@
 #
 # Dependencies:
 #   Use supported PowerShell 7+. Missing pinned versions are installed from the official PSGallery.
+#   pwsh-dotenv is only needed when wellknown.env is present.
 #   If the installer rejects an unsigned pin, pre-provision it from an approved source.
 #   Use a trusted module cache; version pins do not verify preinstalled files.
 #
@@ -665,19 +666,12 @@ function Remove-WorkspaceRSItems {
 # Main execution
 . (Join-Path $PSScriptRoot 'Initialize-RequiredModule.ps1')
 
-$requiredModules = [ordered]@{
-  'Az.Accounts' = '5.5.5'
-  'pwsh-dotenv' = '1.0.3'
-}
-
-foreach ($module in $requiredModules.GetEnumerator()) {
-  Initialize-RequiredModule -ModuleName $module.Key -RequiredVersion $module.Value
-}
-
+Initialize-RequiredModule -ModuleName 'Az.Accounts' -RequiredVersion '5.5.5'
 
 # Import the .env file into the environment variables
-if (Test-Path -Path './wellknown.env') {
-  Import-Dotenv -Path ./wellknown.env -AllowClobber
+if (Test-Path -LiteralPath '.\wellknown.env' -PathType Leaf) {
+  Initialize-RequiredModule -ModuleName 'pwsh-dotenv' -RequiredVersion '1.0.3'
+  Import-Dotenv -Path ./wellknown.env -AllowClobber -ErrorAction Stop
 }
 
 # Check if already logged in to Azure (e.g. via azure/login OIDC in CI). If not or if tenant/subscription mismatch, login.
