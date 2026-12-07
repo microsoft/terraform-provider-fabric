@@ -157,8 +157,8 @@ github.com/mattn/go-isatty v0.0.12/go.mod h1:cbi8OIDigv2wuxKPP5vlRcQ1OAZbq2CE4Ky
 github.com/mattn/go-isatty v0.0.14/go.mod h1:7GGIvUiUoEMVVmxf/4nioHXj79iQHKdU27kJ6hsGG94=
 github.com/mattn/go-isatty v0.0.22 h1:j8l17JJ9i6VGPUFUYoTUKPSgKe/83EYU2zBC7YNKMw4=
 github.com/mattn/go-isatty v0.0.22/go.mod h1:ZXfXG4SQHsB/w3ZeOYbR0PrPwLy+n6xiMrJlRFqopa4=
-github.com/microsoft/fabric-sdk-go v0.24.0 h1:taEk4lxoAr9W8kcsrfmLfrTVCq8W0v3yGPI4N0g7j8Q=
-github.com/microsoft/fabric-sdk-go v0.24.0/go.mod h1:FXBd3oyF2P+Jn6cAxXwt/j6CZxd4eTOh0C/L8IucRYc=
+github.com/microsoft/fabric-sdk-go v0.25.0 h1:CIdEVTG6cD38saZx3arL/z5sifvZy3GKBlapysUV2Ik=
+github.com/microsoft/fabric-sdk-go v0.25.0/go.mod h1:FXBd3oyF2P+Jn6cAxXwt/j6CZxd4eTOh0C/L8IucRYc=
 github.com/mitchellh/copystructure v1.2.0 h1:vpKXTN4ewci03Vljg/q9QvCGUDttBOGBIa15WveJJGw=
 github.com/mitchellh/copystructure v1.2.0/go.mod h1:qLl+cE2AmVv+CoeAwDPye/v+N2HKCj9FbZEVFJRxO9s=
 github.com/mitchellh/go-testing-interface v1.14.1 h1:jrgshOhYAUVNMAJiKbEu7EqAwgJJ2JqpQmpLJOu07cU=

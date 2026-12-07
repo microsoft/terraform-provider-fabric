@@ -69,6 +69,12 @@ func TestUnit_FabricClient_Environment(t *testing.T) {
 			expectedScope: "https://high.analysis.usgovcloudapi.net/powerbi/api/.default",
 		},
 		{
+			name:          "Bleu",
+			environment:   fabric.EnvironmentBleu,
+			expectedHost:  "api.fabric.sovcloud-api.fr",
+			expectedScope: "https://analysis.sovcloud-api.fr/powerbi/api/.default",
+		},
+		{
 			name:          "Public endpoint override",
 			endpoint:      "https://override.example.com",
 			expectedHost:  "override.example.com",
@@ -80,6 +86,13 @@ func TestUnit_FabricClient_Environment(t *testing.T) {
 			endpoint:      "https://override.example.com",
 			expectedHost:  "override.example.com",
 			expectedScope: "https://high.analysis.usgovcloudapi.net/powerbi/api/.default",
+		},
+		{
+			name:          "Bleu endpoint override",
+			environment:   fabric.EnvironmentBleu,
+			endpoint:      "https://override.example.com",
+			expectedHost:  "override.example.com",
+			expectedScope: "https://analysis.sovcloud-api.fr/powerbi/api/.default",
 		},
 		{
 			name:          "Public workspace private links",
@@ -95,6 +108,13 @@ func TestUnit_FabricClient_Environment(t *testing.T) {
 			expectedScope: "https://high.analysis.usgovcloudapi.net/powerbi/api/.default",
 		},
 		{
+			name:          "Bleu workspace private links",
+			environment:   fabric.EnvironmentBleu,
+			privateLinks:  true,
+			expectedHost:  "12345678123412341234123456789abc.z12.w.api.fabric.sovcloud-api.fr",
+			expectedScope: "https://analysis.sovcloud-api.fr/powerbi/api/.default",
+		},
+		{
 			name:          "Public workspace private links with endpoint override",
 			endpoint:      "https://override.example.com",
 			privateLinks:  true,
@@ -108,6 +128,14 @@ func TestUnit_FabricClient_Environment(t *testing.T) {
 			privateLinks:  true,
 			expectedHost:  "12345678123412341234123456789abc.z12.w.override.example.com",
 			expectedScope: "https://high.analysis.usgovcloudapi.net/powerbi/api/.default",
+		},
+		{
+			name:          "Bleu workspace private links with endpoint override",
+			environment:   fabric.EnvironmentBleu,
+			endpoint:      "https://override.example.com",
+			privateLinks:  true,
+			expectedHost:  "12345678123412341234123456789abc.z12.w.override.example.com",
+			expectedScope: "https://analysis.sovcloud-api.fr/powerbi/api/.default",
 		},
 	}
 

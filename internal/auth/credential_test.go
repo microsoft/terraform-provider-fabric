@@ -165,6 +165,14 @@ func TestUnit_NewCredential_AuthenticationCloud(t *testing.T) {
 	cert, key, err := auth.ConvertBase64ToCert(testhelp.RandomP12CertB64(certPass), certPass)
 	require.NoError(t, err)
 
+	clouds := map[string]cloud.Configuration{
+		"AzureGovernment": cloud.AzureGovernment,
+		"Bleu": {
+			ActiveDirectoryAuthorityHost: "https://login.sovcloud-identity.fr",
+			Services:                     map[cloud.ServiceName]cloud.ServiceConfiguration{},
+		},
+	}
+
 	for _, method := range []auth.AuthenticationMethod{
 		auth.ServicePrincipalSecretAuth,
 		auth.ServicePrincipalCertificateAuth,
@@ -173,9 +181,8 @@ func TestUnit_NewCredential_AuthenticationCloud(t *testing.T) {
 	} {
 		t.Run(string(method), func(t *testing.T) {
 			cfg := auth.Config{
-				TenantID:    testhelp.RandomUUID(),
-				ClientID:    testhelp.RandomUUID(),
-				Environment: cloud.AzureGovernment,
+				TenantID: testhelp.RandomUUID(),
+				ClientID: testhelp.RandomUUID(),
 			}
 
 			switch method {
@@ -195,9 +202,16 @@ func TestUnit_NewCredential_AuthenticationCloud(t *testing.T) {
 				t.Fatalf("unexpected authentication method %q", method)
 			}
 
-			response, err := auth.NewCredential(cfg)
-			require.NoError(t, err)
-			require.Equal(t, method, response.AuthMethod)
+			for cloudName, cloudCfg := range clouds {
+				t.Run(cloudName, func(t *testing.T) {
+					cloudTestCfg := cfg
+					cloudTestCfg.Environment = cloudCfg
+
+					response, err := auth.NewCredential(cloudTestCfg)
+					require.NoError(t, err)
+					require.Equal(t, method, response.AuthMethod)
+				})
+			}
 
 			cfg.Environment = cloud.Configuration{ActiveDirectoryAuthorityHost: "http://invalid.example.com"}
 			_, err = auth.NewCredential(cfg)
