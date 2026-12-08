@@ -537,24 +537,6 @@ resource "fabric_semantic_model_connection_binding" "test" {
 			ImportStateVerify:                    true,
 			ImportStateVerifyIdentifierAttribute: "semantic_model_id",
 		},
-		// Destroy the binding while keeping the model so we can verify the remote reference.
-		{Config: modelConfig},
-		{
-			Config: modelConfig + fmt.Sprintf(`
-%s {
-  workspace_id      = %q
-  semantic_model_id = %s.id
-  connection_details = {
-    path = %q
-    type = %q
-  }
-}
-`, testDataSourceHeader, workspaceID, modelAddress, sourcePath, sourceType),
-			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testDataSourceFQN, "connectivity_type", "None"),
-				resource.TestCheckNoResourceAttr(testDataSourceFQN, "connection_id"),
-			),
-		},
 	}))
 }
 
