@@ -77,14 +77,29 @@ func TestUnit_Provider_Environment(t *testing.T) {
 			environment: fabric.EnvironmentGCCHigh,
 		},
 		{
+			name:        "Bleu",
+			values:      map[string]tftypes.Value{"environment": tftypes.NewValue(tftypes.String, "bleu")},
+			environment: fabric.EnvironmentBleu,
+		},
+		{
 			name:        "mixed case",
 			values:      map[string]tftypes.Value{"environment": tftypes.NewValue(tftypes.String, "GcCHigh")},
 			environment: fabric.EnvironmentGCCHigh,
 		},
 		{
+			name:        "Bleu mixed case",
+			values:      map[string]tftypes.Value{"environment": tftypes.NewValue(tftypes.String, "BlEu")},
+			environment: fabric.EnvironmentBleu,
+		},
+		{
 			name:        "Fabric environment variable",
 			env:         map[string]string{"FABRIC_ENVIRONMENT": " GCCHIGH "},
 			environment: fabric.EnvironmentGCCHigh,
+		},
+		{
+			name:        "Bleu Fabric environment variable",
+			env:         map[string]string{"FABRIC_ENVIRONMENT": " BLEU "},
+			environment: fabric.EnvironmentBleu,
 		},
 		{
 			name: "ARM environment does not select Fabric",
@@ -117,6 +132,22 @@ func TestUnit_Provider_Environment(t *testing.T) {
 			endpoint:    "https://custom.example.com",
 		},
 		{
+			name: "Bleu endpoint override",
+			values: map[string]tftypes.Value{
+				"environment": tftypes.NewValue(tftypes.String, "bleu"),
+				"endpoint":    tftypes.NewValue(tftypes.String, "https://custom.example.com"),
+			},
+			env:         map[string]string{"FABRIC_ENDPOINT": "https://ignored.example.com"},
+			environment: fabric.EnvironmentBleu,
+			endpoint:    "https://custom.example.com",
+		},
+		{
+			name:        "Bleu endpoint environment variable",
+			env:         map[string]string{"FABRIC_ENVIRONMENT": "bleu", "FABRIC_ENDPOINT": "https://custom.example.com"},
+			environment: fabric.EnvironmentBleu,
+			endpoint:    "https://custom.example.com",
+		},
+		{
 			name: "Azure Government environment is ignored",
 			env:  map[string]string{"ARM_ENVIRONMENT": "usgovernment"},
 		},
@@ -131,7 +162,7 @@ func TestUnit_Provider_Environment(t *testing.T) {
 		{
 			name:      "unsupported China",
 			env:       map[string]string{"FABRIC_ENVIRONMENT": "china"},
-			errorText: `Unsupported Fabric environment "china". Supported values are 'public' and 'gcchigh'.`,
+			errorText: `Unsupported Fabric environment "china". Supported values are 'public', 'gcchigh', and 'bleu'.`,
 		},
 		{
 			name:      "unsupported DoD",
@@ -146,6 +177,11 @@ func TestUnit_Provider_Environment(t *testing.T) {
 		{
 			name:      "usgov was never supported",
 			values:    map[string]tftypes.Value{"environment": tftypes.NewValue(tftypes.String, "usgov")},
+			errorText: "Unsupported Fabric environment",
+		},
+		{
+			name:      "azurebleucloud is not a Fabric environment name",
+			values:    map[string]tftypes.Value{"environment": tftypes.NewValue(tftypes.String, "azurebleucloud")},
 			errorText: "Unsupported Fabric environment",
 		},
 		{
@@ -199,9 +235,16 @@ func TestUnit_Provider_Environment(t *testing.T) {
 			authority := "https://login.microsoftonline.com/"
 			endpoint := "https://api.fabric.microsoft.com"
 
-			if testCase.environment == fabric.EnvironmentGCCHigh {
+			switch testCase.environment {
+			case fabric.EnvironmentPublic:
+			case fabric.EnvironmentGCCHigh:
 				authority = "https://login.microsoftonline.us/"
 				endpoint = "https://highapi.fabric.microsoft.us"
+			case fabric.EnvironmentBleu:
+				authority = "https://login.sovcloud-identity.fr"
+				endpoint = "https://api.fabric.sovcloud-api.fr"
+			default:
+				t.Fatalf("unexpected environment %v", testCase.environment)
 			}
 
 			if testCase.endpoint != "" {
@@ -241,9 +284,9 @@ func TestUnit_Provider_EnvironmentSchema(t *testing.T) {
 	attribute, ok := resp.Schema.Attributes["environment"].(schema.StringAttribute)
 	require.True(t, ok)
 
-	for _, value := range []string{"public", "PUBLIC", "gcchigh", "GcCHigh", "usgovernment", "usgov", "china", "dod", "typo", ""} {
+	for _, value := range []string{"public", "PUBLIC", "gcchigh", "GcCHigh", "bleu", "BlEu", "azurebleucloud", "usgovernment", "usgov", "china", "dod", "typo", ""} {
 		t.Run(value, func(t *testing.T) {
-			valid := strings.EqualFold(value, "public") || strings.EqualFold(value, "gcchigh")
+			valid := strings.EqualFold(value, "public") || strings.EqualFold(value, "gcchigh") || strings.EqualFold(value, "bleu")
 
 			for _, attributeValidator := range attribute.Validators {
 				var validationResp validator.StringResponse

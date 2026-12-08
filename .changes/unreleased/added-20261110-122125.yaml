@@ -1,0 +1,5 @@
+kind: added
+body: Added `fabric_semantic_model_connection_binding` and `fabric_semantic_model_connection_bindings` data sources
+time: 2026-11-10T12:21:25.2028038+02:00
+custom:
+    Issue: "1001"
