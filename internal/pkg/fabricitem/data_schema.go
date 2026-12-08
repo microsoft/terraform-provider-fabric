@@ -27,6 +27,7 @@ func getDataSourceFabricItemSchema(ctx context.Context, d DataSourceFabricItem) 
 
 	return schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, false),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -38,6 +39,7 @@ func getDataSourceFabricItemDefinitionSchema(ctx context.Context, d DataSourceFa
 
 	return schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, false),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -48,6 +50,7 @@ func getDataSourceFabricItemPropertiesSchema[Ttfprop, Titemprop any](ctx context
 
 	return schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, false),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -60,6 +63,7 @@ func getDataSourceFabricItemDefinitionPropertiesSchema[Ttfprop, Titemprop any](c
 
 	return schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, false),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
