@@ -4,17 +4,25 @@
 package anomalydetector_test
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
 	"testing"
 
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	tfresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/require"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
+	"github.com/microsoft/terraform-provider-fabric/internal/provider"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/anomalydetector"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp/fakes"
 )
@@ -242,7 +250,104 @@ func TestUnit_AnomalyDetectorResource_CRUD(t *testing.T) {
 	}))
 }
 
+func TestUnit_AnomalyDetector_Deprecation(t *testing.T) {
+	t.Parallel()
+
+	var resourceSchema tfresource.SchemaResponse
+	anomalydetector.NewResourceAnomalyDetector().Schema(t.Context(), tfresource.SchemaRequest{}, &resourceSchema)
+	require.False(t, resourceSchema.Diagnostics.HasError())
+	require.False(t, resourceSchema.Schema.ValidateImplementation(t.Context()).HasError())
+	require.Equal(t, itemTypeInfo.DeprecationMessage, resourceSchema.Schema.DeprecationMessage)
+	require.Contains(t, resourceSchema.Schema.MarkdownDescription, "**deprecated**")
+
+	for _, factory := range []func() datasource.DataSource{
+		anomalydetector.NewDataSourceAnomalyDetector,
+		anomalydetector.NewDataSourceAnomalyDetectors,
+	} {
+		var dataSourceSchema datasource.SchemaResponse
+		factory().Schema(t.Context(), datasource.SchemaRequest{}, &dataSourceSchema)
+		require.False(t, dataSourceSchema.Diagnostics.HasError())
+		require.False(t, dataSourceSchema.Schema.ValidateImplementation(t.Context()).HasError())
+		require.Equal(t, itemTypeInfo.DeprecationMessage, dataSourceSchema.Schema.DeprecationMessage)
+		require.Contains(t, dataSourceSchema.Schema.MarkdownDescription, "**deprecated**")
+	}
+
+	server := providerserver.NewProtocol6(provider.New("testUnit"))()
+
+	resourceRaw, err := json.Marshal(map[string]any{
+		"workspace_id": testhelp.RandomUUID(),
+		"display_name": testhelp.RandomName(),
+	})
+	require.NoError(t, err)
+
+	resourceResp, err := server.ValidateResourceConfig(t.Context(), &tfprotov6.ValidateResourceConfigRequest{
+		TypeName: itemTypeInfo.FullTypeName(false),
+		Config:   &tfprotov6.DynamicValue{JSON: resourceRaw},
+	})
+	require.NoError(t, err)
+
+	resourceWarnings := 0
+
+	for _, diagnostic := range resourceResp.Diagnostics {
+		require.NotEqual(t, tfprotov6.DiagnosticSeverityError, diagnostic.Severity, "%s: %s", diagnostic.Summary, diagnostic.Detail)
+
+		if diagnostic.Summary == "Deprecated" {
+			resourceWarnings++
+
+			require.Equal(t, tfprotov6.DiagnosticSeverityWarning, diagnostic.Severity)
+			require.Equal(t, itemTypeInfo.DeprecationMessage, diagnostic.Detail)
+		}
+	}
+
+	require.Equal(t, 1, resourceWarnings)
+
+	for _, tc := range []struct {
+		typeName string
+		config   map[string]any
+	}{
+		{
+			typeName: itemTypeInfo.FullTypeName(false),
+			config: map[string]any{
+				"workspace_id": testhelp.RandomUUID(),
+				"id":           testhelp.RandomUUID(),
+			},
+		},
+		{
+			typeName: itemTypeInfo.FullTypeName(true),
+			config: map[string]any{
+				"workspace_id": testhelp.RandomUUID(),
+			},
+		},
+	} {
+		dataSourceRaw, err := json.Marshal(tc.config)
+		require.NoError(t, err)
+
+		dataSourceResp, err := server.ValidateDataResourceConfig(t.Context(), &tfprotov6.ValidateDataResourceConfigRequest{
+			TypeName: tc.typeName,
+			Config:   &tfprotov6.DynamicValue{JSON: dataSourceRaw},
+		})
+		require.NoError(t, err)
+
+		dataSourceWarnings := 0
+
+		for _, diagnostic := range dataSourceResp.Diagnostics {
+			require.NotEqual(t, tfprotov6.DiagnosticSeverityError, diagnostic.Severity, "%s: %s", diagnostic.Summary, diagnostic.Detail)
+
+			if diagnostic.Summary == "Deprecated" {
+				dataSourceWarnings++
+
+				require.Equal(t, tfprotov6.DiagnosticSeverityWarning, diagnostic.Severity)
+				require.Equal(t, itemTypeInfo.DeprecationMessage, diagnostic.Detail)
+			}
+		}
+
+		require.Equal(t, 1, dataSourceWarnings)
+	}
+}
+
 func TestAcc_AnomalyDetectorResource_CRUD(t *testing.T) {
+	t.Skip("Microsoft Fabric Anomaly Detector API is deprecated (December 2026) and retiring in January 2027")
+
 	if testhelp.ShouldSkipTest(t) {
 		t.Skip("No SPN support")
 	}
@@ -305,6 +410,8 @@ func TestAcc_AnomalyDetectorResource_CRUD(t *testing.T) {
 }
 
 func TestAcc_AnomalyDetectorDefinitionResource_CRUD(t *testing.T) {
+	t.Skip("Microsoft Fabric Anomaly Detector API is deprecated (December 2026) and retiring in January 2027")
+
 	if testhelp.ShouldSkipTest(t) {
 		t.Skip("No SPN support")
 	}

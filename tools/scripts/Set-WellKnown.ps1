@@ -1,3 +1,5 @@
+$script:wellKnownWebServer = 'example.com'
+
 function Write-Log {
   param (
     [Parameter(Mandatory = $true)]
@@ -258,6 +260,9 @@ function Set-FabricItem {
     'DataPipeline' {
       $itemEndpoint = 'dataPipelines'
     }
+    'DeploymentPlan' {
+      $itemEndpoint = 'deploymentPlans'
+    }
     'DigitalTwinBuilder' {
       $itemEndpoint = 'digitalTwinBuilders'
     }
@@ -270,8 +275,14 @@ function Set-FabricItem {
     'Eventhouse' {
       $itemEndpoint = 'eventhouses'
     }
+    'EventSchemaSet' {
+      $itemEndpoint = 'eventSchemaSets'
+    }
     'Eventstream' {
       $itemEndpoint = 'eventstreams'
+    }
+    'GraphModel' {
+      $itemEndpoint = 'graphModels'
     }
     'GraphQLApi' {
       $itemEndpoint = 'GraphQLApis'
@@ -323,6 +334,9 @@ function Set-FabricItem {
     }
     'PaginatedReport' {
       $itemEndpoint = 'paginatedReports'
+    }
+    'Plan' {
+      $itemEndpoint = 'plans'
     }
     'Reflex' {
       $itemEndpoint = 'reflexes'
@@ -626,6 +640,116 @@ function Set-FabricWorkspaceCapacity {
   return $workspace.Response
 }
 
+function Set-OneLakeDiagnostic {
+  param (
+    [Parameter(Mandatory = $true)]
+    [string]$SourceWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$DestinationWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$DestinationLakehouseId
+  )
+
+  $settings = (Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$SourceWorkspaceId/onelake/settings").Response
+  $diagnostics = $settings.diagnostics
+  $currentLakehouse = $null
+
+  if ($diagnostics -and $diagnostics.destination -and $diagnostics.destination.type -eq 'Lakehouse') {
+    $currentLakehouse = $diagnostics.destination.lakehouse
+  }
+
+  if (
+    $diagnostics -and
+    $diagnostics.status -eq 'Enabled' -and
+    $currentLakehouse -and
+    $currentLakehouse.workspaceId -eq $DestinationWorkspaceId -and
+    $currentLakehouse.itemId -eq $DestinationLakehouseId
+  ) {
+    Write-Log -Message "OneLake diagnostics already point to the dedicated Lakehouse: $DestinationLakehouseId"
+    return
+  }
+
+  Write-Log -Message "Enabling OneLake diagnostics for Workspace ID: $SourceWorkspaceId" -Level 'WARN'
+  $payload = @{
+    status      = 'Enabled'
+    destination = @{
+      type      = 'Lakehouse'
+      lakehouse = @{
+        referenceType = 'ById'
+        itemId        = $DestinationLakehouseId
+        workspaceId   = $DestinationWorkspaceId
+      }
+    }
+  }
+
+  Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$SourceWorkspaceId/onelake/settings/modifyDiagnostics" -Payload $payload | Out-Null
+
+  $updatedSettings = (Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$SourceWorkspaceId/onelake/settings").Response
+  $updatedDiagnostics = $updatedSettings.diagnostics
+  $updatedLakehouse = $null
+
+  if ($updatedDiagnostics -and $updatedDiagnostics.destination -and $updatedDiagnostics.destination.type -eq 'Lakehouse') {
+    $updatedLakehouse = $updatedDiagnostics.destination.lakehouse
+  }
+
+  if (
+    -not $updatedDiagnostics -or
+    $updatedDiagnostics.status -ne 'Enabled' -or
+    -not $updatedLakehouse -or
+    $updatedLakehouse.workspaceId -ne $DestinationWorkspaceId -or
+    $updatedLakehouse.itemId -ne $DestinationLakehouseId
+  ) {
+    Write-Log -Message "OneLake diagnostics did not become enabled with the dedicated Lakehouse destination for Workspace ID: $SourceWorkspaceId" -Level 'ERROR'
+  }
+}
+
+function Set-OneLakeImmutabilityPolicy {
+  param (
+    [Parameter(Mandatory = $true)]
+    [string]$DestinationWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SourceWorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SourceLakehouseId
+  )
+
+  $settingsEndpoint = "workspaces/$DestinationWorkspaceId/onelake/settings"
+  $settings = (Invoke-FabricRest -Method 'GET' -Endpoint $settingsEndpoint).Response
+  $policy = @($settings.immutabilityPolicies) | Where-Object { $_.scope -eq 'DiagnosticLogs' } | Select-Object -First 1
+
+  if (-not $policy) {
+    # Generate an event in the source workspace before seeding the destination policy.
+    $oneLakeToken = (Get-AzAccessToken -WarningAction SilentlyContinue -AsSecureString -ResourceUrl 'https://storage.azure.com/').Token
+    $oneLakeFilesUri = "https://onelake.dfs.fabric.microsoft.com/${SourceWorkspaceId}?resource=filesystem&directory=${SourceLakehouseId}/Files&recursive=false&maxResults=1"
+    Invoke-RestMethod -Authentication Bearer -Token $oneLakeToken -Uri $oneLakeFilesUri -Method 'GET' -Headers @{ 'x-ms-version' = '2023-11-03' } -ErrorAction Stop | Out-Null
+
+    Write-Log -Message "OneLake diagnostics can take up to one hour to start flowing. If policy setup reports WorkspaceNotSupported, rerun after diagnostic events arrive." -Level 'WARN'
+    Write-Log -Message "Applying the minimum 1-day immutability policy to the dedicated OneLake diagnostics workspace." -Level 'WARN'
+    $payload = @{
+      scope         = 'DiagnosticLogs'
+      retentionDays = 1
+    }
+    Invoke-FabricRest -Method 'POST' -Endpoint "$settingsEndpoint/modifyImmutabilityPolicy" -Payload $payload | Out-Null
+
+    $settings = (Invoke-FabricRest -Method 'GET' -Endpoint $settingsEndpoint).Response
+    $policy = @($settings.immutabilityPolicies) | Where-Object { $_.scope -eq 'DiagnosticLogs' } | Select-Object -First 1
+  }
+
+  if (-not $policy) {
+    Write-Log -Message "OneLake immutability policy was not returned for Workspace ID: $DestinationWorkspaceId" -Level 'ERROR'
+  }
+
+  if ($null -eq $policy.retentionDays -or $policy.retentionDays -lt 1) {
+    Write-Log -Message "OneLake immutability policy has an invalid retention period for Workspace ID: $DestinationWorkspaceId" -Level 'ERROR'
+  }
+
+  return $policy
+}
+
 function Set-FabricWorkspaceRoleAssignment {
   param (
     [Parameter(Mandatory = $true)]
@@ -791,20 +915,20 @@ function Set-FabricConnection {
   $result = $connections.Response.value | Where-Object { $_.displayName -eq $DisplayName }
 
   if (!$result) {
-    Write-Log -Message "Creating $ConnectivityType FTP Connection: $DisplayName" -Level 'WARN'
+    Write-Log -Message "Creating $ConnectivityType Web Connection: $DisplayName" -Level 'WARN'
 
-    # Create the base FTP connection payload
+    # Create the base Web connection payload
     $payload = @{
       connectivityType  = $ConnectivityType
       displayName       = $DisplayName
       connectionDetails = @{
-        type           = "FTP"
-        creationMethod = "FTP.Contents"
+        type           = "Web"
+        creationMethod = "Web"
         parameters     = @(
           @{
             dataType = "Text"
-            name     = "server"
-            value    = "ftp.example.com"
+            name     = "url"
+            value    = 'https://example.com/'
           }
         )
       }
@@ -833,6 +957,91 @@ function Set-FabricConnection {
 
   Write-Log -Message "$ConnectivityType Connection - Name: $($result.displayName) / ID: $($result.id)"
   return $result
+}
+
+function Set-WellKnownSemanticModelConnectionBinding {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$WorkspaceId,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SemanticModelId,
+
+    [Parameter(Mandatory = $true)]
+    [object]$Definition,
+
+    [Parameter(Mandatory = $true)]
+    [object]$Connection
+  )
+
+  if (-not $Connection.connectionDetails.type) {
+    Write-Log -Message "Connection $($Connection.id) is missing its connection type." -Level 'ERROR'
+  }
+
+  $connectionsEndpoint = "workspaces/$WorkspaceId/items/$SemanticModelId/connections"
+  $connectionReferences = (Invoke-FabricRest -Method 'GET' -Endpoint $connectionsEndpoint).Response.value
+  $matchingReferences = @(
+    $connectionReferences | Where-Object {
+      $_.connectionDetails.type -eq $Connection.connectionDetails.type -and
+      $_.connectionDetails.path -like "*$script:wellKnownWebServer*"
+    }
+  )
+
+  if ($matchingReferences.Count -eq 0) {
+    Write-Log -Message "Updating semantic model $SemanticModelId with its Web data-source reference." -Level 'WARN'
+    Invoke-FabricRest `
+      -Method 'POST' `
+      -Endpoint "workspaces/$WorkspaceId/semanticModels/$SemanticModelId/updateDefinition" `
+      -Payload @{ definition = $Definition } | Out-Null
+
+    $connectionReferences = (Invoke-FabricRest -Method 'GET' -Endpoint $connectionsEndpoint).Response.value
+    $matchingReferences = @(
+      $connectionReferences | Where-Object {
+        $_.connectionDetails.type -eq $Connection.connectionDetails.type -and
+        $_.connectionDetails.path -like "*$script:wellKnownWebServer*"
+      }
+    )
+  }
+
+  if ($matchingReferences.Count -ne 1) {
+    Write-Log -Message "Expected one Web data-source reference on semantic model $SemanticModelId; found $($matchingReferences.Count)." -Level 'ERROR'
+  }
+
+  $connectionDetails = $matchingReferences[0].connectionDetails
+  $binding = $matchingReferences[0]
+
+  if ($binding.id -ne $Connection.id -or $binding.connectivityType -ne 'ShareableCloud') {
+    $payload = @{
+      connectionBinding = @{
+        id                = $Connection.id
+        connectivityType  = 'ShareableCloud'
+        connectionDetails = @{
+          path = $connectionDetails.path
+          type = $connectionDetails.type
+        }
+      }
+    }
+
+    Invoke-FabricRest `
+      -Method 'POST' `
+      -Endpoint "workspaces/$WorkspaceId/semanticModels/$SemanticModelId/bindConnection" `
+      -Payload $payload | Out-Null
+
+    $connectionReferences = (Invoke-FabricRest -Method 'GET' -Endpoint $connectionsEndpoint).Response.value
+    $binding = $connectionReferences | Where-Object {
+      $_.connectionDetails.path -eq $connectionDetails.path -and
+      $_.connectionDetails.type -eq $connectionDetails.type
+    } | Select-Object -First 1
+  }
+
+  if (-not $binding -or $binding.id -ne $Connection.id -or $binding.connectivityType -ne 'ShareableCloud') {
+    Write-Log -Message "Failed to bind semantic model $SemanticModelId to Shareable Cloud connection $($Connection.id)." -Level 'ERROR'
+  }
+
+  return @{
+    path = $connectionDetails.path
+    type = $connectionDetails.type
+  }
 }
 
 function Set-FabricConnectionRoleAssignment {
@@ -1216,14 +1425,17 @@ $itemNaming = @{
   'Datamart'                        = 'dm'
   'DataPipeline'                    = 'dp'
   'DeploymentPipeline'              = 'deployp'
+  'DeploymentPlan'                  = 'deployplan'
   'DigitalTwinBuilder'              = 'dtb'
   'DigitalTwinBuilderFlow'          = 'dtbf'
   'Environment'                     = 'env'
   'Eventhouse'                      = 'eh'
+  'EventSchemaSet'                  = 'ess'
   'Eventstream'                     = 'es'
   'Folder'                          = 'fld'
   'FolderRS1'                       = 'fldrs1'
   'FolderRS2'                       = 'fldrs2'
+  'GraphModel'                      = 'gm'
   'GraphQLApi'                      = 'gql'
   'KQLDashboard'                    = 'kqldash'
   'KQLDatabase'                     = 'kqldb'
@@ -1243,9 +1455,11 @@ $itemNaming = @{
   'OrgAppAudience'                  = 'orgappaud'
   'Shortcut'                        = 'srt'
   'PaginatedReport'                 = 'prpt'
+  'Plan'                            = 'plan'
   'Reflex'                          = 'rx'
   'Report'                          = 'rpt'
   'SemanticModel'                   = 'sm'
+  'SemanticModelConnectionBinding'  = 'smcb'
   'SparkJobDefinition'              = 'sjd'
   'SQLDatabase'                     = 'sqldb'
   'SQLEndpoint'                     = 'sqle'
@@ -1253,11 +1467,17 @@ $itemNaming = @{
   'Warehouse'                       = 'wh'
   'WarehouseSnapshot'               = 'whs'
   'WorkspaceDS'                     = 'wsds'
+  'WorkspaceOneLakeTierDS'          = 'oltds'
   'WorkspaceOAP'                    = 'wsoap'
   'WorkspaceIAP'                    = 'wsiap'
   'WorkspaceRS'                     = 'wsrs'
+  'OneLakeTierLakehouse'            = 'onelake'
   'WorkspaceMPE'                    = 'wsmpe'
   'WorkspaceCMK'                    = 'wscmk'
+  'WorkspaceOneLakeImmutability'    = 'wsimm'
+  'LakehouseOneLakeImmutability'    = 'lhimm'
+  'WorkspaceOneLakeDiagnosticSource' = 'wsdsrc'
+  'LakehouseOneLakeDiagnosticSource' = 'lhdsrc'
   'DomainParent'                    = 'parent'
   'DomainChild'                     = 'child'
   'EntraServicePrincipal'           = 'sp'
@@ -1273,8 +1493,8 @@ $itemNaming = @{
   'ResourceGroup'                   = 'rg'
   'KeyVault'                        = 'kv'
   'FabricCapacity'                  = 'fc'
-  'ShareableCloudConnection'        = 'scc'
-  'VirtualNetworkGatewayConnection' = 'vngc'
+  'ShareableCloudConnection'        = 'sccweb'
+  'VirtualNetworkGatewayConnection' = 'vngweb'
 }
 
 $baseName = Get-BaseName
@@ -1393,6 +1613,35 @@ $wellKnown['WorkspaceDS'] = @{
 # Assign SPN to WorkspaceDS if not already assigned
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
+# An empty Lakehouse provisions OneLake storage for the read-only fixture.
+# Create WorkspaceOneLakeTierDS if not exists
+$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeTierDS'])"
+$workspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
+$workspace = Set-FabricWorkspaceCapacity -WorkspaceId $workspace.id -CapacityId $capacity.id
+
+Write-Log -Message "WorkspaceOneLakeTierDS - Name: $($workspace.displayName) / ID: $($workspace.id)"
+Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
+
+$displayNameTemp = "${displayName}_$($itemNaming['OneLakeTierLakehouse'])"
+$item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $workspace.id -Type 'Lakehouse'
+$wellKnown['LakehouseOneLakeTierDS'] = @{
+  id          = $item.id
+  displayName = $item.displayName
+  description = $item.description
+}
+
+$oneLakeTierResponse = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$($workspace.id)/onelake/settings/modifyDefaultTier?defaultTier=Hot").Response
+if ($oneLakeTierResponse.defaultTier -ne 'Hot') {
+  Write-Log -Message "Failed to set the OneLake default tier to Hot for WorkspaceOneLakeTierDS." -Level 'ERROR'
+}
+
+$wellKnown['WorkspaceOneLakeTierDS'] = @{
+  id          = $workspace.id
+  displayName = $workspace.displayName
+  description = $workspace.description
+  defaultTier = $oneLakeTierResponse.defaultTier
+}
+
 # Create WorkspaceCMK if not exists
 # Kept empty on purpose: CMK cannot be enabled on a workspace that contains items unsupported by customer-managed keys.
 $displayNameTemp = "${displayName}_$($itemNaming['WorkspaceCMK'])"
@@ -1411,8 +1660,51 @@ $wellKnown['WorkspaceCMK'] = @{
 # Assign SPN to WorkspaceCMK if not already assigned
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
+# Create a dedicated workspace for immutable OneLake diagnostic logs
+$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeImmutability'])"
+$workspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
+$workspace = Set-FabricWorkspaceCapacity -WorkspaceId $workspace.id -CapacityId $capacity.id
+
+Write-Log -Message "WorkspaceOneLakeImmutability - Name: $($workspace.displayName) / ID: $($workspace.id)"
+$wellKnown['WorkspaceOneLakeImmutability'] = @{
+  id          = $workspace.id
+  displayName = $workspace.displayName
+  description = $workspace.description
+}
+
+Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
+
+# Create the dedicated Lakehouse that receives diagnostics
+$displayNameTemp = "${displayName}_$($itemNaming['LakehouseOneLakeImmutability'])"
+$item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id -Type 'Lakehouse'
+$wellKnown['LakehouseOneLakeImmutability'] = @{
+  id          = $item.id
+  displayName = $item.displayName
+  description = $item.description
+}
+
+# The immutability API requires logs from another workspace.
+$displayNameTemp = "${displayName}_$($itemNaming['WorkspaceOneLakeDiagnosticSource'])"
+$diagnosticSourceWorkspace = Set-FabricWorkspace -DisplayName $displayNameTemp -CapacityId $capacity.id
+$diagnosticSourceWorkspace = Set-FabricWorkspaceCapacity -WorkspaceId $diagnosticSourceWorkspace.id -CapacityId $capacity.id
+
+$displayNameTemp = "${displayName}_$($itemNaming['LakehouseOneLakeDiagnosticSource'])"
+$diagnosticSourceLakehouse = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $diagnosticSourceWorkspace.id -Type 'Lakehouse'
+
+Set-OneLakeDiagnostic `
+  -SourceWorkspaceId $diagnosticSourceWorkspace.id `
+  -DestinationWorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id `
+  -DestinationLakehouseId $wellKnown['LakehouseOneLakeImmutability'].id
+
 # Define an array of item types to create
-$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Monitoring', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+$itemTypes = @('ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DeploymentPlan', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'EventSchemaSet', 'GraphModel', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Monitoring', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Plan', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+
+# Deployment Plan (preview) items can only be created when the 'ArtifactDeploymentPlanPreview' tenant setting is enabled
+$deploymentPlanTenantSettings = Get-TenantSettings -TenantSettingName 'ArtifactDeploymentPlanPreview'
+if ($deploymentPlanTenantSettings.enabled -eq $false) {
+  Write-Log -Message "Users can create deployment plan (preview) items tenant setting is disabled. Skipping DeploymentPlan creation; the DeploymentPlan acceptance tests will fail until it is enabled. Please enable the 'Users can create deployment plan (preview) items' tenant setting manually in the Fabric Admin Portal and re-run the script." -Level 'WARN'
+  $itemTypes = $itemTypes | Where-Object { $_ -ne 'DeploymentPlan' }
+}
 
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
@@ -1532,7 +1824,7 @@ $wellKnown['MirroredDatabase'] = @{
 
 # Create SemanticModel if not exists
 $displayNameTemp = "${displayName}_$($itemNaming['SemanticModel'])"
-$definition = @{
+$semanticModelDefinition = @{
   parts = @(
     @{
       path        = 'definition.pbism'
@@ -1547,11 +1839,36 @@ $definition = @{
   )
 }
 
-$semanticModel = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'SemanticModel' -Definition $definition
+$semanticModel = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'SemanticModel' -Definition $semanticModelDefinition
 $wellKnown['SemanticModel'] = @{
   id          = $semanticModel.id
   displayName = $semanticModel.displayName
   description = $semanticModel.description
+}
+
+# Create a SemanticModel with an external Web source for connection binding acceptance tests
+$semanticModelConnectionBindingDisplayName = "${displayName}_$($itemNaming['SemanticModelConnectionBinding'])"
+$semanticModelConnectionBindingDefinition = @{
+  parts = @(
+    @{
+      path        = 'definition.pbism'
+      payload     = Get-DefinitionPartBase64 -Path 'internal/testhelp/fixtures/semantic_model_tmsl/definition.pbism'
+      payloadType = 'InlineBase64'
+    }
+    @{
+      path        = 'model.bim'
+      payload     = Get-DefinitionPartBase64 -Path 'internal/testhelp/fixtures/semantic_model_connection_binding/model.bim.tmpl' -Values @(
+        @{ key = '<< .WEB_SERVER >>'; value = $script:wellKnownWebServer }
+      )
+      payloadType = 'InlineBase64'
+    }
+  )
+}
+$semanticModelConnectionBinding = Set-FabricItem -DisplayName $semanticModelConnectionBindingDisplayName -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'SemanticModel' -Definition $semanticModelConnectionBindingDefinition
+$wellKnown['SemanticModelConnectionBinding'] = @{
+  id          = $semanticModelConnectionBinding.id
+  displayName = $semanticModelConnectionBinding.displayName
+  description = $semanticModelConnectionBinding.description
 }
 
 # Create Report if not exists
@@ -2063,6 +2380,14 @@ $wellKnown['ShareableCloudConnection'] = @{
 
 Set-FabricConnectionRoleAssignment -ConnectionId $shareableCloudConnection.id -PrincipalId $SPNS_SG.Id -PrincipalType 'Group' -Role 'Owner'
 
+$wellKnown['SemanticModelConnectionBinding']['connectionDetails'] = Set-WellKnownSemanticModelConnectionBinding `
+  -WorkspaceId $wellKnown['WorkspaceDS'].id `
+  -SemanticModelId $wellKnown['SemanticModelConnectionBinding'].id `
+  -Definition $semanticModelConnectionBindingDefinition `
+  -Connection $shareableCloudConnection
+$wellKnown['SemanticModelConnectionBinding']['connectionId'] = $shareableCloudConnection.id
+$wellKnown['SemanticModelConnectionBinding']['connectivityType'] = 'ShareableCloud'
+
 # Create Virtual Network Gateway Connection if not exists
 $displayNameTemp = "${displayName}_$($itemNaming['VirtualNetworkGatewayConnection'])"
 $virtualNetworkGatewayConnection = Set-FabricConnection -DisplayName $displayNameTemp -ConnectivityType "VirtualNetworkGateway" -GatewayId $gateway.id
@@ -2350,6 +2675,22 @@ else {
     displayName = $dataflow.displayName
     folderId    = $dataflow.folderId
   }
+}
+
+# Persist all other well-known resources before the immutability request, which can fail
+# until OneLake diagnostics have had time to propagate.
+$wellKnownJson = $wellKnown | ConvertTo-Json -Depth 10
+$wellKnownJson | Set-Content -Path './internal/testhelp/fixtures/.wellknown.json' -Force -NoNewline -Encoding utf8
+
+$immutabilityPolicy = Set-OneLakeImmutabilityPolicy `
+  -DestinationWorkspaceId $wellKnown['WorkspaceOneLakeImmutability'].id `
+  -SourceWorkspaceId $diagnosticSourceWorkspace.id `
+  -SourceLakehouseId $diagnosticSourceLakehouse.id
+Write-Log -Message "OneLake immutability is set to $($immutabilityPolicy.retentionDays) days and cannot be shortened or removed." -Level 'WARN'
+$wellKnown['OneLakeImmutabilityPolicy'] = @{
+  workspaceId   = $wellKnown['WorkspaceOneLakeImmutability'].id
+  scope         = $immutabilityPolicy.scope
+  retentionDays = [int]$immutabilityPolicy.retentionDays
 }
 
 # Save wellknown.json file

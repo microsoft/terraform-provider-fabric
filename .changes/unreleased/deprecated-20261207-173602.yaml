@@ -1,0 +1,5 @@
+kind: deprecated
+body: "Deprecated `fabric_anomaly_detector` resource and data source and `fabric_anomaly_detectors` data source due to Microsoft Fabric Anomaly Detection deprecation (December 2026) and retirement (January 2027). Remove them from your configuration before removal in a future major provider version."
+time: 2026-12-07T17:36:02.0116771+02:00
+custom:
+  Issue: "1204"

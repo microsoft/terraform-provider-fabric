@@ -53,6 +53,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/datapipeline"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/deploymentpipeline"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/deploymentpipelinera"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/deploymentplan"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/digitaltwinbuilder"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/digitaltwinbuilderflow"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/domain"
@@ -60,6 +61,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/domainwa"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/environment"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventhouse"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/eventschemaset"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstream"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstreamdestinationconnection"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/eventstreamsourceconnection"
@@ -68,6 +70,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/folder"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gateway"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gatewayra"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/graphmodel"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/graphqlapi"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/itemjobscheduler"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/kqldashboard"
@@ -86,13 +89,16 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/mounteddatafactory"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/notebook"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakedataaccesssecurity"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/onelakediagnosticsetting"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/ontology"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/operationsagent"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/orgapp"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/orgappaudience"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/paginatedreport"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/plan"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/report"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodel"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodelconnectionbinding"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/shortcut"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/snowflakedatabase"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/sparkcustompool"
@@ -118,6 +124,8 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacencp"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceocr"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceogr"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakedefaulttier"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/workspaceonelakeimmutability"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/workspacera"
 )
 
@@ -259,10 +267,10 @@ func (p *FabricProvider) Schema(ctx context.Context, _ provider.SchemaRequest, r
 			},
 
 			"environment": schema.StringAttribute{
-				MarkdownDescription: "The Microsoft Fabric environment which should be used. Possible values are `public` and `gcchigh` (GCC High). This can also be sourced from the `FABRIC_ENVIRONMENT` environment variable. Defaults to `public`.",
+				MarkdownDescription: "The Microsoft Fabric environment which should be used. Possible values are `public`, `gcchigh` (GCC High), and `bleu` (Bleu). This can also be sourced from the `FABRIC_ENVIRONMENT` environment variable. Defaults to `public`.",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("public", "gcchigh"),
+					stringvalidator.OneOfCaseInsensitive("public", "gcchigh", "bleu"),
 				},
 			},
 			// Azure specific fields
@@ -479,14 +487,17 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		connectionra.NewResourceConnectionRoleAssignment,
 		deploymentpipeline.NewResourceDeploymentPipeline,
 		deploymentpipelinera.NewResourceDeploymentPipelineRoleAssignment,
+		deploymentplan.NewResourceDeploymentPlan,
 		func() resource.Resource { return environment.NewResourceEnvironment(ctx) },
 		func() resource.Resource { return eventhouse.NewResourceEventhouse(ctx) },
+		eventschemaset.NewResourceEventSchemaSet,
 		eventstream.NewResourceEventstream,
 		externaldatashare.NewResourceExternalDataShares,
 		fabricmap.NewResourceMap,
 		folder.NewResourceFolder,
 		gateway.NewResourceGateway,
 		gatewayra.NewResourceGatewayRoleAssignment,
+		graphmodel.NewResourceGraphModel,
 		graphqlapi.NewResourceGraphQLApi,
 		itemjobscheduler.NewResourceItemJobScheduler,
 		kqldashboard.NewResourceKQLDashboard,
@@ -504,6 +515,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		monitoringdatacollection.NewResourceMonitoringDataCollection,
 		mlmodel.NewResourceMLModel,
 		onelakedataaccesssecurity.NewResourceOneLakeDataAccessSecurity,
+		onelakediagnosticsetting.NewResourceOneLakeDiagnosticSetting,
 		ontology.NewResourceOntology,
 		tenantsetting.NewResourceTenantSettings,
 		shortcut.NewResourceShortcut,
@@ -513,8 +525,10 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		orgappaudience.NewResourceOrgAppAudience,
 		activator.NewResourceActivator,
 		paginatedreport.NewResourcePaginatedReport,
+		plan.NewResourcePlan,
 		report.NewResourceReport,
 		semanticmodel.NewResourceSemanticModel,
+		semanticmodelconnectionbinding.NewResourceSemanticModelConnectionBinding,
 		sparkcustompool.NewResourceSparkCustomPool,
 		sparkenvsettings.NewResourceSparkEnvironmentSettings,
 		sparkwssettings.NewResourceSparkWorkspaceSettings,
@@ -534,6 +548,8 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		workspacegop.NewResourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewResourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewResourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewResourceWorkspaceOneLakeDefaultTier,
+		workspaceonelakeimmutability.NewResourceWorkspaceOneLakeImmutabilityPolicy,
 		workspaceiar.NewResourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewResourceWorkspaceRoleAssignment,
 		workspacegit.NewResourceWorkspaceGit,
@@ -572,6 +588,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		deploymentpipeline.NewDataSourceDeploymentPipeline,
 		deploymentpipeline.NewDataSourceDeploymentPipelines,
 		deploymentpipelinera.NewDataSourceDeploymentPipelineRoleAssignments,
+		deploymentplan.NewDataSourceDeploymentPlan,
+		deploymentplan.NewDataSourceDeploymentPlans,
 		domain.NewDataSourceDomain,
 		domain.NewDataSourceDomains,
 		domainwa.NewDataSourceDomainWorkspaceAssignments,
@@ -579,6 +597,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		func() datasource.DataSource { return environment.NewDataSourceEnvironments(ctx) },
 		func() datasource.DataSource { return eventhouse.NewDataSourceEventhouse(ctx) },
 		func() datasource.DataSource { return eventhouse.NewDataSourceEventhouses(ctx) },
+		eventschemaset.NewDataSourceEventSchemaSet,
+		eventschemaset.NewDataSourceEventSchemaSets,
 		eventstream.NewDataSourceEventstream,
 		eventstream.NewDataSourceEventstreams,
 		eventstreamdestinationconnection.NewDataSourceEventstreamDestinationConnection,
@@ -593,6 +613,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		gateway.NewDataSourceGateways,
 		gatewayra.NewDataSourceGatewayRoleAssignment,
 		gatewayra.NewDataSourceGatewayRoleAssignments,
+		graphmodel.NewDataSourceGraphModel,
+		graphmodel.NewDataSourceGraphModels,
 		graphqlapi.NewDataSourceGraphQLApi,
 		graphqlapi.NewDataSourceGraphQLApis,
 		itemjobscheduler.NewDataSourceItemJobScheduler,
@@ -636,10 +658,13 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		orgappaudience.NewDataSourceOrgAppAudiences,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurity,
 		onelakedataaccesssecurity.NewDataSourceOneLakeDataAccessSecurities,
+		onelakediagnosticsetting.NewDataSourceOneLakeDiagnosticSetting,
 		ontology.NewDataSourceOntology,
 		ontology.NewDataSourceOntologies,
 		paginatedreport.NewDataSourcePaginatedReport,
 		paginatedreport.NewDataSourcePaginatedReports,
+		plan.NewDataSourcePlan,
+		plan.NewDataSourcePlans,
 		shortcut.NewDataSourceShortcut,
 		shortcut.NewDataSourceShortcuts,
 		tags.NewDataSourceTags,
@@ -650,6 +675,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		report.NewDataSourceReports,
 		semanticmodel.NewDataSourceSemanticModel,
 		semanticmodel.NewDataSourceSemanticModels,
+		semanticmodelconnectionbinding.NewDataSourceSemanticModelConnectionBinding,
+		semanticmodelconnectionbinding.NewDataSourceSemanticModelConnectionBindings,
 		sparkcustompool.NewDataSourceSparkCustomPool,
 		sparkenvsettings.NewDataSourceSparkEnvironmentSettings,
 		sparkwssettings.NewDataSourceSparkWorkspaceSettings,
@@ -679,6 +706,9 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		workspacegop.NewDataSourceWorkspaceGitOutboundPolicy,
 		workspaceogr.NewDataSourceWorkspaceOutboundGatewayRules,
 		workspacencp.NewDataSourceWorkspaceNetworkCommunicationPolicy,
+		workspaceonelakedefaulttier.NewDataSourceWorkspaceOneLakeDefaultTier,
+		workspaceonelakeimmutability.NewDataSourceWorkspaceOneLakeImmutabilityPolicy,
+		workspaceonelakeimmutability.NewDataSourceWorkspaceOneLakeImmutabilityPolicies,
 		workspaceiar.NewDataSourceWorkspaceInboundAzureResourceRules,
 		workspacera.NewDataSourceWorkspaceRoleAssignment,
 		workspacera.NewDataSourceWorkspaceRoleAssignments,
@@ -902,11 +932,17 @@ func (p *FabricProvider) mapConfig(ctx context.Context, config *pconfig.Provider
 	case "gcchigh":
 		p.config.Environment = fabric.EnvironmentGCCHigh
 		p.config.Auth.Environment = cloud.AzureGovernment
+	case "bleu":
+		p.config.Environment = fabric.EnvironmentBleu
+		p.config.Auth.Environment = cloud.Configuration{
+			ActiveDirectoryAuthorityHost: "https://login.sovcloud-identity.fr",
+			Services:                     map[cloud.ServiceName]cloud.ServiceConfiguration{},
+		}
 	default:
 		resp.Diagnostics.AddAttributeError(
 			path.Root("environment"),
 			common.ErrorInvalidConfig,
-			"Unsupported Fabric environment "+config.Environment.String()+". Supported values are 'public' and 'gcchigh'.",
+			"Unsupported Fabric environment "+config.Environment.String()+". Supported values are 'public', 'gcchigh', and 'bleu'.",
 		)
 
 		return

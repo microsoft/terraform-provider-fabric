@@ -1,0 +1,4 @@
+kind: added
+body: Added fabric_workspace_onelake_default_tier resource
+custom:
+  Issue: "1169"
