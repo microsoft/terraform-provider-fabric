@@ -60,16 +60,18 @@ Unsupported function groups in the provider what are available in sprout: [Crypt
 
 ## Migration guide: template syntax and breaking changes
 
-Provider v2 updates template functions to place the target value **last** (suited for `|` pipelines) and introduces breaking syntax and output changes. Some updates can be made safely in v1; others must wait for v2.
+Provider v2 updates template functions to place the target value **last** (in Go templates, `x | fn a` passes `x` as the last argument: `fn a x`) and introduces breaking syntax and output changes. Some updates can be made safely in v1; others must wait for v2.
+
+~> The linked [sprout](https://docs.atom.codes/sprout) documentation reflects v2 (target-last) syntax. If you are on provider v1, keep the v1 argument order for regex functions below.
 
 ### Prepare now in provider v1 (works in v1 and v2)
 
-| Functions | Previous syntax | Updated syntax |
-| --------- | --------------- | -------------- |
+| Functions | Previous syntax | Updated syntax (v1 and v2) |
+| --------- | --------------- | -------------------------- |
 | `get`, `set`, `unset`, `hasKey`, `pick`, `omit` | Map first (`get $dict "key"`) | Map last (`$dict \| get "key"` or `get "key" $dict`) |
-| `append`, `prepend`, `slice`, `without` (scalar/index args) | List first (`append $list "val"`, `slice $list 0 2`) | List last (`$list \| append "val"`, `$list \| slice 0 2`) |
-| `mustRegex*`, `mustAppend`, `mustPrepend`, `mustSlice`, `mustWithout`, `mustMerge`, `mustMergeOverwrite` | `must*` alias names | Use the corresponding function without the `must` prefix (keep v1 argument order for regex until v2) |
-| `dig` empty path segments | Dotted empty segments (`dig "a..b" $dict`) | Separate key arguments (`dig "a" "" "b" $dict`) |
+| `append`, `prepend`, `slice`, `without` (scalar or index args) | List first (`append $list "val"`, `slice $list 0 2`, `without $list "a"`) | List last (`$list \| append "val"`, `$list \| slice 0 2`, `$list \| without "a"`) |
+| `mustRegex*`, `mustAppend`, `mustPrepend`, `mustSlice`, `mustWithout`, `mustMerge`, `mustMergeOverwrite` | `must*` alias names | Corresponding function without `must` (keep v1 argument order for regex until v2) |
+| `dig` empty path segments | Dotted empty segments (`dig "a..b" $dict`) | Separate `""` key argument (`dig "a" "" "b" $dict`) |
 
 ### Update at provider v2 (v2-only)
 
@@ -77,14 +79,14 @@ Provider v2 updates template functions to place the target value **last** (suite
 | --------- | ------------------ | ------------------ |
 | `regexFindAll`, `regexSplit` | Pattern, input, limit (`regexFindAll $re $s -1`) | Pattern, limit, input (`$s \| regexFindAll $re -1` or `regexFindAll $re -1 $s`) |
 | `regexReplaceAll`, `regexReplaceAllLiteral` | Pattern, input, replacement (`regexReplaceAll $re $s $r`) | Pattern, replacement, input (`$s \| regexReplaceAll $re $r` or `regexReplaceAll $re $r $s`) |
-| `append`, `prepend`, `without` (list or `nil` value) | List first (`append $list (list "x")`) | List last (`$list \| append (list "x")`) — causes a stack overflow in v1 |
 
-~> Do not change `regexFindAll`, `regexSplit`, `regexReplaceAll`, or `regexReplaceAllLiteral` argument order in v1. `regexFindAll`/`regexSplit` will fail, and `regexReplaceAll`/`regexReplaceAllLiteral` take three strings so they will not error and will silently produce unintended output.
+~> Do not change `regexFindAll`, `regexSplit`, `regexReplaceAll`, or `regexReplaceAllLiteral` argument order in v1. `regexFindAll` and `regexSplit` will fail, and `regexReplaceAll` and `regexReplaceAllLiteral` take three strings so they will not error and will silently swap the input and replacement text.
 
 **Main v2 breaking behavior changes:**
 
 - **Removed regex `must*` aliases:** `mustRegexFind`, `mustRegexFindAll`, `mustRegexMatch`, `mustRegexSplit`, `mustRegexReplaceAll`, and `mustRegexReplaceAllLiteral` are removed in v2 (migrate them in v1 now).
-- **`slice` with one argument:** requires a list or slice (scalars and `nil` fail) and returns `nil` (`null` in JSON) instead of `[]` for an empty list.
-- **`dig` key escaping:** `\` escapes `.` and `\` (`\.` for a literal dot, `\\` for a literal backslash; double-escape in Go template string literals, e.g. `dig "a\\\\b" $dict`). Empty dotted segments (`"a..b"`, `".a"`, `"a."`) fail.
-- **`substr`:** an end index of `0` slices through the end of the string instead of returning `""`.
-- **Case conversion and `ellipsisBoth`:** case converters (`toCamelCase`, `toPascalCase`, `toSnakeCase`, `toKebabCase`, `toDotCase`, `toPathCase`, `toConstantCase`) apply updated word-boundary and capitalization rules (for example, `toCamelCase "firstName"` → `firstName`, `toPascalCase "HTMLParser"` → `HtmlParser`, `toSnakeCase "0"` → `0`), and `ellipsisBoth` counts Unicode characters (runes) rather than bytes. Both can change generated names or content hashes.
+- **`append`, `prepend`, and `without` with list or `nil` values:** passing a list or `nil` value to `append`/`prepend` (or `nil` to `without`) fails in v1 and is supported only in v2 using list-last syntax (for example, `$list | append (list "x")`).
+- **`slice` with one argument:** requires a list or slice (scalars and `nil` fail) and returns `nil` for an empty list—for example, `slice (list) | toJson` changes from `[]` to `null`.
+- **`dig` key escaping:** `\` escapes `.` and `\` in a path; double-escape inside Go template string literals (`dig "a\\.b" $dict` matches key `"a.b"`, and `dig "a\\\\b" $dict` matches key `"a\b"`). Empty dotted segments (`"a..b"`, `".a"`, `"a."`) fail—pass `""` as a separate argument (`dig "a" "" "b" $dict`).
+- **`substr`:** an end index of `0` slices through the end of the string instead of returning `""` (e.g. `substr 2 0 "hello"` changes from `""` to `"llo"`).
+- **Case conversion and `ellipsisBoth`:** case converters (`toCamelCase`, `toPascalCase`, `toSnakeCase`, `toKebabCase`, `toDotCase`, `toPathCase`, `toConstantCase`) apply updated word-boundary and capitalization rules (e.g. `toCamelCase "firstName"` → `firstName`, `toPascalCase "HTMLParser"` → `HtmlParser`, `toSnakeCase "0"` → `0`), and `ellipsisBoth` counts Unicode characters (runes) rather than bytes. Both can change rendered item definitions and trigger Terraform plan diffs.
