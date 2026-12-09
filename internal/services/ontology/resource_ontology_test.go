@@ -4,14 +4,18 @@
 package ontology_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"testing"
 
+	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
@@ -97,6 +101,38 @@ func TestUnit_OntologyResource_Attributes(t *testing.T) {
 			),
 			ExpectError: regexp.MustCompile(`The argument "display_name" is required, but no definition was found.`),
 		},
+	}))
+}
+
+func TestUnit_OntologyResource_TMDL(t *testing.T) {
+	workspaceID, name := testhelp.RandomUUID(), testhelp.RandomName()
+	factory := fakes.NewFakeServer().ServerFactory
+	items := &factory.Core.ItemsServer
+	create := items.BeginCreateItem
+	items.BeginCreateItem = func(ctx context.Context, workspaceID string, req fabcore.CreateItemRequest, opts *fabcore.ItemsClientBeginCreateItemOptions) (azfake.PollerResponder[fabcore.ItemsClientCreateItemResponse], azfake.ErrorResponder) {
+		if req.Definition == nil || req.Definition.Format != nil {
+			t.Error("expected a TMDL definition without an explicit REST format")
+		}
+
+		return create(ctx, workspaceID, req, opts)
+	}
+
+	invalidConfig := func(format, part string) string {
+		return at.JoinConfigs(testHelperLocals, at.CompileConfig(testResourceItemHeader, map[string]any{
+			"workspace_id": workspaceID,
+			"display_name": name,
+			"format":       format,
+			"definition": map[string]any{
+				fmt.Sprintf("%q", part): map[string]any{"source": "${local.path}/database.tmdl"},
+			},
+		}))
+	}
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, factory, nil, []resource.TestStep{
+		{Config: invalidConfig("TMDL", "definition.json"), ExpectError: regexp.MustCompile(`Definition path must match`)},
+		{Config: invalidConfig("Default", "database.tmdl"), ExpectError: regexp.MustCompile(`Definition path must match`)},
+		{Config: invalidConfig("JSON", "definition.json"), ExpectError: regexp.MustCompile(`Attribute format value must be one of`)},
+		{Config: ontologyTMDLResourceConfig(workspaceID, name, nil)},
 	}))
 }
 
@@ -323,4 +359,48 @@ func TestAcc_OntologyDefinitionResource_CRUD(t *testing.T) {
 		},
 	},
 	))
+}
+
+func TestAcc_OntologyResource_TMDL(t *testing.T) {
+	workspace := testhelp.WellKnown()["WorkspaceRS"].(map[string]any)
+	workspaceID, name := workspace["id"].(string), testhelp.RandomName()
+	tokens := map[string]any{"Namespace": "updated"}
+	namespaceParts := map[string]any{
+		`"model.tmdl"`:              map[string]any{"source": "${local.path}/model.tmdl.tmpl", "tokens": tokens},
+		`"namespaces/default.tmdl"`: map[string]any{"source": "${local.path}/default.tmdl"},
+		`"namespaces/updated.tmdl"`: map[string]any{"source": "${local.path}/namespace.tmdl.tmpl", "tokens": tokens},
+	}
+	dataConfig := ontologyTMDLDataSourceConfig(workspaceID)
+
+	resource.ParallelTest(t, testhelp.NewTestAccCase(t, &testResourceItemFQN, nil, []resource.TestStep{
+		{
+			Config: at.JoinConfigs(ontologyTMDLResourceConfig(workspaceID, name, nil), dataConfig),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "definition.database.tmdl.content"),
+				resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "definition.namespaces/updated.tmdl.content"),
+			),
+		},
+		{
+			Config: at.JoinConfigs(ontologyTMDLResourceConfig(workspaceID, name, namespaceParts), dataConfig),
+			Check:  resource.TestMatchOutput("namespace_text", regexp.MustCompile(`^namespace updated\b`)),
+		},
+	}))
+}
+
+func ontologyTMDLResourceConfig(workspaceID, name string, additionalParts map[string]any) string {
+	parts := map[string]any{
+		`".platform"`: map[string]any{
+			"source": "${local.path}/platform.json.tmpl",
+			"tokens": map[string]any{"DisplayName": name},
+		},
+		`"database.tmdl"`: map[string]any{"source": "${local.path}/database.tmdl"},
+	}
+	maps.Copy(parts, additionalParts)
+
+	return at.JoinConfigs(testHelperLocals, at.CompileConfig(testResourceItemHeader, map[string]any{
+		"workspace_id": workspaceID,
+		"display_name": name,
+		"format":       "TMDL",
+		"definition":   parts,
+	}))
 }

@@ -70,6 +70,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/folder"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gateway"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gatewayra"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/graphmodel"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/graphqlapi"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/itemjobscheduler"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/kqldashboard"
@@ -264,10 +265,10 @@ func (p *FabricProvider) Schema(ctx context.Context, _ provider.SchemaRequest, r
 			},
 
 			"environment": schema.StringAttribute{
-				MarkdownDescription: "The Microsoft Fabric environment which should be used. Possible values are `public` and `gcchigh` (GCC High). This can also be sourced from the `FABRIC_ENVIRONMENT` environment variable. Defaults to `public`.",
+				MarkdownDescription: "The Microsoft Fabric environment which should be used. Possible values are `public`, `gcchigh` (GCC High), and `bleu` (Bleu). This can also be sourced from the `FABRIC_ENVIRONMENT` environment variable. Defaults to `public`.",
 				Optional:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("public", "gcchigh"),
+					stringvalidator.OneOfCaseInsensitive("public", "gcchigh", "bleu"),
 				},
 			},
 			// Azure specific fields
@@ -494,6 +495,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		folder.NewResourceFolder,
 		gateway.NewResourceGateway,
 		gatewayra.NewResourceGatewayRoleAssignment,
+		graphmodel.NewResourceGraphModel,
 		graphqlapi.NewResourceGraphQLApi,
 		itemjobscheduler.NewResourceItemJobScheduler,
 		kqldashboard.NewResourceKQLDashboard,
@@ -607,6 +609,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		gateway.NewDataSourceGateways,
 		gatewayra.NewDataSourceGatewayRoleAssignment,
 		gatewayra.NewDataSourceGatewayRoleAssignments,
+		graphmodel.NewDataSourceGraphModel,
+		graphmodel.NewDataSourceGraphModels,
 		graphqlapi.NewDataSourceGraphQLApi,
 		graphqlapi.NewDataSourceGraphQLApis,
 		itemjobscheduler.NewDataSourceItemJobScheduler,
@@ -922,11 +926,17 @@ func (p *FabricProvider) mapConfig(ctx context.Context, config *pconfig.Provider
 	case "gcchigh":
 		p.config.Environment = fabric.EnvironmentGCCHigh
 		p.config.Auth.Environment = cloud.AzureGovernment
+	case "bleu":
+		p.config.Environment = fabric.EnvironmentBleu
+		p.config.Auth.Environment = cloud.Configuration{
+			ActiveDirectoryAuthorityHost: "https://login.sovcloud-identity.fr",
+			Services:                     map[cloud.ServiceName]cloud.ServiceConfiguration{},
+		}
 	default:
 		resp.Diagnostics.AddAttributeError(
 			path.Root("environment"),
 			common.ErrorInvalidConfig,
-			"Unsupported Fabric environment "+config.Environment.String()+". Supported values are 'public' and 'gcchigh'.",
+			"Unsupported Fabric environment "+config.Environment.String()+". Supported values are 'public', 'gcchigh', and 'bleu'.",
 		)
 
 		return

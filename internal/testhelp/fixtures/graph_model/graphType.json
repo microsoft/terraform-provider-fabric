@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/graphIndex/definition/graphType/1.0.0/schema.json",
+  "nodeTypes": [
+    {
+      "alias": "Holiday_nodeType",
+      "labels": ["Holiday"],
+      "primaryKeyProperties": ["CountryOrRegion", "HolidayName", "Date"],
+      "properties": [
+        {
+          "name": "CountryOrRegion",
+          "type": "STRING"
+        },
+        {
+          "name": "HolidayName",
+          "type": "STRING"
+        },
+        {
+          "name": "Date",
+          "type": "DATETIME"
+        }
+      ]
+    }
+  ],
+  "edgeTypes": []
+}
