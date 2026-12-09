@@ -25,15 +25,35 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: release_tag
         with:
-          list-files: shell
+          list-files: json
           filters: |
             changelog:
               - added: '.changes/*.md'
 
       - name: 🏷️ Get Release Tag
         if: ${{ steps.release_tag.outputs.changelog == 'true' }}
+        id: release_version
+        shell: pwsh
+        env:
+          CHANGELOG_FILES: ${{ steps.release_tag.outputs.changelog_files }}
         run: |
-          echo "RELEASE_TAG=$(basename "${{ steps.release_tag.outputs.changelog_files }}" .md)" >> $GITHUB_ENV
+          $files = ConvertFrom-Json -InputObject $env:CHANGELOG_FILES -NoEnumerate
+          if ($files -isnot [array] -or $files.Count -ne 1 -or $files[0] -isnot [string]) {
+            throw 'Expected exactly one added release notes file'
+          }
+          $number = '(?:0|[1-9][0-9]*)'
+          $versionPattern = "v${number}\.${number}\.${number}"
+          $notes = $files[0]
+          if ($notes -cnotmatch "\A\.changes/(?<tag>${versionPattern})\.md\z") {
+            throw 'Release notes filename must be .changes/vMAJOR.MINOR.PATCH.md'
+          }
+          $tag = $Matches.tag
+          $entry = git ls-tree HEAD -- $notes
+          if ($LASTEXITCODE -ne 0 -or [string]$entry -cnotmatch '\A100(?:644|755) blob ') {
+            throw 'Release notes must be a regular file in the commit being tagged'
+          }
+          $payload = @{ tag = $tag } | ConvertTo-Json -Compress
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8 -Value "tag=$tag", "payload=$payload"
 
       - name: 🤖 Get bot details
         if: ${{ steps.release_tag.outputs.changelog == 'true' }}
@@ -44,15 +64,19 @@ jobs:
 
       - name: 🔖 Push Release Tag
         if: ${{ steps.release_tag.outputs.changelog == 'true' }}
+        env:
+          RELEASE_TAG: ${{ steps.release_version.outputs.tag }}
+          BOT_NAME: ${{ steps.bot-details.outputs.name }}
+          BOT_EMAIL: ${{ steps.bot-details.outputs.email }}
         run: |
-          git config --global user.name "${{ steps.bot-details.outputs.name }}"
-          git config --global user.email "${{ steps.bot-details.outputs.email }}"
-          git tag -a "${{ env.RELEASE_TAG }}" -m "${{ env.RELEASE_TAG }}"
-          git push origin --follow-tags
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          git tag -a "$RELEASE_TAG" -m "$RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
 
       - name: 🚀 Release
         if: ${{ steps.release_tag.outputs.changelog == 'true' }}
         uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
         with:
           event-type: release
-          client-payload: '{"tag": "${{ env.RELEASE_TAG }}"}'
+          client-payload: ${{ steps.release_version.outputs.payload }}

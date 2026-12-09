@@ -403,4 +403,8 @@ Given a version number MAJOR.MINOR.PATCH, increment the:
 - MINOR version when you add functionality in a backward compatible manner
 - PATCH version when you make backward compatible bug fixes
 
-Use the `beta` suffix with identifier to the MAJOR.MINOR.PATCH format for preview release such as `v0.1.0-beta.1`.
+Release preparation and both workflows accept only `vMAJOR.MINOR.PATCH`, without leading zeroes, prerelease suffixes, or build metadata.
+The tag workflow requires exactly one added `.changes/vMAJOR.MINOR.PATCH.md` release notes file per release push to `main`.
+The release workflow accepts the same tag through the manual `tag_version` input or the `release` repository dispatch payload's `tag` field.
+Before importing signing credentials or publishing, it verifies that the tag exists, references a commit on `main`, and contains its matching regular release notes file.
+Manual reruns can target an existing eligible tag.
