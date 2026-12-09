@@ -1,3 +1,9 @@
+#Requires -Version 7.2
+
+# Missing pinned modules are installed from the official PSGallery.
+# If the installer rejects an unsigned pin, pre-provision it from an approved source.
+# Use a trusted module cache; version pins do not verify preinstalled files.
+
 $script:wellKnownWebServer = 'example.com'
 
 function Write-Log {
@@ -32,42 +38,6 @@ function Write-Log {
 
   if ($Stop -and $Level -eq 'ERROR') {
     exit 1
-  }
-}
-
-function Install-ModuleIfNotInstalled {
-  param (
-    [Parameter(Mandatory = $true)]
-    [string]$ModuleName
-  )
-
-  if (-not (Get-Module -Name $ModuleName -ListAvailable)) {
-    try {
-      Write-Log -Message "Installing module: $ModuleName" -Level 'DEBUG'
-      Install-Module -Name $ModuleName -AllowClobber -Force -Scope CurrentUser -Repository PSGallery -Confirm:$false -SkipPublisherCheck -AcceptLicense
-    }
-    catch {
-      Write-Error $_.Exception.Message
-      Write-Log -Message "Unable to install module: $ModuleName" -Level 'ERROR'
-    }
-  }
-}
-
-function Import-ModuleIfNotImported {
-  param (
-    [Parameter(Mandatory = $true)]
-    [string]$ModuleName
-  )
-
-  if (-not (Get-Module -Name $ModuleName)) {
-    try {
-      Write-Log -Message "Importing module: $ModuleName" -Level 'DEBUG'
-      Import-Module -Name $ModuleName
-    }
-    catch {
-      Write-Error $_.Exception.Message
-      Write-Log -Message "Unable to import module: $ModuleName" -Level 'ERROR'
-    }
   }
 }
 
@@ -1340,13 +1310,23 @@ function Set-ItemJobScheduler {
 }
 
 
-# Define an array of modules to install
-$modules = @('Az.Accounts', 'Az.Resources', 'Az.Storage', 'Az.Fabric', 'Az.KeyVault', 'pwsh-dotenv', 'ADOPS', 'Az.Network', 'Az.DataFactory', 'Az.Sql', 'SqlServer')
+. (Join-Path $PSScriptRoot 'Initialize-RequiredModule.ps1')
 
-# Loop through each module and install if not installed
-foreach ($module in $modules) {
-  Install-ModuleIfNotInstalled -ModuleName $module
-  Import-ModuleIfNotImported -ModuleName $module
+# Load Az.Accounts and AzAuth before the modules that depend on them.
+$requiredModules = [ordered]@{
+  'Az.Accounts'    = '5.5.5'
+  'Az.Resources'   = '8.1.0'
+  'Az.Storage'     = '9.1.0'
+  'Az.KeyVault'    = '6.6.1'
+  'Az.Network'     = '7.21.0'
+  'Az.DataFactory' = '1.19.4'
+  'pwsh-dotenv'    = '1.0.3'
+  'AzAuth'         = '2.2.2'
+  'ADOPS'          = '2.4.2'
+}
+
+foreach ($module in $requiredModules.GetEnumerator()) {
+  Initialize-RequiredModule -ModuleName $module.Key -RequiredVersion $module.Value
 }
 
 # Import the .env file into the environment variables
