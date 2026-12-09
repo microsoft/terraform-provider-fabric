@@ -42,18 +42,12 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: 🔀 Install pipx
-        run: |
-          pip install "pipx<1.19.3"
-          pipx ensurepath
-
-      - name: 🚧 Setup Task
-        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
-        with:
-          repo-token: ${{ github.token }}
-
       - name: 🔀 Install MkDocs
-        run: task install:mkdocs
+        run: |
+          python -m venv "${{ runner.temp }}/mkdocs-venv"
+          "${{ runner.temp }}/mkdocs-venv/bin/pip" install mkdocs
+          "${{ runner.temp }}/mkdocs-venv/bin/pip" install $("${{ runner.temp }}/mkdocs-venv/bin/mkdocs" get-deps)
+          echo "${{ runner.temp }}/mkdocs-venv/bin" >> "${GITHUB_PATH}"
 
       - name: 🏗️ Build Site
         run: mkdocs build --verbose --clean --strict
