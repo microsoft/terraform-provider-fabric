@@ -123,6 +123,24 @@ jobs:
           FABRIC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
           FABRIC_CLIENT_ID: ${{ secrets.TESTACC_SPN_OIDC_CLIENT_ID }}
 
+  test-auth-spn-credentials:
+    name: 🔐 Test SPN Certificate and Secret
+    if: >-
+      github.event_name == 'schedule' &&
+      github.repository == 'microsoft/terraform-provider-fabric' &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-auth-spn.yml
+    # The called job reads the values from its protected acceptance-auth environment.
+    secrets:
+      TESTACC_TENANT_ID: ${{ secrets.TESTACC_TENANT_ID }}
+      TESTACC_SPN_CERT_CLIENT_ID: ${{ secrets.TESTACC_SPN_CERT_CLIENT_ID }}
+      TESTACC_SPN_CERT_CLIENT_CERTIFICATE: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE }}
+      TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD }}
+      TESTACC_SPN_SECRET_CLIENT_ID: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_ID }}
+      TESTACC_SPN_SECRET_CLIENT_SECRET: ${{ secrets.TESTACC_SPN_SECRET_CLIENT_SECRET }}
+
   # test-auth-msi:
   #   name: 🔐 Test Auth (MSI ${{ matrix.method }})
   #   needs: changes

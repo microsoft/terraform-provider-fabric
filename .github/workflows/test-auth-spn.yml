@@ -5,6 +5,14 @@ name: 🔐 Test SPN Certificate and Secret
 on:
   schedule:
     - cron: "15 5 * * *"
+  workflow_call:
+    secrets:
+      TESTACC_TENANT_ID: {}
+      TESTACC_SPN_CERT_CLIENT_ID: {}
+      TESTACC_SPN_CERT_CLIENT_CERTIFICATE: {}
+      TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD: {}
+      TESTACC_SPN_SECRET_CLIENT_ID: {}
+      TESTACC_SPN_SECRET_CLIENT_SECRET: {}
 
 permissions:
   contents: read
