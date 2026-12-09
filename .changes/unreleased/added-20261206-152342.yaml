@@ -1,5 +1,0 @@
-kind: added
-body: Added generation 2 TMDL definition support to the `fabric_ontology` resource and data source while retaining the legacy `Default` format
-time: 2026-12-06T15:23:42.680+02:00
-custom:
-    Issue: "1159"
