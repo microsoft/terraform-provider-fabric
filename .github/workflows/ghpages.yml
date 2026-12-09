@@ -43,15 +43,9 @@ jobs:
           python-version: "3.13"
 
       - name: 🔀 Install pipx
-        env:
-          PIPX_HOME: ${{ runner.temp }}/pipx
-          PIPX_BIN_DIR: ${{ runner.temp }}/pipx_bin
         run: |
-          pip install pipx
+          pip install "pipx<1.19.3"
           pipx ensurepath
-          echo "PIPX_HOME=${PIPX_HOME}" >> "${GITHUB_ENV}"
-          echo "PIPX_BIN_DIR=${PIPX_BIN_DIR}" >> "${GITHUB_ENV}"
-          echo "${PIPX_BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: 🚧 Setup Task
         uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
