@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/graphIndex/definition/graphDefinition/1.0.0/schema.json",
+  "nodeTables": [
+    {
+      "id": "Holiday_5b6cb156-c778-4fce-8606-f0f712c04818",
+      "nodeTypeAlias": "Holiday_nodeType",
+      "dataSourceName": "Holiday_Table",
+      "propertyMappings": [
+        {
+          "propertyName": "CountryOrRegion",
+          "sourceColumn": "countryOrRegion"
+        },
+        {
+          "propertyName": "HolidayName",
+          "sourceColumn": "holidayName"
+        },
+        {
+          "propertyName": "Date",
+          "sourceColumn": "date"
+        }
+      ]
+    }
+  ],
+  "edgeTables": []
+}

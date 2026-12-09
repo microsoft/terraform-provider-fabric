@@ -43,6 +43,7 @@ func getResourceFabricItemSchema(ctx context.Context, r ResourceFabricItem) sche
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -54,6 +55,7 @@ func getResourceFabricItemDefinitionSchema(ctx context.Context, r ResourceFabric
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -64,6 +66,7 @@ func getResourceFabricItemPropertiesSchema[Ttfprop, Titemprop any](ctx context.C
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -76,6 +79,7 @@ func getResourceFabricItemDefinitionPropertiesSchema[Ttfprop, Titemprop any](ctx
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -90,6 +94,7 @@ func getResourceFabricItemConfigPropertiesSchema[Ttfprop, Titemprop, Ttfconfig, 
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
@@ -114,6 +119,7 @@ func getResourceFabricItemConfigDefinitionPropertiesSchema[Ttfprop, Titemprop, T
 
 	return schema.Schema{
 		MarkdownDescription: NewResourceMarkdownDescription(r.TypeInfo, false),
+		DeprecationMessage:  r.TypeInfo.DeprecationMessage,
 		Attributes:          attributes,
 	}
 }
