@@ -1,5 +1,0 @@
-kind: added
-body: Added the `fabric_event_schema_set` and `fabric_event_schema_sets` data sources
-time: 2026-12-03T11:58:34.2694852+02:00
-custom:
-    Issue: "1194"
