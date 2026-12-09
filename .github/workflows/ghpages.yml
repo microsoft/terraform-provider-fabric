@@ -33,6 +33,9 @@ jobs:
   build:
     name: 🏗️ Build
     runs-on: ubuntu-24.04
+    env:
+      PIPX_HOME: ${{ runner.temp }}/pipx
+      PIPX_BIN_DIR: ${{ runner.temp }}/pipx_bin
     steps:
       - name: ⤵️ Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +48,7 @@ jobs:
       - name: 🔀 Install pipx
         run: |
           pip install pipx
-          pipx ensurepath
+          echo "${PIPX_BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: 🚧 Setup Task
         uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
