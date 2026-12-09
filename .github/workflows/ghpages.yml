@@ -48,6 +48,7 @@ jobs:
       - name: 🔀 Install pipx
         run: |
           pip install pipx
+          pipx ensurepath
           echo "${PIPX_BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: 🚧 Setup Task
