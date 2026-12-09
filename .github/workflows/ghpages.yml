@@ -44,7 +44,7 @@ jobs:
 
       - name: 🔀 Install pipx
         run: |
-          pip install "pipx<1.19.3"
+          pip install "pipx==1.19.2"
           pipx ensurepath
 
       - name: 🚧 Setup Task
