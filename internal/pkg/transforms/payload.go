@@ -19,7 +19,7 @@ import (
 	sproutmaps "github.com/go-sprout/sprout/registry/maps"
 	sproutnumeric "github.com/go-sprout/sprout/registry/numeric"
 	sproutrandom "github.com/go-sprout/sprout/registry/random"
-	sproutregex "github.com/go-sprout/sprout/registry/regex"
+	sproutregexp "github.com/go-sprout/sprout/registry/regexp"
 	sproutsemver "github.com/go-sprout/sprout/registry/semver"
 	sproutslices "github.com/go-sprout/sprout/registry/slices"
 	sproutstd "github.com/go-sprout/sprout/registry/std"
@@ -87,7 +87,7 @@ func getTmplFuncs() (template.FuncMap, error) {
 		sproutmaps.NewRegistry(),
 		sproutnumeric.NewRegistry(),
 		sproutrandom.NewRegistry(),
-		sproutregex.NewRegistry(),
+		sproutregexp.NewRegistry(),
 		sproutsemver.NewRegistry(),
 		sproutslices.NewRegistry(),
 		sproutstd.NewRegistry(),
@@ -105,10 +105,7 @@ func getTmplFuncs() (template.FuncMap, error) {
 		return nil, err
 	}
 
-	funcs := handler.Build()
-	applyTemplateCompatV1(funcs)
-
-	return funcs, nil
+	return handler.Build(), nil
 }
 
 // SourceFileToPayload transforms a source file into a base64 encoded payload and calculates its SHA256 hash.
