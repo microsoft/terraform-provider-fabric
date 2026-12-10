@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -183,7 +182,7 @@ func NewRandomGateway() fabcore.GatewayClassification {
 func NewRandomOnPremisesGateway() *fabcore.OnPremisesGateway {
 	return &fabcore.OnPremisesGateway{
 		ID:                          new(testhelp.RandomUUID()),
-		Type:                        to.Ptr(fabcore.GatewayTypeOnPremises),
+		Type:                        new(fabcore.GatewayTypeOnPremises),
 		DisplayName:                 new(testhelp.RandomName()),
 		AllowCloudConnectionRefresh: new(testhelp.RandomBool()),
 		AllowCustomConnectors:       new(testhelp.RandomBool()),
@@ -197,7 +196,7 @@ func NewRandomOnPremisesGateway() *fabcore.OnPremisesGateway {
 func NewRandomOnPremisesGatewayPersonal() *fabcore.OnPremisesGatewayPersonal {
 	return &fabcore.OnPremisesGatewayPersonal{
 		ID:        new(testhelp.RandomUUID()),
-		Type:      to.Ptr(fabcore.GatewayTypeOnPremisesPersonal),
+		Type:      new(fabcore.GatewayTypeOnPremisesPersonal),
 		Version:   new(testhelp.RandomName()),
 		PublicKey: NewRadomPublicKey(),
 	}
@@ -206,7 +205,7 @@ func NewRandomOnPremisesGatewayPersonal() *fabcore.OnPremisesGatewayPersonal {
 func NewRandomVirtualNetworkGateway() *fabcore.VirtualNetworkGateway {
 	return &fabcore.VirtualNetworkGateway{
 		ID:                           new(testhelp.RandomUUID()),
-		Type:                         to.Ptr(fabcore.GatewayTypeVirtualNetwork),
+		Type:                         new(fabcore.GatewayTypeVirtualNetwork),
 		DisplayName:                  new(testhelp.RandomName()),
 		CapacityID:                   new(testhelp.RandomUUID()),
 		InactivityMinutesBeforeSleep: new(testhelp.RandomElement(gateway.PossibleInactivityMinutesBeforeSleepValues)),
@@ -217,8 +216,8 @@ func NewRandomVirtualNetworkGateway() *fabcore.VirtualNetworkGateway {
 
 func NewRandomVirtualNetworkGatewayAutoScale() *fabcore.VirtualNetworkGateway {
 	entity := NewRandomVirtualNetworkGateway()
-	entity.MinMemberGatewayCount = to.Ptr(gateway.MinNumberOfMemberGatewaysValues)
-	entity.MaxMemberGatewayCount = to.Ptr(gateway.MaxNumberOfMemberGatewaysValues)
+	entity.MinMemberGatewayCount = new(gateway.MinNumberOfMemberGatewaysValues)
+	entity.MaxMemberGatewayCount = new(gateway.MaxNumberOfMemberGatewaysValues)
 
 	return entity
 }
@@ -226,7 +225,7 @@ func NewRandomVirtualNetworkGatewayAutoScale() *fabcore.VirtualNetworkGateway {
 func NewRandomStreamingVirtualNetworkGateway() *fabcore.StreamingVirtualNetworkGateway {
 	return &fabcore.StreamingVirtualNetworkGateway{
 		ID:                          new(testhelp.RandomUUID()),
-		Type:                        to.Ptr(fabcore.GatewayTypeStreamingVirtualNetwork),
+		Type:                        new(fabcore.GatewayTypeStreamingVirtualNetwork),
 		DisplayName:                 new(testhelp.RandomName()),
 		VirtualNetworkAzureResource: NewRandomVirtualNetworkAzureResource(),
 	}

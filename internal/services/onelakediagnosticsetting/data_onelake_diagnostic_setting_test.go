@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
@@ -54,7 +53,7 @@ func TestUnit_OneLakeDiagnosticSettingDataSource(t *testing.T) {
 			Destination: &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 				Type: new("Lakehouse"),
 				Lakehouse: &fabcore.ItemReference{
-					ReferenceType: to.Ptr(fabcore.ItemReferenceType("ByName")),
+					ReferenceType: new(fabcore.ItemReferenceType("ByName")),
 				},
 			},
 		},
@@ -63,7 +62,7 @@ func TestUnit_OneLakeDiagnosticSettingDataSource(t *testing.T) {
 			Destination: &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 				Type: new("Lakehouse"),
 				Lakehouse: &fabcore.ItemReferenceByID{
-					ReferenceType: to.Ptr(fabcore.ItemReferenceTypeByID),
+					ReferenceType: new(fabcore.ItemReferenceTypeByID),
 					WorkspaceID:   new(destinationWorkspaceID),
 				},
 			},

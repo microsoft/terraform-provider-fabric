@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -66,7 +65,7 @@ func NewResourceMirroredDatabase(ctx context.Context) resource.Resource {
 					ErrorCode:  string(fabmirroreddatabase.SQLEndpointProvisioningStatusFailed),
 					StatusCode: http.StatusBadRequest,
 					ErrorResponse: &fabcore.ErrorResponse{
-						ErrorCode: azto.Ptr(string(fabmirroreddatabase.SQLEndpointProvisioningStatusFailed)),
+						ErrorCode: new(string(fabmirroreddatabase.SQLEndpointProvisioningStatusFailed)),
 						Message:   new("Mirrored Database SQL endpoint provisioning failed"),
 					},
 				}

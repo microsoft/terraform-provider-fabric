@@ -9,7 +9,6 @@ import (
 	"time"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -94,18 +93,18 @@ func NewRandomExternalDataShare(workspaceID string) fabcore.ExternalDataShare {
 		Paths:       []string{"Files/MyFile1"},
 		WorkspaceID: new(workspaceID),
 		Recipient: &fabcore.ExternalDataShareUserRecipient{
-			Type:              to.Ptr(fabcore.ExternalDataShareRecipientTypeUser),
+			Type:              new(fabcore.ExternalDataShareRecipientTypeUser),
 			UserPrincipalName: new(testhelp.RandomName()),
 		},
 		CreatorPrincipal: &fabcore.UserPrincipal{
 			ID:          new(testhelp.RandomUUID()),
 			DisplayName: new(testhelp.RandomName()),
-			Type:        to.Ptr(fabcore.PrincipalTypeUser),
+			Type:        new(fabcore.PrincipalTypeUser),
 			UserDetails: &fabcore.UserPrincipalUserDetails{
 				UserPrincipalName: new(testhelp.RandomName()),
 			},
 		},
-		Status:             to.Ptr(fabcore.ExternalDataShareStatusPending),
+		Status:             new(fabcore.ExternalDataShareStatusPending),
 		ExpirationTimeUTC:  new(time.Now()),
 		ItemID:             new(testhelp.RandomUUID()),
 		InvitationURL:      new(testhelp.RandomURI()),

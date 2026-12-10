@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabreport "github.com/microsoft/fabric-sdk-go/fabric/report"
@@ -164,7 +163,7 @@ func NewRandomReport() fabreport.Report {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabreport.ItemTypeReport),
+		Type:        new(fabreport.ItemTypeReport),
 	}
 }
 

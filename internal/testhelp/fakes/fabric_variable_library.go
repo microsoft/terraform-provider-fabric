@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabvariablelibrary "github.com/microsoft/fabric-sdk-go/fabric/variablelibrary"
@@ -24,7 +23,7 @@ func (o *operationsVariableLibrary) ConvertItemToEntity(item fabcore.Item) fabva
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabvariablelibrary.ItemTypeVariableLibrary),
+		Type:        new(fabvariablelibrary.ItemTypeVariableLibrary),
 		Properties:  NewRandomVariableLibrary().Properties,
 		Tags:        convertItemTags[fabvariablelibrary.ItemTag](item.Tags),
 	}
@@ -177,7 +176,7 @@ func NewRandomVariableLibrary() fabvariablelibrary.VariableLibrary {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabvariablelibrary.ItemTypeVariableLibrary),
+		Type:        new(fabvariablelibrary.ItemTypeVariableLibrary),
 		Properties: &fabvariablelibrary.Properties{
 			ActiveValueSetName: new(testhelp.RandomName()),
 		},
@@ -193,7 +192,7 @@ func NewRandomVariableLibraryWithWorkspace(workspaceID string) fabvariablelibrar
 
 func NewRandomVariableLibraryDefinition() fabvariablelibrary.PublicDefinition {
 	defPart1 := fabvariablelibrary.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabvariablelibrary.PayloadTypeInlineBase64),
+		PayloadType: new(fabvariablelibrary.PayloadTypeInlineBase64),
 		Path:        new("variables.json"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==",
@@ -201,7 +200,7 @@ func NewRandomVariableLibraryDefinition() fabvariablelibrary.PublicDefinition {
 	}
 
 	defPart2 := fabvariablelibrary.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabvariablelibrary.PayloadTypeInlineBase64),
+		PayloadType: new(fabvariablelibrary.PayloadTypeInlineBase64),
 		Path:        new("valueSet/valueSet1.json"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==",
@@ -209,7 +208,7 @@ func NewRandomVariableLibraryDefinition() fabvariablelibrary.PublicDefinition {
 	}
 
 	defPart3 := fabvariablelibrary.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabvariablelibrary.PayloadTypeInlineBase64),
+		PayloadType: new(fabvariablelibrary.PayloadTypeInlineBase64),
 		Path:        new("valueSet/valueSet2.json"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==",
@@ -217,7 +216,7 @@ func NewRandomVariableLibraryDefinition() fabvariablelibrary.PublicDefinition {
 	}
 
 	defPart4 := fabvariablelibrary.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabvariablelibrary.PayloadTypeInlineBase64),
+		PayloadType: new(fabvariablelibrary.PayloadTypeInlineBase64),
 		Path:        new("settings.json"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==",

@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fablakehouse "github.com/microsoft/fabric-sdk-go/fabric/lakehouse"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -33,19 +32,19 @@ func NewRandomLakehouseTables(lakehouseID string) fablakehouse.Tables {
 		Data: []fablakehouse.Table{
 			{
 				Name:     new(table0Name),
-				Type:     azto.Ptr(fablakehouse.TableTypeExternal),
+				Type:     new(fablakehouse.TableTypeExternal),
 				Format:   new("Delta"),
 				Location: new("abfss://" + testhelp.RandomUUID() + "@onelake.dfs.fabric.microsoft.com/" + lakehouseID + "/Tables/" + table0Name),
 			},
 			{
 				Name:     new(table1Name),
-				Type:     azto.Ptr(fablakehouse.TableTypeManaged),
+				Type:     new(fablakehouse.TableTypeManaged),
 				Format:   new("Delta"),
 				Location: new("abfss://" + testhelp.RandomUUID() + "@onelake.dfs.fabric.microsoft.com/" + lakehouseID + "/Tables/" + table1Name),
 			},
 			{
 				Name:     new(table2Name),
-				Type:     azto.Ptr(fablakehouse.TableTypeManaged),
+				Type:     new(fablakehouse.TableTypeManaged),
 				Format:   new("Delta"),
 				Location: new("abfss://" + testhelp.RandomUUID() + "@onelake.dfs.fabric.microsoft.com/" + lakehouseID + "/Tables/" + table2Name),
 			},

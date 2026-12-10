@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"testing"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
@@ -174,12 +173,12 @@ func TestUnit_ConnectionRoleAssignmentResource_ImportState(t *testing.T) {
 func TestUnit_ConnectionRoleAssignmentResource_CRUD(t *testing.T) {
 	connectionID := testhelp.RandomUUID()
 	entity := NewRandomConnectionRoleAssignment()
-	entity.Role = azto.Ptr(fabcore.ConnectionRoleOwner)
+	entity.Role = new(fabcore.ConnectionRoleOwner)
 
 	entityUpdate := NewRandomConnectionRoleAssignment()
 	entityUpdate.ID = entity.ID
 	entityUpdate.Principal = entity.Principal
-	entityUpdate.Role = azto.Ptr(fabcore.ConnectionRoleUserWithReshare)
+	entityUpdate.Role = new(fabcore.ConnectionRoleUserWithReshare)
 
 	state := newConnectionRoleAssignmentState(entity)
 

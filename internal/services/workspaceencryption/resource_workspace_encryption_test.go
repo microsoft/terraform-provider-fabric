@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"testing"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -182,7 +181,7 @@ func TestUnit_WorkspaceEncryptionResource_Failed(t *testing.T) {
 	entity := fabcore.WorkspaceEncryptionDetail{
 		WorkspaceEncryptionItemsDetails: []fabcore.WorkspaceEncryptionItemsDetail{
 			{
-				EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusFailed),
+				EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusFailed),
 				Items: []fabcore.WorkspaceEncryptionItem{
 					{
 						ID:          &failedItemID,
@@ -320,7 +319,7 @@ func TestUnit_WorkspaceEncryptionResource_Disabled(t *testing.T) {
 		// the key was removed outside of Terraform, so the resource must be dropped from state
 		{
 			PreConfig: func() {
-				entity.EncryptionDetail.EncryptionStatus = azto.Ptr(fabcore.WorkspaceEncryptionStatusDisabled)
+				entity.EncryptionDetail.EncryptionStatus = new(fabcore.WorkspaceEncryptionStatusDisabled)
 			},
 			ResourceName:       testResourceItemFQN,
 			Config:             testCase,

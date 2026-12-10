@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabmirroreddatabase "github.com/microsoft/fabric-sdk-go/fabric/mirroreddatabase"
@@ -28,7 +27,7 @@ func (o *operationsMirroredDatabase) ConvertItemToEntity(item fabcore.Item) fabm
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
 		// Set the type to mirrored database.
-		Type:       to.Ptr(fabmirroreddatabase.ItemTypeMirroredDatabase),
+		Type:       new(fabmirroreddatabase.ItemTypeMirroredDatabase),
 		Properties: NewRandomMirroredDatabase().Properties,
 		Tags:       convertItemTags[fabmirroreddatabase.ItemTag](item.Tags),
 	}
@@ -196,12 +195,12 @@ func NewRandomMirroredDatabase() fabmirroreddatabase.MirroredDatabase {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabmirroreddatabase.ItemTypeMirroredDatabase),
+		Type:        new(fabmirroreddatabase.ItemTypeMirroredDatabase),
 		Properties: &fabmirroreddatabase.Properties{
 			DefaultSchema:     new(testhelp.RandomName()),
 			OneLakeTablesPath: new(testhelp.RandomURI()),
 			SQLEndpointProperties: &fabmirroreddatabase.SQLEndpointProperties{
-				ProvisioningStatus: to.Ptr(fabmirroreddatabase.SQLEndpointProvisioningStatusSuccess),
+				ProvisioningStatus: new(fabmirroreddatabase.SQLEndpointProvisioningStatusSuccess),
 				ConnectionString:   new(testhelp.RandomURI()),
 				ID:                 new(testhelp.RandomUUID()),
 			},

@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabenvironment "github.com/microsoft/fabric-sdk-go/fabric/environment"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -110,7 +109,7 @@ func fakeBeginPublishEnvironmentFunc() func(ctx context.Context, _, environmentI
 		if _, ok := fakeSparkComputeStagingStore[environmentID]; ok {
 			resp.SetTerminalResponse(http.StatusOK, fabenvironment.ItemsClientPublishEnvironmentResponse{
 				PublishDetails: &fabenvironment.PublishDetails{
-					State: to.Ptr(fabenvironment.PublishStateSuccess),
+					State: new(fabenvironment.PublishStateSuccess),
 				},
 			}, nil)
 
@@ -127,13 +126,13 @@ func fakeBeginPublishEnvironmentFunc() func(ctx context.Context, _, environmentI
 func NewRandomSparkCompute() fabenvironment.SparkCompute {
 	return fabenvironment.SparkCompute{
 		DriverCores:    new(int32(4)),
-		DriverMemory:   to.Ptr(fabenvironment.CustomPoolMemoryTwentyEightG),
+		DriverMemory:   new(fabenvironment.CustomPoolMemoryTwentyEightG),
 		ExecutorCores:  new(int32(4)),
-		ExecutorMemory: to.Ptr(fabenvironment.CustomPoolMemoryTwentyEightG),
+		ExecutorMemory: new(fabenvironment.CustomPoolMemoryTwentyEightG),
 		RuntimeVersion: new("1.3"),
 		InstancePool: &fabenvironment.InstancePool{
 			Name: new("Starter Pool"),
-			Type: to.Ptr(fabenvironment.CustomPoolTypeWorkspace),
+			Type: new(fabenvironment.CustomPoolTypeWorkspace),
 			ID:   new(testhelp.RandomUUID()),
 		},
 	}

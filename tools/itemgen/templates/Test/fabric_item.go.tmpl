@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fab{{.Package}} "github.com/microsoft/fabric-sdk-go/fabric/{{.Package}}"
@@ -26,7 +25,7 @@ func (o *operations{{.TypeInfo}}) ConvertItemToEntity(item fabcore.Item) fab{{.P
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fab{{.Package}}.ItemType{{.TypeInfo}}),
+		Type:        new(fab{{.Package}}.ItemType{{.TypeInfo}}),
 		Properties:  NewRandom{{.TypeInfo}}().Properties,
 	}
 }
@@ -197,7 +196,7 @@ func NewRandom{{.TypeInfo}}() fab{{.Package}}.{{.TypeInfo}} {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fab{{.Package}}.ItemType{{.TypeInfo}}),
+		Type:        new(fab{{.Package}}.ItemType{{.TypeInfo}}),
 		{{- if .HasProperties}}
 		// TODO: Add Properties field with appropriate test data based on API definition
 		{{- end}}
@@ -214,7 +213,7 @@ func NewRandom{{.TypeInfo}}WithWorkspace(workspaceID string) fab{{.Package}}.{{.
 {{- if .HasDefinition}}
 func NewRandom{{.TypeInfo}}Definition() fab{{.Package}}.Definition {
 	defPart := fab{{.Package}}.DefinitionPart{
-		PayloadType: to.Ptr(fab{{.Package}}.PayloadTypeInlineBase64),
+		PayloadType: new(fab{{.Package}}.PayloadTypeInlineBase64),
 		Path:        new("{{.DefinitionPath}}"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==", // {"content":"Hello World"} in base64

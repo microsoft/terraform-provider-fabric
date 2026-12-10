@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	faboperationsagent "github.com/microsoft/fabric-sdk-go/fabric/operationsagent"
@@ -24,7 +23,7 @@ func (o *operationsOperationsAgent) ConvertItemToEntity(item fabcore.Item) fabop
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(faboperationsagent.ItemTypeOperationsAgent),
+		Type:        new(faboperationsagent.ItemTypeOperationsAgent),
 		Properties:  NewRandomOperationsAgent().Properties,
 		Tags:        convertItemTags[faboperationsagent.ItemTag](item.Tags),
 	}
@@ -176,7 +175,7 @@ func NewRandomOperationsAgent() faboperationsagent.OperationsAgent {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(faboperationsagent.ItemTypeOperationsAgent),
+		Type:        new(faboperationsagent.ItemTypeOperationsAgent),
 		Properties: &faboperationsagent.Properties{
 			State: new(faboperationsagent.AgentStateActive),
 		},
@@ -192,7 +191,7 @@ func NewRandomOperationsAgentWithWorkspace(workspaceID string) faboperationsagen
 
 func NewRandomOperationsAgentDefinition() faboperationsagent.PublicDefinition {
 	defPart := faboperationsagent.PublicDefinitionPart{
-		PayloadType: to.Ptr(faboperationsagent.PayloadTypeInlineBase64),
+		PayloadType: new(faboperationsagent.PayloadTypeInlineBase64),
 		Path:        new("Configurations.json"),
 		Payload: new(
 			"eyJjb250ZW50IjoiSGVsbG8gV29ybGQifQ==", // {"content":"Hello World"} in base64

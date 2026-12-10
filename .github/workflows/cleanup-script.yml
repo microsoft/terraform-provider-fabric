@@ -6,14 +6,9 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: Preview cleanup without deleting anything
-        type: boolean
-        default: true
 
-    # Shared concurrency group with test workflow.
-    # cancel-in-progress: false = if tests are running, cleanup queues until they finish.
+# Shared concurrency group with test workflow.
+# cancel-in-progress: false = if tests are running, cleanup queues until they finish.
 concurrency:
   group: fabric-testacc-environment
   cancel-in-progress: false
@@ -46,8 +41,4 @@ jobs:
 
       - name: 🧹 Run Remove-WorkspaceRSItems.ps1
         shell: pwsh
-        env:
-          CLEANUP_DELETE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && toJSON(inputs.dry_run) == 'false') }}
-        run: |
-          $delete = $env:CLEANUP_DELETE -eq 'true'
-          ./tools/scripts/Remove-WorkspaceRSItems.ps1 -Force:$delete -DryRun:(-not $delete)
+        run: ./tools/scripts/Remove-WorkspaceRSItems.ps1 -Force

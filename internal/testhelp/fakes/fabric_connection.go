@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -255,47 +254,47 @@ func FakeListSupportedConnectionTypes() func(options *fabcore.ConnectionsClientL
 							Parameters: []fabcore.ConnectionCreationParameter{
 								{
 									Name:     new("server"),
-									DataType: to.Ptr(fabcore.DataTypeText),
+									DataType: new(fabcore.DataTypeText),
 									Required: new(true),
 								},
 								{
 									Name:     new("database"),
-									DataType: to.Ptr(fabcore.DataTypeText),
+									DataType: new(fabcore.DataTypeText),
 									Required: new(false),
 								},
 								{
 									Name:     new("enable_ssl"),
-									DataType: to.Ptr(fabcore.DataTypeBoolean),
+									DataType: new(fabcore.DataTypeBoolean),
 									Required: new(false),
 								},
 								{
 									Name:     new("start_date"),
-									DataType: to.Ptr(fabcore.DataTypeDate),
+									DataType: new(fabcore.DataTypeDate),
 									Required: new(false),
 								},
 								{
 									Name:     new("created_at"),
-									DataType: to.Ptr(fabcore.DataTypeDateTime),
+									DataType: new(fabcore.DataTypeDateTime),
 									Required: new(false),
 								},
 								{
 									Name:     new("backup_time"),
-									DataType: to.Ptr(fabcore.DataTypeTime),
+									DataType: new(fabcore.DataTypeTime),
 									Required: new(false),
 								},
 								{
 									Name:     new("port"),
-									DataType: to.Ptr(fabcore.DataTypeNumber),
+									DataType: new(fabcore.DataTypeNumber),
 									Required: new(false),
 								},
 								{
 									Name:     new("timeout"),
-									DataType: to.Ptr(fabcore.DataTypeDuration),
+									DataType: new(fabcore.DataTypeDuration),
 									Required: new(false),
 								},
 								{
 									Name:          new("ssl_mode"),
-									DataType:      to.Ptr(fabcore.DataTypeText),
+									DataType:      new(fabcore.DataTypeText),
 									Required:      new(false),
 									AllowedValues: []string{"required", "optional", "disabled"},
 								},
@@ -342,7 +341,7 @@ func FakeListSupportedConnectionTypes() func(options *fabcore.ConnectionsClientL
 							Parameters: []fabcore.ConnectionCreationParameter{
 								{
 									Name:     new("url"),
-									DataType: to.Ptr(fabcore.DataTypeText),
+									DataType: new(fabcore.DataTypeText),
 									Required: new(true),
 								},
 							},
@@ -367,7 +366,7 @@ func FakeListSupportedConnectionTypes() func(options *fabcore.ConnectionsClientL
 							Parameters: []fabcore.ConnectionCreationParameter{
 								{
 									Name:     new("sharePointSiteUrl"),
-									DataType: to.Ptr(fabcore.DataTypeText),
+									DataType: new(fabcore.DataTypeText),
 									Required: new(true),
 								},
 							},
@@ -442,8 +441,8 @@ func NewRandomShareableCloudConnection() *fabcore.ShareableCloudConnection {
 	return &fabcore.ShareableCloudConnection{
 		ID:                             new(testhelp.RandomUUID()),
 		DisplayName:                    new(testhelp.RandomName()),
-		PrivacyLevel:                   to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType:               to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:                   new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType:               new(fabcore.ConnectivityTypeShareableCloud),
 		AllowConnectionUsageInGateway:  new(testhelp.RandomBool()),
 		AllowUsageInUserControlledCode: new(testhelp.RandomBool()),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
@@ -451,9 +450,9 @@ func NewRandomShareableCloudConnection() *fabcore.ShareableCloudConnection {
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeKey),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeKey),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -464,16 +463,16 @@ func NewRandomVirtualNetworkGatewayConnection() *fabcore.VirtualNetworkGatewayCo
 		ID:               new(testhelp.RandomUUID()),
 		DisplayName:      new(testhelp.RandomName()),
 		GatewayID:        new(testhelp.RandomUUID()),
-		PrivacyLevel:     to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType: to.Ptr(fabcore.ConnectivityTypeVirtualNetworkGateway),
+		PrivacyLevel:     new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType: new(fabcore.ConnectivityTypeVirtualNetworkGateway),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
 			Path: new(testhelp.RandomURI()),
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeKey),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeKey),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -486,8 +485,8 @@ func NewRandomConnectionWithBasicCredentials() *fabcore.ShareableCloudConnection
 	return &fabcore.ShareableCloudConnection{
 		ID:                             new(testhelp.RandomUUID()),
 		DisplayName:                    new(testhelp.RandomName()),
-		PrivacyLevel:                   to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType:               to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:                   new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType:               new(fabcore.ConnectivityTypeShareableCloud),
 		AllowConnectionUsageInGateway:  new(testhelp.RandomBool()),
 		AllowUsageInUserControlledCode: new(testhelp.RandomBool()),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
@@ -495,9 +494,9 @@ func NewRandomConnectionWithBasicCredentials() *fabcore.ShareableCloudConnection
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeBasic),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeBasic),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -508,8 +507,8 @@ func NewRandomConnectionWithKeyCredentials() *fabcore.ShareableCloudConnection {
 	return &fabcore.ShareableCloudConnection{
 		ID:                             new(testhelp.RandomUUID()),
 		DisplayName:                    new(testhelp.RandomName()),
-		PrivacyLevel:                   to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType:               to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:                   new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType:               new(fabcore.ConnectivityTypeShareableCloud),
 		AllowConnectionUsageInGateway:  new(testhelp.RandomBool()),
 		AllowUsageInUserControlledCode: new(testhelp.RandomBool()),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
@@ -517,9 +516,9 @@ func NewRandomConnectionWithKeyCredentials() *fabcore.ShareableCloudConnection {
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeKey),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeKey),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -530,8 +529,8 @@ func NewRandomConnectionWithKeyPairCredentials() *fabcore.ShareableCloudConnecti
 	return &fabcore.ShareableCloudConnection{
 		ID:                             new(testhelp.RandomUUID()),
 		DisplayName:                    new(testhelp.RandomName()),
-		PrivacyLevel:                   to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType:               to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:                   new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType:               new(fabcore.ConnectivityTypeShareableCloud),
 		AllowConnectionUsageInGateway:  new(testhelp.RandomBool()),
 		AllowUsageInUserControlledCode: new(testhelp.RandomBool()),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
@@ -539,9 +538,9 @@ func NewRandomConnectionWithKeyPairCredentials() *fabcore.ShareableCloudConnecti
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeKeyPair),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeKeyPair),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -552,8 +551,8 @@ func NewRandomConnectionWithServicePrincipalCredentials() *fabcore.ShareableClou
 	return &fabcore.ShareableCloudConnection{
 		ID:                             new(testhelp.RandomUUID()),
 		DisplayName:                    new(testhelp.RandomName()),
-		PrivacyLevel:                   to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType:               to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:                   new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType:               new(fabcore.ConnectivityTypeShareableCloud),
 		AllowConnectionUsageInGateway:  new(testhelp.RandomBool()),
 		AllowUsageInUserControlledCode: new(testhelp.RandomBool()),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
@@ -561,9 +560,9 @@ func NewRandomConnectionWithServicePrincipalCredentials() *fabcore.ShareableClou
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeServicePrincipal),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeServicePrincipal),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -574,16 +573,16 @@ func NewRandomConnectionWithAnonymousCredentials() *fabcore.ShareableCloudConnec
 	return &fabcore.ShareableCloudConnection{
 		ID:               new(testhelp.RandomUUID()),
 		DisplayName:      new(testhelp.RandomName()),
-		PrivacyLevel:     to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType: to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:     new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType: new(fabcore.ConnectivityTypeShareableCloud),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
 			Path: new(testhelp.RandomURI()),
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeAnonymous),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeAnonymous),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -594,16 +593,16 @@ func NewRandomConnectionWithWorkspaceIdentityCredentials() *fabcore.ShareableClo
 	return &fabcore.ShareableCloudConnection{
 		ID:               new(testhelp.RandomUUID()),
 		DisplayName:      new(testhelp.RandomName()),
-		PrivacyLevel:     to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType: to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:     new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType: new(fabcore.ConnectivityTypeShareableCloud),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
 			Path: new(testhelp.RandomURI()),
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeWorkspaceIdentity),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeWorkspaceIdentity),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}
@@ -614,16 +613,16 @@ func NewRandomConnectionWithSharedAccessSignatureCredentials() *fabcore.Shareabl
 	return &fabcore.ShareableCloudConnection{
 		ID:               new(testhelp.RandomUUID()),
 		DisplayName:      new(testhelp.RandomName()),
-		PrivacyLevel:     to.Ptr(fabcore.PrivacyLevelPrivate),
-		ConnectivityType: to.Ptr(fabcore.ConnectivityTypeShareableCloud),
+		PrivacyLevel:     new(fabcore.PrivacyLevelPrivate),
+		ConnectivityType: new(fabcore.ConnectivityTypeShareableCloud),
 		ConnectionDetails: &fabcore.ListConnectionDetails{
 			Path: new(testhelp.RandomURI()),
 			Type: new("GitHubSourceControl"),
 		},
 		CredentialDetails: &fabcore.ListCredentialDetails{
-			CredentialType:       to.Ptr(fabcore.CredentialTypeSharedAccessSignature),
-			SingleSignOnType:     to.Ptr(fabcore.SingleSignOnTypeNone),
-			ConnectionEncryption: to.Ptr(fabcore.ConnectionEncryptionNotEncrypted),
+			CredentialType:       new(fabcore.CredentialTypeSharedAccessSignature),
+			SingleSignOnType:     new(fabcore.SingleSignOnTypeNone),
+			ConnectionEncryption: new(fabcore.ConnectionEncryptionNotEncrypted),
 			SkipTestConnection:   new(testhelp.RandomBool()),
 		},
 	}

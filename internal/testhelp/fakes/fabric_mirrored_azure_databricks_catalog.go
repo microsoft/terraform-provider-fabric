@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabmirroredazuredatabrickscatalog "github.com/microsoft/fabric-sdk-go/fabric/mirroredazuredatabrickscatalog"
@@ -25,7 +24,7 @@ func (o *operationsMirroredAzureDatabricksCatalog) ConvertItemToEntity(item fabc
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabmirroredazuredatabrickscatalog.ItemTypeMirroredAzureDatabricksCatalog),
+		Type:        new(fabmirroredazuredatabrickscatalog.ItemTypeMirroredAzureDatabricksCatalog),
 		Properties:  NewRandomMirroredAzureDatabricksCatalog().Properties,
 	}
 }
@@ -206,13 +205,13 @@ func NewRandomMirroredAzureDatabricksCatalog() fabmirroredazuredatabrickscatalog
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabmirroredazuredatabrickscatalog.ItemTypeMirroredAzureDatabricksCatalog),
+		Type:        new(fabmirroredazuredatabrickscatalog.ItemTypeMirroredAzureDatabricksCatalog),
 		Properties: &fabmirroredazuredatabrickscatalog.Properties{
-			AutoSync:                        to.Ptr(fabmirroredazuredatabrickscatalog.AutoSyncEnabled),
+			AutoSync:                        new(fabmirroredazuredatabrickscatalog.AutoSyncEnabled),
 			CatalogName:                     new(testhelp.RandomName()),
 			DatabricksWorkspaceConnectionID: new(testhelp.RandomUUID()),
-			MirrorStatus:                    to.Ptr(fabmirroredazuredatabrickscatalog.MirrorStatusMirrored),
-			MirroringMode:                   to.Ptr(fabmirroredazuredatabrickscatalog.MirroringModesFull),
+			MirrorStatus:                    new(fabmirroredazuredatabrickscatalog.MirrorStatusMirrored),
+			MirroringMode:                   new(fabmirroredazuredatabrickscatalog.MirroringModesFull),
 			OneLakeTablesPath:               new(testhelp.RandomURI()),
 			SQLEndpointProperties: &fabmirroredazuredatabrickscatalog.SQLEndpointProperties{
 				ID:               new(testhelp.RandomUUID()),
@@ -221,7 +220,7 @@ func NewRandomMirroredAzureDatabricksCatalog() fabmirroredazuredatabrickscatalog
 			StorageConnectionID: new(testhelp.RandomUUID()),
 			SyncDetails: &fabmirroredazuredatabrickscatalog.SyncDetails{
 				LastSyncDateTime: new(time.Now()),
-				Status:           to.Ptr(fabmirroredazuredatabrickscatalog.StatusSuccess),
+				Status:           new(fabmirroredazuredatabrickscatalog.StatusSuccess),
 			},
 		},
 	}
@@ -236,7 +235,7 @@ func NewRandomMirroredAzureDatabricksCatalogWithWorkspace(workspaceID string) fa
 
 func NewRandomMirroredAzureDatabricksCatalogDefinition() fabmirroredazuredatabrickscatalog.PublicDefinition {
 	defPart := fabmirroredazuredatabrickscatalog.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabmirroredazuredatabrickscatalog.PayloadTypeInlineBase64),
+		PayloadType: new(fabmirroredazuredatabrickscatalog.PayloadTypeInlineBase64),
 		Path:        new("definition.json"),
 		Payload: new(
 			"eyIkc2NoZW1hIjoiaHR0cHM6Ly9kZXZlbG9wZXIubWljcm9zb2Z0LmNvbS9qc29uLXNjaGVtYXMvZmFicmljL2l0ZW0vbWlycm9yZWRBenVyZURhdGFicmlja3NDYXRhbG9nL2RlZmluaXRpb24vbWlycm9yZWRBenVyZURhdGFicmlja3NDYXRhbG9nRGVmaW5pdGlvbi8xLjAuMC9zY2hlbWEuanNvbiIsImNhdGFsb2dOYW1lIjoidGVzdF9jYXRhbG9nIiwiZGF0YWJyaWNrc1dvcmtzcGFjZUNvbm5lY3Rpb25JZCI6IjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMSIsIm1pcnJvcmluZ01vZGUiOiJQYXJ0aWFsIn0=",

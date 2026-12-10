@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	timeoutsD "github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts" //revive:disable-line:import-alias-naming
 	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"   //revive:disable-line:import-alias-naming
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -211,7 +210,7 @@ func (to *requestModifyOneLakeDiagnosticSetting) set(ctx context.Context, from r
 	to.Destination = &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 		Type: new(destinationTypeLakehouse),
 		Lakehouse: &fabcore.ItemReferenceByID{
-			ReferenceType: azto.Ptr(fabcore.ItemReferenceTypeByID),
+			ReferenceType: new(fabcore.ItemReferenceTypeByID),
 			ItemID:        lakehouse.ItemID.ValueStringPointer(),
 			WorkspaceID:   lakehouse.WorkspaceID.ValueStringPointer(),
 		},

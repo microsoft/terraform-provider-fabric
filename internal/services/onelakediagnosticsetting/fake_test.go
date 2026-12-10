@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -124,7 +123,7 @@ func newEnabledOneLakeDiagnosticSetting(destinationWorkspaceID, destinationItemI
 		Destination: &fabcore.LakehouseOneLakeDiagnosticSettingsDestination{
 			Type: new("Lakehouse"),
 			Lakehouse: &fabcore.ItemReferenceByID{
-				ReferenceType: to.Ptr(fabcore.ItemReferenceTypeByID),
+				ReferenceType: new(fabcore.ItemReferenceTypeByID),
 				ItemID:        new(destinationItemID),
 				WorkspaceID:   new(destinationWorkspaceID),
 			},
