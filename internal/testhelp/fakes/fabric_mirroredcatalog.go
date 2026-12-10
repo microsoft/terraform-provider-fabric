@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabmirroredcatalog "github.com/microsoft/fabric-sdk-go/fabric/mirroredcatalog"
@@ -26,7 +25,7 @@ func (o *operationsMirroredCatalog) ConvertItemToEntity(item fabcore.Item) fabmi
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabmirroredcatalog.ItemTypeMirroredCatalog),
+		Type:        new(fabmirroredcatalog.ItemTypeMirroredCatalog),
 		Properties:  NewRandomMirroredCatalog().Properties,
 	}
 }
@@ -182,14 +181,14 @@ func NewRandomMirroredCatalog() fabmirroredcatalog.MirroredCatalog {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabmirroredcatalog.ItemTypeMirroredCatalog),
+		Type:        new(fabmirroredcatalog.ItemTypeMirroredCatalog),
 		Properties: &fabmirroredcatalog.Properties{
 			ConnectionID:      new(testhelp.RandomUUID()),
 			OneLakeTablesPath: new(testhelp.RandomURI()),
 			Scope:             []string{testhelp.RandomName(), testhelp.RandomName()},
 			SourceType:        new("DremioIcebergCatalog"),
 			SQLEndpointProperties: &fabmirroredcatalog.SQLEndpointProperties{
-				ProvisioningStatus: to.Ptr(fabmirroredcatalog.ProvisioningStatusSuccess),
+				ProvisioningStatus: new(fabmirroredcatalog.ProvisioningStatusSuccess),
 				ConnectionString:   new(testhelp.RandomURI()),
 				ID:                 new(testhelp.RandomUUID()),
 			},

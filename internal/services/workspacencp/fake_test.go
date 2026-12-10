@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -21,13 +20,13 @@ func fakeSetNetworkCommunicationPolicy(
 		if setWorkspaceNetworkingCommunicationPolicy.Inbound != nil && setWorkspaceNetworkingCommunicationPolicy.Inbound.PublicAccessRules != nil {
 			entity.Inbound.PublicAccessRules.DefaultAction = setWorkspaceNetworkingCommunicationPolicy.Inbound.PublicAccessRules.DefaultAction
 		} else {
-			entity.Inbound.PublicAccessRules.DefaultAction = azto.Ptr(fabcore.NetworkAccessRuleAllow)
+			entity.Inbound.PublicAccessRules.DefaultAction = new(fabcore.NetworkAccessRuleAllow)
 		}
 
 		if setWorkspaceNetworkingCommunicationPolicy.Outbound != nil && setWorkspaceNetworkingCommunicationPolicy.Outbound.PublicAccessRules != nil {
 			entity.Outbound.PublicAccessRules.DefaultAction = setWorkspaceNetworkingCommunicationPolicy.Outbound.PublicAccessRules.DefaultAction
 		} else {
-			entity.Outbound.PublicAccessRules.DefaultAction = azto.Ptr(fabcore.NetworkAccessRuleAllow)
+			entity.Outbound.PublicAccessRules.DefaultAction = new(fabcore.NetworkAccessRuleAllow)
 		}
 
 		resp = azfake.Responder[fabcore.WorkspacesClientSetNetworkCommunicationPolicyResponse]{}

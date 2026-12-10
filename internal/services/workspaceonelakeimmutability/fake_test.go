@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -126,7 +125,7 @@ func (c setPolicyWithoutRetentionBeforeApply) CheckPlan(context.Context, planche
 
 func newOneLakeImmutabilityPolicy(retentionDays int32) fabcore.ImmutabilityPolicy {
 	return fabcore.ImmutabilityPolicy{
-		Scope:         azto.Ptr(fabcore.ImmutabilityScopeDiagnosticLogs),
+		Scope:         new(fabcore.ImmutabilityScopeDiagnosticLogs),
 		RetentionDays: new(retentionDays),
 	}
 }

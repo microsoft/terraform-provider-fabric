@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fablakehouse "github.com/microsoft/fabric-sdk-go/fabric/lakehouse"
@@ -24,7 +23,7 @@ func (o *operationsLakehouse) ConvertItemToEntity(item fabcore.Item) fablakehous
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fablakehouse.ItemTypeLakehouse),
+		Type:        new(fablakehouse.ItemTypeLakehouse),
 		Properties:  NewRandomLakehouse().Properties,
 		Tags:        convertItemTags[fablakehouse.ItemTag](item.Tags),
 	}
@@ -176,7 +175,7 @@ func NewRandomLakehouse() fablakehouse.Lakehouse {
 		DisplayName: new(testhelp.RandomName()),
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fablakehouse.ItemTypeLakehouse),
+		Type:        new(fablakehouse.ItemTypeLakehouse),
 		FolderID:    new(testhelp.RandomUUID()),
 		Properties: &fablakehouse.Properties{
 			OneLakeFilesPath:  new(testhelp.RandomName()),
@@ -184,7 +183,7 @@ func NewRandomLakehouse() fablakehouse.Lakehouse {
 			DefaultSchema:     new("dbo"),
 			SQLEndpointProperties: &fablakehouse.SQLEndpointProperties{
 				ID:                 new(testhelp.RandomUUID()),
-				ProvisioningStatus: to.Ptr(fablakehouse.SQLEndpointProvisioningStatusSuccess),
+				ProvisioningStatus: new(fablakehouse.SQLEndpointProvisioningStatusSuccess),
 				ConnectionString:   new(testhelp.RandomURI()),
 			},
 		},
@@ -200,7 +199,7 @@ func NewRandomLakehouseWithWorkspace(workspaceID string) fablakehouse.Lakehouse 
 
 func NewRandomLakehouseDefinition() fablakehouse.Definition {
 	defPart1 := fablakehouse.DefinitionPart{
-		PayloadType: to.Ptr(fablakehouse.PayloadTypeInlineBase64),
+		PayloadType: new(fablakehouse.PayloadTypeInlineBase64),
 		Path:        new("lakehouse.metadata.json"),
 		Payload: new(
 			"eyJkZWZhdWx0U2NoZW1hIjoiZGJvIn0==",
@@ -208,7 +207,7 @@ func NewRandomLakehouseDefinition() fablakehouse.Definition {
 	}
 
 	defPart2 := fablakehouse.DefinitionPart{
-		PayloadType: to.Ptr(fablakehouse.PayloadTypeInlineBase64),
+		PayloadType: new(fablakehouse.PayloadTypeInlineBase64),
 		Path:        new("shortcuts.metadata.json"),
 		Payload: new(
 			"WwogIHsKICAgICJuYW1lIjogIk55Y1RheGkiLAogICAgInBhdGgiOiAiL1RhYmxlcyIsCiAgICAidGFyZ2V0IjogewogICAgICAi",
@@ -216,7 +215,7 @@ func NewRandomLakehouseDefinition() fablakehouse.Definition {
 	}
 
 	defPart3 := fablakehouse.DefinitionPart{
-		PayloadType: to.Ptr(fablakehouse.PayloadTypeInlineBase64),
+		PayloadType: new(fablakehouse.PayloadTypeInlineBase64),
 		Path:        new("data-access-roles.json"),
 		Payload: new(
 			"Ww0KICAgICAgICAgICAgICB7DQogICAgICAgICAgICAgICAgIm5hbWUiOiAiZGltZW5zaW9ucnVsZXJlbmFtZSIsDQogICAgICA==",
@@ -224,7 +223,7 @@ func NewRandomLakehouseDefinition() fablakehouse.Definition {
 	}
 
 	defPart4 := fablakehouse.DefinitionPart{
-		PayloadType: to.Ptr(fablakehouse.PayloadTypeInlineBase64),
+		PayloadType: new(fablakehouse.PayloadTypeInlineBase64),
 		Path:        new("alm.settings.json"),
 		Payload: new(
 			"ew0KICAgICAgICAgICJ2ZXJzaW9uIjogIjEuMC4xIiwNCiAgICAgICAgICAib2JqZWN0VHlwZXMiOiBbDQogICAgICAgICAgICB7",

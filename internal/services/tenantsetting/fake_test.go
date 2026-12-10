@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabadmin "github.com/microsoft/fabric-sdk-go/fabric/admin"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -73,12 +72,12 @@ func NewRandomTenantSetting() fabadmin.TenantSetting {
 		Properties: []fabadmin.TenantSettingProperty{
 			{
 				Name:  new(testhelp.RandomName()),
-				Type:  to.Ptr(fabadmin.TenantSettingPropertyTypeBoolean),
+				Type:  new(fabadmin.TenantSettingPropertyTypeBoolean),
 				Value: new(testhelp.RandomName()),
 			},
 			{
 				Name:  new(testhelp.RandomName()),
-				Type:  to.Ptr(fabadmin.TenantSettingPropertyTypeFreeText),
+				Type:  new(fabadmin.TenantSettingPropertyTypeFreeText),
 				Value: new(testhelp.RandomName()),
 			},
 		},

@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabkqldatabase "github.com/microsoft/fabric-sdk-go/fabric/kqldatabase"
@@ -24,7 +23,7 @@ func (o *operationsKQLDatabase) ConvertItemToEntity(item fabcore.Item) fabkqldat
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabkqldatabase.ItemTypeKQLDatabase),
+		Type:        new(fabkqldatabase.ItemTypeKQLDatabase),
 		Properties:  NewRandomKQLDatabase().Properties,
 		Tags:        convertItemTags[fabkqldatabase.ItemTag](item.Tags),
 	}
@@ -180,9 +179,9 @@ func NewRandomKQLDatabase() fabkqldatabase.KQLDatabase {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabkqldatabase.ItemTypeKQLDatabase),
+		Type:        new(fabkqldatabase.ItemTypeKQLDatabase),
 		Properties: &fabkqldatabase.Properties{
-			DatabaseType:           to.Ptr(fabkqldatabase.TypeReadWrite),
+			DatabaseType:           new(fabkqldatabase.TypeReadWrite),
 			ParentEventhouseItemID: new(testhelp.RandomUUID()),
 			IngestionServiceURI:    new(testhelp.RandomURI()),
 			QueryServiceURI:        new(testhelp.RandomURI()),
@@ -199,7 +198,7 @@ func NewRandomKQLDatabaseWithWorkspace(workspaceID string) fabkqldatabase.KQLDat
 
 func NewRandomKQLDatabaseDefinition() fabkqldatabase.Definition {
 	defPart1 := fabkqldatabase.DefinitionPart{
-		PayloadType: to.Ptr(fabkqldatabase.PayloadTypeInlineBase64),
+		PayloadType: new(fabkqldatabase.PayloadTypeInlineBase64),
 		Path:        new("DatabaseProperties.json"),
 		Payload: new(
 			"ew0KICAiZGF0YWJhc2VUeXBlIjogIlJlYWRXcml0ZSIsDQogICJwYXJlbnRFdmVudGhvdXNlSXRlbUlkIjogIjAwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwMDAwMCIsIA0KICAib25lTGFrZUNhY2hpbmdQZXJpb2QiOiAiUDM2NTAwRCIsIA0KICAib25lTGFrZVN0YW5kYXJkU3RvcmFnZVBlcmlvZCI6ICJQMzY1MDAwRCIgDQp9",
@@ -207,7 +206,7 @@ func NewRandomKQLDatabaseDefinition() fabkqldatabase.Definition {
 	}
 
 	defPart2 := fabkqldatabase.DefinitionPart{
-		PayloadType: to.Ptr(fabkqldatabase.PayloadTypeInlineBase64),
+		PayloadType: new(fabkqldatabase.PayloadTypeInlineBase64),
 		Path:        new("DatabaseSchema.kql"),
 		Payload: new(
 			"LmNyZWF0ZS1tZXJnZSB0YWJsZSBNeUxvZ3MyIChMZXZlbDpzdHJpbmcsIFRpbWVzdGFtcDpkYXRldGltZSwgVXNlcklkOnN0cmluZywgVHJhY2VJZDpzdHJpbmcsIE1lc3NhZ2U6c3RyaW5nLCBQcm9jZXNzSWQ6aW50KSANCi5jcmVhdGUtbWVyZ2UgdGFibGUgTXlMb2dzMyAoTGV2ZWw6c3RyaW5nLCBUaW1lc3RhbXA6ZGF0ZXRpbWUsIFVzZXJJZDpzdHJpbmcsIFRyYWNlSWQ6c3RyaW5nLCBNZXNzYWdlOnN0cmluZywgUHJvY2Vzc0lkOmludCkgDQouY3JlYXRlLW1lcmdlIHRhYmxlIE15TG9nczcgKExldmVsOnN0cmluZywgVGltZXN0YW1wOmRhdGV0aW1lLCBVc2VySWQ6c3RyaW5nLCBUcmFjZUlkOnN0cmluZywgTWVzc2FnZTpzdHJpbmcsIFByb2Nlc3NJZDppbnQp",

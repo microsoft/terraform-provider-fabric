@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -77,7 +76,7 @@ func NewResourceLakehouse(ctx context.Context) resource.Resource {
 					ErrorCode:  string(fablakehouse.SQLEndpointProvisioningStatusFailed),
 					StatusCode: http.StatusBadRequest,
 					ErrorResponse: &fabcore.ErrorResponse{
-						ErrorCode: azto.Ptr(string(fablakehouse.SQLEndpointProvisioningStatusFailed)),
+						ErrorCode: new(string(fablakehouse.SQLEndpointProvisioningStatusFailed)),
 						Message:   new("Lakehouse SQL endpoint provisioning failed"),
 					},
 				}

@@ -78,7 +78,7 @@ func handleGetDefinition[TEntity, TDefinition, TOptions, TResponse any](
 		return
 	}
 
-	*function = func(_ context.Context, parentID, childID string, _ *TOptions) (azfake.PollerResponder[TResponse], azfake.ErrorResponder) { //nolint:unparam
+	*function = func(_ context.Context, parentID, childID string, _ *TOptions) (azfake.PollerResponder[TResponse], azfake.ErrorResponder) {
 		var resp azfake.PollerResponder[TResponse]
 
 		var errResp azfake.ErrorResponder
@@ -166,7 +166,7 @@ func handleUpdateDefinition[TEntity, TDefinition, TRequest, TOptions, TResponse 
 		return
 	}
 
-	*function = func(_ context.Context, parentID, childID string, request TRequest, _ *TOptions) (azfake.PollerResponder[TResponse], azfake.ErrorResponder) { //nolint:unparam
+	*function = func(_ context.Context, parentID, childID string, request TRequest, _ *TOptions) (azfake.PollerResponder[TResponse], azfake.ErrorResponder) {
 		var resp azfake.PollerResponder[TResponse]
 
 		var errResp azfake.ErrorResponder

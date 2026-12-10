@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabdatapipeline "github.com/microsoft/fabric-sdk-go/fabric/datapipeline"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -127,7 +126,7 @@ func NewRandomDataPipeline() fabdatapipeline.DataPipeline {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabdatapipeline.ItemTypeDataPipeline),
+		Type:        new(fabdatapipeline.ItemTypeDataPipeline),
 	}
 }
 

@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -21,7 +20,7 @@ func fakeSetOutboundGatewayRules(
 		if workspaceOutboundGateways.DefaultAction != nil {
 			entity.DefaultAction = workspaceOutboundGateways.DefaultAction
 		} else {
-			entity.DefaultAction = azto.Ptr(fabcore.GatewayAccessActionTypeAllow)
+			entity.DefaultAction = new(fabcore.GatewayAccessActionTypeAllow)
 		}
 
 		if workspaceOutboundGateways.AllowedGateways != nil {

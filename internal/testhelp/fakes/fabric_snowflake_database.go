@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabsnowflakedatabase "github.com/microsoft/fabric-sdk-go/fabric/snowflakedatabase"
@@ -24,7 +23,7 @@ func (o *operationsSnowflakeDatabase) ConvertItemToEntity(item fabcore.Item) fab
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabsnowflakedatabase.ItemTypeSnowflakeDatabase),
+		Type:        new(fabsnowflakedatabase.ItemTypeSnowflakeDatabase),
 		Properties:  NewRandomSnowflakeDatabase().Properties,
 	}
 }
@@ -178,7 +177,7 @@ func NewRandomSnowflakeDatabase() fabsnowflakedatabase.SnowflakeDatabase {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabsnowflakedatabase.ItemTypeSnowflakeDatabase),
+		Type:        new(fabsnowflakedatabase.ItemTypeSnowflakeDatabase),
 		Properties: &fabsnowflakedatabase.Properties{
 			ConnectionID:          new(testhelp.RandomUUID()),
 			DefaultSchema:         new("PUBLIC"),
@@ -188,7 +187,7 @@ func NewRandomSnowflakeDatabase() fabsnowflakedatabase.SnowflakeDatabase {
 			SnowflakeVolumePath:   new(testhelp.RandomURI()),
 			SQLEndpointProperties: &fabsnowflakedatabase.SQLEndpointProperties{
 				ID:                 new(testhelp.RandomUUID()),
-				ProvisioningStatus: to.Ptr(fabsnowflakedatabase.ProvisioningStatusSuccess),
+				ProvisioningStatus: new(fabsnowflakedatabase.ProvisioningStatusSuccess),
 				ConnectionString:   new(testhelp.RandomURI()),
 			},
 		},
@@ -204,7 +203,7 @@ func NewRandomSnowflakeDatabaseWithWorkspace(workspaceID string) fabsnowflakedat
 
 func NewRandomSnowflakeDatabaseDefinition() fabsnowflakedatabase.Definition {
 	defPart := fabsnowflakedatabase.DefinitionPart{
-		PayloadType: to.Ptr(fabsnowflakedatabase.PayloadTypeInlineBase64),
+		PayloadType: new(fabsnowflakedatabase.PayloadTypeInlineBase64),
 		Path:        new("SnowflakeDatabaseProperties.json"),
 		Payload:     new("e30="),
 	}

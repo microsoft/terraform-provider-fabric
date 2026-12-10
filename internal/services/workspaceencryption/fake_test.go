@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -66,7 +65,7 @@ func fakeResetWorkspaceEncryption(
 		}
 
 		entity.EncryptionDetail = &fabcore.EncryptionDetail{
-			EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusDisabled),
+			EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusDisabled),
 		}
 
 		resp = azfake.Responder[fabcore.WorkspacesClientResetWorkspaceEncryptionResponse]{}
@@ -80,7 +79,7 @@ func NewRandomWorkspaceEncryptionDetail() fabcore.WorkspaceEncryptionDetail {
 	return fabcore.WorkspaceEncryptionDetail{
 		EncryptionDetail: &fabcore.EncryptionDetail{
 			KeyIdentifier:    new(NewRandomKeyIdentifier()),
-			EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusActive),
+			EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusActive),
 		},
 	}
 }
@@ -107,7 +106,7 @@ func fakeGetWorkspaceEncryptionInProgress(
 			current = fabcore.WorkspaceEncryptionDetail{
 				EncryptionDetail: &fabcore.EncryptionDetail{
 					KeyIdentifier:    keyIdentifier,
-					EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusEnableInProgress),
+					EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusEnableInProgress),
 				},
 			}
 

@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabsparkjobdefinition "github.com/microsoft/fabric-sdk-go/fabric/sparkjobdefinition"
@@ -24,7 +23,7 @@ func (o *operationsSparkJobDefinition) ConvertItemToEntity(item fabcore.Item) fa
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabsparkjobdefinition.ItemTypeSparkJobDefinition),
+		Type:        new(fabsparkjobdefinition.ItemTypeSparkJobDefinition),
 		Properties:  NewRandomSparkJobDefinition().Properties,
 		Tags:        convertItemTags[fabsparkjobdefinition.ItemTag](item.Tags),
 	}
@@ -181,7 +180,7 @@ func NewRandomSparkJobDefinition() fabsparkjobdefinition.SparkJobDefinition {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabsparkjobdefinition.ItemTypeSparkJobDefinition),
+		Type:        new(fabsparkjobdefinition.ItemTypeSparkJobDefinition),
 		Properties: &fabsparkjobdefinition.Properties{
 			OneLakeRootPath: new(testhelp.RandomURI()),
 		},
@@ -197,7 +196,7 @@ func NewRandomSparkJobDefinitionWithWorkspace(workspaceID string) fabsparkjobdef
 
 func NewRandomSparkJobDefinitionDefinition() fabsparkjobdefinition.PublicDefinition {
 	defPart := fabsparkjobdefinition.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabsparkjobdefinition.PayloadTypeInlineBase64),
+		PayloadType: new(fabsparkjobdefinition.PayloadTypeInlineBase64),
 		Path:        new("SparkJobDefinitionV1.json"),
 		Payload: new(
 			"ew0KICAiZXhlY3V0YWJsZUZpbGUiOiBudWxsLA0KICAiZGVmYXVsdExha2Vob3VzZUFydGlmYWN0SWQiOiBudWxsLA0KICAibWFpbkNsYXNzIjogbnVsbCwNCiAgImFkZGl0aW9uYWxMYWtlaG91c2VJZHMiOiBbXSwNCiAgInJldHJ5UG9saWN5IjogbnVsbCwNCiAgImNvbW1hbmRMaW5lQXJndW1lbnRzIjogbnVsbCwNCiAgImFkZGl0aW9uYWxMaWJyYXJ5VXJpcyI6IG51bGwsDQogICJsYW5ndWFnZSI6IG51bGwsDQogICJlbnZpcm9ubWVudEFydGlmYWN0SWQiOiBudWxsDQp9",

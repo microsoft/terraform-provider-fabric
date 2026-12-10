@@ -6,7 +6,6 @@ package fabricitem
 import (
 	"context"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -79,7 +78,7 @@ func (to *fabricItemDefinition) setParts(
 		to.Parts = append(to.Parts, fabcore.ItemDefinitionPart{
 			Path:        &definitionPaths[0],
 			Payload:     &contentB64,
-			PayloadType: azto.Ptr(fabcore.PayloadTypeInlineBase64),
+			PayloadType: new(fabcore.PayloadTypeInlineBase64),
 		})
 
 		return nil
@@ -119,7 +118,7 @@ func (to *fabricItemDefinition) setParts(
 			to.Parts = append(to.Parts, fabcore.ItemDefinitionPart{
 				Path:        &defPartKey,
 				Payload:     &payloadB64,
-				PayloadType: azto.Ptr(fabcore.PayloadTypeInlineBase64),
+				PayloadType: new(fabcore.PayloadTypeInlineBase64),
 			})
 		}
 	}

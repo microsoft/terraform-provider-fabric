@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabenvironment "github.com/microsoft/fabric-sdk-go/fabric/environment"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -25,7 +24,7 @@ func (o *operationsEnvironment) ConvertItemToEntity(item fabcore.Item) fabenviro
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabenvironment.ItemTypeEnvironment),
+		Type:        new(fabenvironment.ItemTypeEnvironment),
 		Properties:  NewRandomEnvironment().Properties,
 		Tags:        convertItemTags[fabenvironment.ItemTag](item.Tags),
 	}
@@ -141,20 +140,20 @@ func NewRandomEnvironment() fabenvironment.Environment {
 		DisplayName: new(testhelp.RandomName()),
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabenvironment.ItemTypeEnvironment),
+		Type:        new(fabenvironment.ItemTypeEnvironment),
 		FolderID:    new(testhelp.RandomUUID()),
 		Properties: &fabenvironment.Properties{
 			PublishDetails: &fabenvironment.PublishDetails{
-				State:         to.Ptr(fabenvironment.PublishStateSuccess),
+				State:         new(fabenvironment.PublishStateSuccess),
 				TargetVersion: new(testhelp.RandomUUID()),
 				StartTime:     new(time.Now()),
 				EndTime:       new(time.Now()),
 				ComponentPublishInfo: &fabenvironment.ComponentPublishInfo{
 					SparkLibraries: &fabenvironment.SparkLibraries{
-						State: to.Ptr(fabenvironment.PublishStateSuccess),
+						State: new(fabenvironment.PublishStateSuccess),
 					},
 					SparkSettings: &fabenvironment.SparkSettings{
-						State: to.Ptr(fabenvironment.PublishStateSuccess),
+						State: new(fabenvironment.PublishStateSuccess),
 					},
 				},
 			},

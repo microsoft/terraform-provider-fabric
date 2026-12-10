@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabadmin "github.com/microsoft/fabric-sdk-go/fabric/admin"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -101,7 +100,7 @@ func fakeBulkCreateTagsFunc() func(_ context.Context, body fabadmin.CreateTagsRe
 				}
 			} else {
 				scope = &fabadmin.TenantTagScope{
-					Type: to.Ptr(fabadmin.TagScopeTypeTenant),
+					Type: new(fabadmin.TagScopeTypeTenant),
 				}
 			}
 
@@ -133,7 +132,7 @@ func NewRandomTag() fabadmin.TagInfo {
 		DisplayName: new(testhelp.RandomName()),
 		ID:          new(testhelp.RandomUUID()),
 		Scope: &fabadmin.TagScope{
-			Type: to.Ptr(fabadmin.TagScopeTypeTenant),
+			Type: new(fabadmin.TagScopeTypeTenant),
 		},
 	}
 }

@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -128,13 +127,13 @@ func NewRandomWorkspaceManagedPrivateEndpoint() fabcore.ManagedPrivateEndpoint {
 	return fabcore.ManagedPrivateEndpoint{
 		ID:                          new(testhelp.RandomUUID()),
 		Name:                        new(testhelp.RandomName()),
-		ProvisioningState:           to.Ptr(fabcore.PrivateEndpointProvisioningStateSucceeded),
+		ProvisioningState:           new(fabcore.PrivateEndpointProvisioningStateSucceeded),
 		TargetPrivateLinkResourceID: new(testhelp.RandomUUID()),
 		TargetSubresourceType:       new(testhelp.RandomName()),
 		ConnectionState: &fabcore.PrivateEndpointConnectionState{
 			ActionsRequired: new("None"),
 			Description:     new(testhelp.RandomName()),
-			Status:          to.Ptr(fabcore.ConnectionStatusApproved),
+			Status:          new(fabcore.ConnectionStatusApproved),
 		},
 	}
 }
