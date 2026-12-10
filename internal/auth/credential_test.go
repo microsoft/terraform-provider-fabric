@@ -23,6 +23,7 @@ func TestUnit_NewCredential(t *testing.T) {
 		expected    auth.AuthenticationMethod
 		expectError bool
 		envs        map[string]string
+		pipelines   bool
 	}{
 		"AzureDevCLIAuth valid": {
 			cfg: auth.Config{
@@ -51,35 +52,29 @@ func TestUnit_NewCredential(t *testing.T) {
 				UseOIDC:  true,
 				TenantID: testhelp.RandomUUID(),
 				ClientID: testhelp.RandomUUID(),
-				OIDC: auth.OIDCConfig{
-					RequestToken:                   "test-token",
-					AzureDevOpsServiceConnectionID: testhelp.RandomUUID(),
-				},
 			},
 			expected:    auth.AzureDevOpsWorkloadIdentityFederationAuth,
 			expectError: false,
+			pipelines:   true,
 			envs: map[string]string{
-				"SYSTEM_OIDCREQUESTURI": "https://example.com",
+				"SYSTEM_OIDCREQUESTURI": "https://vstoken.dev.azure.com/example/oidctoken",
 			},
 		},
 		"AzureDevOpsWorkloadIdentityFederationAuth invalid": {
 			cfg: auth.Config{
 				UseOIDC:  true,
 				ClientID: testhelp.RandomUUID(),
-				OIDC: auth.OIDCConfig{
-					RequestToken:                   "test-token",
-					AzureDevOpsServiceConnectionID: testhelp.RandomUUID(),
-				},
 			},
 			expected:    auth.AzureDevOpsWorkloadIdentityFederationAuth,
 			expectError: true,
+			pipelines:   true,
 		},
 		"ServicePrincipalOIDCAuth valid": {
 			cfg: auth.Config{
 				UseOIDC:  true,
 				TenantID: testhelp.RandomUUID(),
 				OIDC: auth.OIDCConfig{
-					RequestToken: "test-token",
+					Token: "test-token",
 				},
 			},
 			expected:    auth.ServicePrincipalOIDCAuth,
@@ -88,9 +83,6 @@ func TestUnit_NewCredential(t *testing.T) {
 		"ServicePrincipalOIDCAuth invalid": {
 			cfg: auth.Config{
 				UseOIDC: true,
-				OIDC: auth.OIDCConfig{
-					RequestToken: "test-token",
-				},
 			},
 			expected:    auth.ServicePrincipalOIDCAuth,
 			expectError: true,
@@ -146,6 +138,15 @@ func TestUnit_NewCredential(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
+			if testCase.pipelines {
+				t.Setenv("SYSTEM_OIDCREQUESTURI", "https://vstoken.dev.azure.com/example/oidctoken")
+
+				request, err := auth.BindOIDCRequest(nil, "test-token", "", testhelp.RandomUUID())
+				require.NoError(t, err)
+
+				testCase.cfg.OIDC.Request = request
+			}
+
 			credResponse, err := auth.NewCredential(testCase.cfg)
 			if testCase.expectError {
 				require.Error(t, err)
@@ -159,7 +160,7 @@ func TestUnit_NewCredential(t *testing.T) {
 }
 
 func TestUnit_NewCredential_AuthenticationCloud(t *testing.T) {
-	t.Setenv("SYSTEM_OIDCREQUESTURI", "https://example.com")
+	t.Setenv("SYSTEM_OIDCREQUESTURI", "https://vstoken.dev.azure.com/example/oidctoken")
 
 	certPass := testhelp.RandomName()
 	cert, key, err := auth.ConvertBase64ToCert(testhelp.RandomP12CertB64(certPass), certPass)
@@ -196,8 +197,10 @@ func TestUnit_NewCredential_AuthenticationCloud(t *testing.T) {
 				cfg.OIDC.Token = "test-token"
 			case auth.AzureDevOpsWorkloadIdentityFederationAuth:
 				cfg.UseOIDC = true
-				cfg.OIDC.RequestToken = "test-token"
-				cfg.OIDC.AzureDevOpsServiceConnectionID = testhelp.RandomUUID()
+				request, err := auth.BindOIDCRequest(nil, "test-token", "", testhelp.RandomUUID())
+				require.NoError(t, err)
+
+				cfg.OIDC.Request = request
 			default:
 				t.Fatalf("unexpected authentication method %q", method)
 			}

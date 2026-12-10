@@ -7,7 +7,6 @@ import (
 	"context"
 	"math"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -825,14 +824,6 @@ func (p *FabricProvider) setConfig(ctx context.Context, config *pconfig.Provider
 	ctx = tflog.SetField(ctx, "client_certificate_password", config.ClientCertificatePassword.ValueString())
 	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "client_certificate_password")
 
-	config.OIDCRequestURL = putils.GetStringValue(config.OIDCRequestURL, pconfig.GetEnvVarsOIDCRequestURL(), "")
-	ctx = tflog.SetField(ctx, "oidc_request_url", config.OIDCRequestURL.ValueString())
-	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "oidc_request_url")
-
-	config.OIDCRequestToken = putils.GetStringValue(config.OIDCRequestToken, pconfig.GetEnvVarsOIDCRequestToken(), "")
-	ctx = tflog.SetField(ctx, "oidc_request_token", config.OIDCRequestToken.ValueString())
-	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "oidc_request_token")
-
 	config.OIDCToken = putils.GetStringValue(config.OIDCToken, pconfig.GetEnvVarsOIDCToken(), "")
 	ctx = tflog.SetField(ctx, "oidc_token", config.OIDCToken.ValueString())
 	ctx = tflog.MaskFieldValuesWithFieldKeys(ctx, "oidc_token")
@@ -987,23 +978,20 @@ func (p *FabricProvider) mapConfig(ctx context.Context, config *pconfig.Provider
 		p.config.Auth.ClientCertificateKey = key
 	}
 
-	p.config.Auth.OIDC.RequestToken = config.OIDCRequestToken.ValueString()
-	p.config.Auth.OIDC.RequestURL = config.OIDCRequestURL.ValueString()
-
-	p.config.Auth.OIDC.Token, err = putils.GetValueOrFileValue("oidc_token", "oidc_token_file_path", config.OIDCToken, config.OIDCTokenFilePath)
+	assertion, err := putils.GetValueOrFileValue("oidc_token", "oidc_token_file_path", config.OIDCToken, config.OIDCTokenFilePath)
 	if err != nil {
 		resp.Diagnostics.AddError(common.ErrorInvalidValue, err.Error())
 
 		return
 	}
 
-	p.config.Auth.OIDC.AzureDevOpsServiceConnectionID = config.AzureDevOpsServiceConnectionID.ValueString()
+	p.config.Auth.OIDC = auth.OIDCConfig{Token: assertion}
 	p.config.Auth.UseOIDC = config.UseOIDC.ValueBool()
 	p.config.Auth.UseMSI = config.UseMSI.ValueBool()
 	p.config.Auth.UseDevCLI = config.UseDevCLI.ValueBool()
 	p.config.Auth.UseCLI = config.UseCLI.ValueBool()
 
-	p.validateConfigAuthOIDC(resp)
+	p.validateConfigAuthOIDC(config, resp)
 	p.validateConfigAuthMSI(resp)
 	p.validateConfigAuthCertificate(resp)
 	p.validateConfigAuthSecret(resp)
@@ -1014,7 +1002,7 @@ func (p *FabricProvider) mapConfig(ctx context.Context, config *pconfig.Provider
 	p.config.UseWorkspacePrivateLinkEndpoint = config.UseWorkspacePrivateLinkEndpoint.ValueBool()
 }
 
-func (p *FabricProvider) validateConfigAuthOIDC(resp *provider.ConfigureResponse) {
+func (p *FabricProvider) validateConfigAuthOIDC(config *pconfig.ProviderConfigModel, resp *provider.ConfigureResponse) {
 	if p.config.Auth.UseOIDC {
 		infoAuthType := " when using OpenID Connect (OIDC) authentication."
 
@@ -1046,34 +1034,32 @@ func (p *FabricProvider) validateConfigAuthOIDC(resp *provider.ConfigureResponse
 			return
 		}
 
-		if p.config.Auth.OIDC.AzureDevOpsServiceConnectionID != "" && p.config.Auth.OIDC.RequestToken == "" {
-			resp.Diagnostics.AddError(
-				common.ErrorInvalidConfig,
-				"'oidc_request_token' is required when 'azure_devops_service_connection_id' is provided"+infoAuthType,
-			)
+		serviceConnectionID := config.AzureDevOpsServiceConnectionID.ValueString()
+
+		tokenEnv := pconfig.GetEnvVarsOIDCRequestToken()
+		if serviceConnectionID != "" {
+			tokenEnv = []string{"FABRIC_OIDC_REQUEST_TOKEN", "SYSTEM_ACCESSTOKEN", "ARM_OIDC_REQUEST_TOKEN"}
 		}
 
-		if p.config.Auth.OIDC.AzureDevOpsServiceConnectionID == "" && (p.config.Auth.OIDC.Token == "" && (p.config.Auth.OIDC.RequestURL == "" || p.config.Auth.OIDC.RequestToken == "")) {
-			maskValue := func(v string) string {
-				if v != "" {
-					return "***"
-				}
+		token, source := putils.GetStringValueWithSource(config.OIDCRequestToken, tokenEnv, "")
 
-				return ""
-			}
+		if p.config.Auth.OIDC.Token != "" && (serviceConnectionID == "" || token.ValueString() == "") {
+			return
+		}
 
-			resp.Diagnostics.AddError(
-				common.ErrorInvalidConfig,
-				"either 'oidc_token' or both 'oidc_request_url' and 'oidc_request_token' must be provided"+infoAuthType+"\n"+
-					"Current configuration:\n"+
-					"\tuse_oidc: "+strconv.FormatBool(p.config.Auth.UseOIDC)+"\n"+
-					"\toidc_token: "+maskValue(p.config.Auth.OIDC.Token)+"\n"+
-					"\toidc_request_url: "+maskValue(p.config.Auth.OIDC.RequestURL)+"\n"+
-					"\toidc_request_token: "+maskValue(p.config.Auth.OIDC.RequestToken),
-			)
+		requestURL := config.OIDCRequestURL
+		if serviceConnectionID == "" && source != "ACTIONS_ID_TOKEN_REQUEST_TOKEN" {
+			requestURL = putils.GetStringValue(requestURL, pconfig.GetEnvVarsOIDCRequestURL(), "")
+		}
+
+		request, err := auth.BindOIDCRequest(requestURL.ValueStringPointer(), token.ValueString(), source, serviceConnectionID)
+		if err != nil {
+			resp.Diagnostics.AddError(common.ErrorInvalidConfig, err.Error())
 
 			return
 		}
+
+		p.config.Auth.OIDC.Request = request
 	}
 }
 

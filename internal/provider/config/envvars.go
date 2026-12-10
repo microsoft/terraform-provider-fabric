@@ -56,7 +56,7 @@ func GetEnvVarsOIDCRequestURL() []string {
 }
 
 func GetEnvVarsOIDCRequestToken() []string {
-	return []string{"FABRIC_OIDC_REQUEST_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "SYSTEM_ACCESSTOKEN", "ARM_OIDC_REQUEST_TOKEN"}
+	return []string{"FABRIC_OIDC_REQUEST_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "ARM_OIDC_REQUEST_TOKEN"}
 }
 
 func GetEnvVarsOIDCToken() []string {
