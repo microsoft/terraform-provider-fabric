@@ -62,6 +62,8 @@ Unsupported function groups in the provider what are available in sprout: [Crypt
 
 Provider v2 updates template functions to place the target value **last** (in Go templates, `x | fn a` passes `x` as the last argument: `fn a x`) and introduces breaking syntax and output changes. Some updates can be made safely in v1; others must wait for v2.
 
+> **Expected provider v2 date:** March 1, 2027.
+
 ~> The linked [sprout](https://docs.atom.codes/sprout) documentation reflects v2 (target-last) syntax. If you are on provider v1, keep the v1 argument order for the four regex functions in the v2-only table below.
 
 ### Prepare now in provider v1 (works in v1 and v2)
