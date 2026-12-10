@@ -545,40 +545,39 @@ tasks:
     preconditions:
       - sh: |
           {{if eq OS "windows"}}
-            {{.PWSH}} 'if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) { exit 1 }'
+            {{.PWSH}} 'if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { exit 1 }'
           {{else}}
-            command -v pipx &>/dev/null || exit 1
+            command -v uv &>/dev/null || exit 1
           {{end}}
-        msg: "First install pipx: https://pipx.pypa.io/"
+        msg: "First install uv: https://docs.astral.sh/uv/getting-started/installation/"
     cmds:
-      - pipx install --force checkov
+      - uv tool install --force --python 3.13 checkov
 
   install:mkdocs:
     desc: Install mkdocs
     preconditions:
       - sh: |
           {{if eq OS "windows"}}
-            {{.PWSH}} 'if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) { exit 1 }'
+            {{.PWSH}} 'if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { exit 1 }'
           {{else}}
-            command -v pipx &>/dev/null || exit 1
+            command -v uv &>/dev/null || exit 1
           {{end}}
-        msg: "First install pipx: https://pipx.pypa.io/"
+        msg: "First install uv: https://docs.astral.sh/uv/getting-started/installation/"
     cmds:
-      - pipx install --force mkdocs
-      - pipx inject --include-deps --force mkdocs $(mkdocs get-deps)
+      - uv tool install --force --python 3.13 mkdocs --with mkdocs-awesome-nav --with mkdocs-material --with pymdown-extensions
 
   install:yamllint:
     desc: Install yamllint
     preconditions:
       - sh: |
           {{if eq OS "windows"}}
-            {{.PWSH}} 'if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) { exit 1 }'
+            {{.PWSH}} 'if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { exit 1 }'
           {{else}}
-            command -v pipx &>/dev/null || exit 1
+            command -v uv &>/dev/null || exit 1
           {{end}}
-        msg: "First install pipx: https://pipx.pypa.io/"
+        msg: "First install uv: https://docs.astral.sh/uv/getting-started/installation/"
     cmds:
-      - pipx install --force yamllint
+      - uv tool install --force --python 3.13 yamllint
 
   install:lychee:
     desc: Install lychee
