@@ -1,0 +1,5 @@
+---
+kind: documentation
+body: Add a Go template migration guide for provider v2.
+custom:
+  Issue: 1125
