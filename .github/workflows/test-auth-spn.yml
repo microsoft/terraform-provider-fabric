@@ -5,14 +5,6 @@ name: 🔐 Test SPN Certificate and Secret
 on:
   schedule:
     - cron: "15 5 * * *"
-  workflow_call:
-    secrets:
-      TESTACC_TENANT_ID: {}
-      TESTACC_SPN_CERT_CLIENT_ID: {}
-      TESTACC_SPN_CERT_CLIENT_CERTIFICATE: {}
-      TESTACC_SPN_CERT_CLIENT_CERTIFICATE_PASSWORD: {}
-      TESTACC_SPN_SECRET_CLIENT_ID: {}
-      TESTACC_SPN_SECRET_CLIENT_SECRET: {}
 
 permissions:
   contents: read
@@ -25,7 +17,7 @@ jobs:
       github.repository == 'microsoft/terraform-provider-fabric' &&
       github.ref == 'refs/heads/main'
     environment:
-      name: acceptance-auth
+      name: spn acc test
     env:
       FABRIC_TESTACC_WELLKNOWN: ${{ vars.FABRIC_TESTACC_WELLKNOWN }}
       FABRIC_TIMEOUT: 40m
