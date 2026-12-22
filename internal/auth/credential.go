@@ -4,7 +4,10 @@
 package auth
 
 import (
+	"errors"
+
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 )
 
@@ -27,6 +30,10 @@ func newCredentialResponse(cred azcore.TokenCredential, method AuthenticationMet
 
 // NewCredential evaluates the authentication method and returns the appropriate credential.
 func NewCredential(cfg Config) (CredentialResponse, error) {
+	return newCredential(cfg, nil)
+}
+
+func newCredential(cfg Config, transport policy.Transporter) (CredentialResponse, error) {
 	authMethod, info := getAuthMethod(cfg)
 
 	switch authMethod {
@@ -55,18 +62,25 @@ func NewCredential(cfg Config) (CredentialResponse, error) {
 		return newCredentialResponse(cred, authMethod, info), err
 
 	case AzureDevOpsWorkloadIdentityFederationAuth:
-		cred, err := azidentity.NewAzurePipelinesCredential(cfg.TenantID, cfg.ClientID, cfg.OIDC.AzureDevOpsServiceConnectionID, cfg.OIDC.RequestToken, &azidentity.AzurePipelinesCredentialOptions{
-			AdditionallyAllowedTenants: cfg.AuxiliaryTenantIDs,
+		req := cfg.OIDC.Request
+		cred, err := azidentity.NewAzurePipelinesCredential(cfg.TenantID, cfg.ClientID, req.serviceConnectionID, req.bearer, &azidentity.AzurePipelinesCredentialOptions{
+			Transport:                  transport,
 			Cloud:                      cfg.Environment,
+			PerRetryPolicies:           []policy.Policy{pipelinesRequestPolicy{client: newOIDCHTTPClient(), endpoint: req.endpoint, token: req.bearer}},
+			AdditionallyAllowedTenants: cfg.AuxiliaryTenantIDs,
 		})
 
 		return newCredentialResponse(cred, authMethod, info), err
 
 	case ServicePrincipalOIDCAuth:
 		o := cfg.OIDC
+		if o.Token == "" && o.Request.endpoint == "" {
+			return newCredentialResponse(nil, authMethod, info), errors.New("OIDC: provide a direct assertion or a bound request")
+		}
+
 		cred, err := azidentity.NewClientAssertionCredential(cfg.TenantID, cfg.ClientID, o.getAssertion, &azidentity.ClientAssertionCredentialOptions{
+			Transport: transport, Cloud: cfg.Environment,
 			AdditionallyAllowedTenants: cfg.AuxiliaryTenantIDs,
-			Cloud:                      cfg.Environment,
 		})
 
 		return newCredentialResponse(cred, authMethod, info), err
@@ -106,7 +120,7 @@ func getAuthMethod(cfg Config) (AuthenticationMethod, string) {
 	case cfg.UseMSI:
 		return ManagedServiceIdentitySystemAuth, "Using System-Assigned Managed Identity (MSI) authentication"
 
-	case cfg.UseOIDC && cfg.OIDC.AzureDevOpsServiceConnectionID != "":
+	case cfg.UseOIDC && cfg.OIDC.Request.serviceConnectionID != "":
 		return AzureDevOpsWorkloadIdentityFederationAuth, "Using OpenID Connect (OIDC) authentication from the Azure DevOps Workload Identity Federation service connection."
 
 	case cfg.UseOIDC:

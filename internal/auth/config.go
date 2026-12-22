@@ -28,10 +28,8 @@ type Config struct {
 
 // OIDCConfig represents the OpenID Connect configuration.
 type OIDCConfig struct {
-	RequestURL                     string
-	RequestToken                   string
-	Token                          string
-	AzureDevOpsServiceConnectionID string
+	Token   string
+	Request OIDCRequest
 }
 
 type AuthenticationMethod string

@@ -1,0 +1,4 @@
+kind: security
+body: "Bind CI OIDC request tokens to trusted HTTPS endpoints and disable redirects on OIDC assertion fetches."
+custom:
+  Issue: 1202
