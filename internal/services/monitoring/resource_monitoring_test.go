@@ -32,16 +32,17 @@ var testHelperDefinition = map[string]any{
 	`"MonitoringProperties.json"`: map[string]any{
 		"source": "${local.path}/MonitoringProperties.json.tmpl",
 		"tokens": map[string]any{
-			"CustomEndpointEnabled": "false",
+			"CustomEndpointEnabled": "true",
 		},
 	},
 }
 
+// The custom endpoint can only be enabled when the item is created, so the update disables it.
 var testHelperDefinitionUpdated = map[string]any{
 	`"MonitoringProperties.json"`: map[string]any{
 		"source": "${local.path}/MonitoringProperties.json.tmpl",
 		"tokens": map[string]any{
-			"CustomEndpointEnabled": "true",
+			"CustomEndpointEnabled": "false",
 		},
 	},
 }
