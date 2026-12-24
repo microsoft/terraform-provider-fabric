@@ -3,14 +3,14 @@
 page_title: "fabric_monitoring Resource - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The Monitoring resource allows you to manage a Fabric Monitoring https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition.
+  The Monitoring resource allows you to manage a Fabric Monitoring https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview.
   -> This resource supports Service Principal authentication.
   ~> This resource is in preview. To access it, you must explicitly enable the preview mode in the provider level configuration.
 ---
 
 # fabric_monitoring (Resource)
 
-The Monitoring resource allows you to manage a Fabric [Monitoring](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition).
+The Monitoring resource allows you to manage a Fabric [Monitoring](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview).
 
 -> This resource supports Service Principal authentication.
 
@@ -29,7 +29,7 @@ Fabric rejects some changes after they are configured, and Terraform reports the
 
 To make one of these changes, replace the Monitoring item. Replacement deletes the item and creates a new one with data collection disabled. With an `Auto` destination, the Eventhouse belongs to the item, so back up any collected data you need first.
 
-To stop managing the definition without changing it in Fabric, remove both `definition` and `format`. Removing only `definition` sends an empty definition, which Fabric rejects if an Eventhouse destination is configured.
+To stop managing the definition without changing it in Fabric, remove both `definition` and `format`. With `definition_update_enabled = true` (the default), removing only `definition` sends an empty definition, which Fabric rejects if an Eventhouse destination is configured.
 
 ## Example Usage
 

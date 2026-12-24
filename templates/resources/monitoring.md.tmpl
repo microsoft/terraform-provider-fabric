@@ -23,7 +23,7 @@ Fabric rejects some changes after they are configured, and Terraform reports the
 
 To make one of these changes, replace the Monitoring item. Replacement deletes the item and creates a new one with data collection disabled. With an `Auto` destination, the Eventhouse belongs to the item, so back up any collected data you need first.
 
-To stop managing the definition without changing it in Fabric, remove both `definition` and `format`. Removing only `definition` sends an empty definition, which Fabric rejects if an Eventhouse destination is configured.
+To stop managing the definition without changing it in Fabric, remove both `definition` and `format`. With `definition_update_enabled = true` (the default), removing only `definition` sends an empty definition, which Fabric rejects if an Eventhouse destination is configured.
 
 {{ if .HasExamples -}}
 ## Example Usage

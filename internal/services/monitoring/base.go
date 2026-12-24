@@ -21,7 +21,7 @@ var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	Type:           "monitoring",
 	Names:          "Monitoring Items",
 	Types:          "monitoring_items",
-	DocsURL:        "https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition",
+	DocsURL:        "https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview",
 	IsPreview:      true,
 	IsSPNSupported: true,
 }

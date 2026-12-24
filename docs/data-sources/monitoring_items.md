@@ -3,14 +3,14 @@
 page_title: "fabric_monitoring_items Data Source - terraform-provider-fabric"
 subcategory: ""
 description: |-
-  The Monitoring Items data-source allows you to retrieve a list of Fabric Monitoring Items https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition.
+  The Monitoring Items data-source allows you to retrieve a list of Fabric Monitoring Items https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview.
   -> This data-source supports Service Principal authentication.
   ~> This data-source is in preview. To access it, you must explicitly enable the preview mode in the provider level configuration.
 ---
 
 # fabric_monitoring_items (Data Source)
 
-The Monitoring Items data-source allows you to retrieve a list of Fabric [Monitoring Items](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition).
+The Monitoring Items data-source allows you to retrieve a list of Fabric [Monitoring Items](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview).
 
 -> This data-source supports Service Principal authentication.
 
