@@ -155,7 +155,7 @@ function Invoke-FabricRest {
     if ($statusCode -eq 202 -and $responseHeaders.Location -and $responseHeaders['x-ms-operation-id']) {
       $operationId = [string]$responseHeaders['x-ms-operation-id']
       Write-Log -Message "Long Running Operation initiated. Operation ID: $operationId" -Level 'DEBUG'
-      $result = Get-LroResult -OperationId $operationId
+      $result = Get-LroResult -OperationId $operationId -StopOnError $StopOnError
 
       return [PSCustomObject]@{
         Response = $result.Response
@@ -171,17 +171,20 @@ function Invoke-FabricRest {
 function Get-LroResult {
   param (
     [Parameter(Mandatory = $true)]
-    [string]$OperationId
+    [string]$OperationId,
+
+    [Parameter(Mandatory = $false)]
+    [bool]$StopOnError = $true
   )
 
   $operationStatus = $null
   while ($operationStatus -ne 'Succeeded') {
-    $result = Invoke-FabricRest -Method 'GET' -Endpoint "operations/$OperationId"
+    $result = Invoke-FabricRest -Method 'GET' -Endpoint "operations/$OperationId" -StopOnError $StopOnError
 
     $operationStatus = $result.Response.status
 
     if ($operationStatus -eq 'Failed') {
-      Write-Log -Message "Operation failed. Status: $operationStatus" -Level 'ERROR'
+      throw "Operation failed. Status: $operationStatus"
     }
 
     if ($operationStatus -ne "Succeeded") {
@@ -190,7 +193,7 @@ function Get-LroResult {
     }
   }
 
-  return Invoke-FabricRest -Method 'GET' -Endpoint "operations/$OperationId/result"
+  return Invoke-FabricRest -Method 'GET' -Endpoint "operations/$OperationId/result" -StopOnError $StopOnError
 }
 
 function Set-FabricItem {
@@ -355,7 +358,7 @@ function Set-FabricItem {
     Write-Log -Message "Definition is required for Type: $Type" -Level 'ERROR'
   }
 
-  $results = Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$WorkspaceId/$itemEndpoint"
+  $results = Invoke-FabricRest -Method 'GET' -Endpoint "workspaces/$WorkspaceId/$itemEndpoint" -StopOnError $StopOnError
   $result = $results.Response.value | Where-Object { $_.displayName -eq $DisplayName }
   if (!$result) {
     Write-Log -Message "Creating ${Type}: $DisplayName" -Level 'WARN'
