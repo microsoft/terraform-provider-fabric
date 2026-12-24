@@ -86,7 +86,10 @@ function Invoke-FabricRest {
     [int]$RetryCount = 3,
 
     [Parameter(Mandatory = $false)]
-    [int]$RetryDelaySeconds = 30
+    [int]$RetryDelaySeconds = 30,
+
+    [Parameter(Mandatory = $false)]
+    [bool]$StopOnError = $true
   )
 
   try {
@@ -161,7 +164,7 @@ function Invoke-FabricRest {
     }
   }
   catch {
-    Write-Log -Message $_.Exception.Message -Level 'ERROR'
+    Write-Log -Message $_.Exception.Message -Level 'ERROR' -Stop $StopOnError
   }
 }
 
@@ -205,7 +208,10 @@ function Set-FabricItem {
     [object]$CreationPayload,
 
     [Parameter(Mandatory = $false)]
-    [object]$Definition
+    [object]$Definition,
+
+    [Parameter(Mandatory = $false)]
+    [bool]$StopOnError = $true
   )
 
   switch ($Type) {
@@ -370,8 +376,12 @@ function Set-FabricItem {
       $payload['definition'] = $Definition
     }
 
-    $resultPost = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$WorkspaceId/$itemEndpoint" -Payload $payload)
+    $resultPost = (Invoke-FabricRest -Method 'POST' -Endpoint "workspaces/$WorkspaceId/$itemEndpoint" -Payload $payload -StopOnError $StopOnError)
     $result = $resultPost.Response
+  }
+
+  if (!$result) {
+    return $null
   }
 
   Write-Log -Message "${Type} - Name: $($result.displayName) / ID: $($result.id)"
@@ -1686,18 +1696,17 @@ if ($deploymentPlanTenantSettings.enabled -eq $false) {
   $itemTypes = $itemTypes | Where-Object { $_ -ne 'DeploymentPlan' }
 }
 
-# Monitoring (preview) items can only be created when the 'MonitoringTenant' tenant setting is enabled
-$monitoringTenantSettings = Get-TenantSettings -TenantSettingName 'MonitoringTenant'
-if ($monitoringTenantSettings.enabled -eq $false) {
-  Write-Log -Message "Users can create Monitoring items (preview) tenant setting is disabled. Skipping Monitoring creation; the Monitoring acceptance tests will fail until it is enabled. Please enable the 'Users can create Monitoring items (preview)' and 'Allow monitoring data collection' tenant settings manually in the Fabric Admin Portal and re-run the script." -Level 'WARN'
-  $itemTypes = $itemTypes | Where-Object { $_ -ne 'Monitoring' }
-}
-
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
 
   $displayNameTemp = "${displayName}_$($itemNaming[$itemType])"
-  $item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type $itemType
+  # Monitoring (preview) is not available in every tenant, so failing to create it must not stop the setup
+  $item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type $itemType -StopOnError ($itemType -ne 'Monitoring')
+  if ($itemType -eq 'Monitoring' -and !$item) {
+    Write-Log -Message "Monitoring was not created. Skipping it; the Monitoring acceptance tests will fail. Please verify that the 'Users can create Monitoring items (preview)' and 'Allow monitoring data collection' tenant settings are enabled in the Fabric Admin Portal and re-run the script." -Level 'WARN'
+    continue
+  }
+
   $wellKnown[$itemType] = @{
     id          = $item.id
     displayName = $item.displayName
