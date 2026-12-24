@@ -21,7 +21,9 @@ Fabric rejects some changes after they are configured, and Terraform reports the
 - The Eventhouse destination mode and the parent Monitoring item of a `Linked` destination cannot be changed or removed.
 - The Operations Agent can be enabled later, but once enabled it cannot be disabled or removed.
 
-To make one of these changes, replace the Monitoring item. To stop managing the definition without changing it in Fabric, remove both `definition` and `format`.
+To make one of these changes, replace the Monitoring item. Replacement deletes the item and creates a new one with data collection disabled. With an `Auto` destination, the Eventhouse belongs to the item, so back up any collected data you need first.
+
+To stop managing the definition without changing it in Fabric, remove both `definition` and `format`. Removing only `definition` sends an empty definition, which Fabric rejects if an Eventhouse destination is configured.
 
 {{ if .HasExamples -}}
 ## Example Usage

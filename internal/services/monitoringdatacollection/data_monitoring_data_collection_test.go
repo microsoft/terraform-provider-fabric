@@ -21,7 +21,9 @@ func TestUnit_MonitoringDataCollectionDataSource(t *testing.T) {
 	enabledEntity := fakes.NewRandomMonitoring()
 	enabledEntity.Properties = &fabmonitoring.Properties{DataCollectionState: new(fabmonitoring.DataCollectionStateEnabled)}
 	disabledEntity := fakes.NewRandomMonitoring()
-	serverFactory, _ := newFakeMonitoringServer(enabledEntity, disabledEntity)
+	noStateEntity := fakes.NewRandomMonitoring()
+	noStateEntity.Properties = nil
+	serverFactory, _ := newFakeMonitoringServer(enabledEntity, disabledEntity, noStateEntity)
 
 	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, serverFactory, nil, []resource.TestStep{
 		// error - no attributes
@@ -91,6 +93,17 @@ func TestUnit_MonitoringDataCollectionDataSource(t *testing.T) {
 				},
 			),
 			Check: resource.TestCheckResourceAttr(testDataSourceItemFQN, "enabled", "false"),
+		},
+		// error - the response omits the data collection state
+		{
+			Config: at.CompileConfig(
+				testDataSourceItemHeader,
+				map[string]any{
+					"workspace_id":  *noStateEntity.WorkspaceID,
+					"monitoring_id": *noStateEntity.ID,
+				},
+			),
+			ExpectError: regexp.MustCompile(`omitted the data collection state`),
 		},
 		// read - not found
 		{
