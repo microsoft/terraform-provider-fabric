@@ -1686,6 +1686,13 @@ if ($deploymentPlanTenantSettings.enabled -eq $false) {
   $itemTypes = $itemTypes | Where-Object { $_ -ne 'DeploymentPlan' }
 }
 
+# Monitoring (preview) items can only be created when the 'MonitoringTenant' tenant setting is enabled
+$monitoringTenantSettings = Get-TenantSettings -TenantSettingName 'MonitoringTenant'
+if ($monitoringTenantSettings.enabled -eq $false) {
+  Write-Log -Message "Users can create Monitoring items (preview) tenant setting is disabled. Skipping Monitoring creation; the Monitoring acceptance tests will fail until it is enabled. Please enable the 'Users can create Monitoring items (preview)' and 'Allow monitoring data collection' tenant settings manually in the Fabric Admin Portal and re-run the script." -Level 'WARN'
+  $itemTypes = $itemTypes | Where-Object { $_ -ne 'Monitoring' }
+}
+
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
 

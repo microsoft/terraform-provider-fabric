@@ -23,10 +23,7 @@ func NewResourceMonitoring() resource.Resource {
 
 		if from != nil {
 			propertiesModel := &monitoringPropertiesModel{}
-
-			if diags := propertiesModel.set(ctx, *from); diags.HasError() {
-				return diags
-			}
+			propertiesModel.set(*from)
 
 			if diags := properties.Set(ctx, propertiesModel); diags.HasError() {
 				return diags
