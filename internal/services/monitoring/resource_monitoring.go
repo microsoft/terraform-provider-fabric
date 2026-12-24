@@ -5,13 +5,10 @@ package monitoring
 
 import (
 	"context"
-	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/microsoft/fabric-sdk-go/fabric"
 	fabmonitoring "github.com/microsoft/fabric-sdk-go/fabric/monitoring"
@@ -19,10 +16,6 @@ import (
 
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
 )
-
-type resourceMonitoring struct {
-	fabricitem.ResourceFabricItemDefinitionProperties[monitoringPropertiesModel, fabmonitoring.Properties]
-}
 
 func NewResourceMonitoring() resource.Resource {
 	propertiesSetter := func(ctx context.Context, from *fabmonitoring.Properties, to *fabricitem.ResourceFabricItemDefinitionPropertiesModel[monitoringPropertiesModel, fabmonitoring.Properties]) diag.Diagnostics {
@@ -77,20 +70,5 @@ func NewResourceMonitoring() resource.Resource {
 		ItemGetter:           itemGetter,
 	}
 
-	return &resourceMonitoring{ResourceFabricItemDefinitionProperties: config}
-}
-
-func (r *resourceMonitoring) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	r.ResourceFabricItemDefinitionProperties.Schema(ctx, req, resp)
-	resp.Schema.Attributes["display_name"] = schema.StringAttribute{
-		MarkdownDescription: "The Monitoring display name: 2 to 128 ASCII letters, digits, underscores, periods or hyphens. Spaces and leading or trailing double underscores are not allowed.",
-		Required:            true,
-		Validators: []validator.String{
-			stringvalidator.LengthBetween(2, 128),
-			stringvalidator.RegexMatches(regexp.MustCompile(`^[A-Za-z0-9_.-]+$`), "Use only ASCII letters, digits, underscores, periods and hyphens."),
-			stringvalidator.RegexMatches(regexp.MustCompile(`^[^_]|^_[^_]`), "The name must not start with a double underscore."),
-			stringvalidator.RegexMatches(regexp.MustCompile(`[^_]$|[^_]_$`), "The name must not end with a double underscore."),
-		},
-	}
-	resp.Schema.MarkdownDescription += "\n\nDefining routing does not enable collection. Use `fabric_monitoring_data_collection` to manage collection separately. Once configured, the Eventhouse destination mode and Linked parent reference cannot be changed or removed; an enabled Operations Agent cannot be disabled."
+	return fabricitem.NewResourceFabricItemDefinitionProperties(config)
 }

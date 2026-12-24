@@ -4,12 +4,8 @@
 package fakes
 
 import (
-	"context"
 	"net/http"
-	"sync"
 
-	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabmonitoring "github.com/microsoft/fabric-sdk-go/fabric/monitoring"
@@ -17,49 +13,36 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 )
 
-type operationsMonitoring struct {
-	collectionStatesMu sync.RWMutex
-	collectionStates   map[string]fabmonitoring.DataCollectionState
-}
+type operationsMonitoring struct{}
 
 // ConvertItemToEntity implements itemConverter.
 func (o *operationsMonitoring) ConvertItemToEntity(item fabcore.Item) fabmonitoring.Monitoring {
-	state := fabmonitoring.DataCollectionStateDisabled
-
-	o.collectionStatesMu.RLock()
-
-	if saved, ok := o.collectionStates[generateID(*item.WorkspaceID, *item.ID)]; ok {
-		state = saved
-	}
-
-	o.collectionStatesMu.RUnlock()
-
 	return fabmonitoring.Monitoring{
 		ID:          item.ID,
 		DisplayName: item.DisplayName,
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabmonitoring.ItemTypeMonitoring),
-		Properties:  &fabmonitoring.Properties{DataCollectionState: new(state)},
+		Type:        new(fabmonitoring.ItemTypeMonitoring),
+		Properties:  NewRandomMonitoring().Properties,
 		Tags:        convertItemTags[fabmonitoring.ItemTag](item.Tags),
 	}
 }
 
 // CreateDefinition implements concreteDefinitionOperations.
-func (o *operationsMonitoring) CreateDefinition(data fabcore.CreateItemRequest) *fabcore.ItemDefinition {
+func (o *operationsMonitoring) CreateDefinition(data fabmonitoring.CreateMonitoringRequest) *fabmonitoring.PublicDefinition {
 	return data.Definition
 }
 
 // TransformDefinition implements concreteDefinitionOperations.
-func (o *operationsMonitoring) TransformDefinition(entity *fabcore.ItemDefinition) fabcore.ItemsClientGetItemDefinitionResponse {
-	return fabcore.ItemsClientGetItemDefinitionResponse{
+func (o *operationsMonitoring) TransformDefinition(entity *fabmonitoring.PublicDefinition) fabmonitoring.ItemsClientGetMonitoringDefinitionResponse {
+	return fabmonitoring.ItemsClientGetMonitoringDefinitionResponse{
 		Definition: entity,
 	}
 }
 
 // UpdateDefinition implements concreteDefinitionOperations.
-func (o *operationsMonitoring) UpdateDefinition(_ *fabcore.ItemDefinition, data fabcore.UpdateItemDefinitionRequest) *fabcore.ItemDefinition {
+func (o *operationsMonitoring) UpdateDefinition(_ *fabmonitoring.PublicDefinition, data fabmonitoring.UpdateMonitoringDefinitionRequest) *fabmonitoring.PublicDefinition {
 	return data.Definition
 }
 
@@ -150,22 +133,17 @@ func configureMonitoring(server *fakeServer) fabmonitoring.Monitoring {
 			fabmonitoring.UpdateMonitoringRequest]
 	}
 	type concreteDefinitionOperations interface {
-		definitionOperationsNonLROCreation[
-			fabcore.ItemDefinition,
-			fabcore.UpdateItemDefinitionRequest,
-			fabcore.ItemsClientGetItemDefinitionResponse,
-			fabcore.ItemsClientUpdateItemDefinitionResponse]
+		definitionOperations[
+			fabmonitoring.PublicDefinition,
+			fabmonitoring.CreateMonitoringRequest,
+			fabmonitoring.UpdateMonitoringDefinitionRequest,
+			fabmonitoring.ItemsClientGetMonitoringDefinitionResponse,
+			fabmonitoring.ItemsClientUpdateMonitoringDefinitionResponse]
 	}
 
-	operations := &operationsMonitoring{
-		collectionStates: make(map[string]fabmonitoring.DataCollectionState),
-	}
-
-	var entityOperations concreteEntityOperations = operations
-
-	var definitionOperations concreteDefinitionOperations = operations
-
-	var converter itemConverter[fabmonitoring.Monitoring] = operations
+	var entityOperations concreteEntityOperations = &operationsMonitoring{}
+	var definitionOperations concreteDefinitionOperations = &operationsMonitoring{}
+	var converter itemConverter[fabmonitoring.Monitoring] = &operationsMonitoring{}
 
 	handler := newTypedHandlerWithConverter(server, entityOperations, converter)
 
@@ -178,41 +156,14 @@ func configureMonitoring(server *fakeServer) fabmonitoring.Monitoring {
 		&server.ServerFactory.Monitoring.ItemsServer.NewListMonitoringItemsPager,
 		&server.ServerFactory.Monitoring.ItemsServer.DeleteMonitoring,
 	)
-	configureDefinitionsNonLROCreation(
+	configureDefinitions(
 		handler,
+		entityOperations,
 		definitionOperations,
-		&server.ServerFactory.Core.ItemsServer.BeginGetItemDefinition,
-		&server.ServerFactory.Core.ItemsServer.BeginUpdateItemDefinition,
+		&server.ServerFactory.Monitoring.ItemsServer.BeginCreateMonitoring,
+		&server.ServerFactory.Monitoring.ItemsServer.BeginGetMonitoringDefinition,
+		&server.ServerFactory.Monitoring.ItemsServer.BeginUpdateMonitoringDefinition,
 	)
-
-	server.ServerFactory.Monitoring.DataCollectionServer.Enable = func(_ context.Context, workspaceID, monitoringID string, _ *fabmonitoring.DataCollectionClientEnableOptions) (azfake.Responder[fabmonitoring.DataCollectionClientEnableResponse], azfake.ErrorResponder) {
-		var resp azfake.Responder[fabmonitoring.DataCollectionClientEnableResponse]
-
-		var errResp azfake.ErrorResponder
-
-		err := operations.setCollectionState(handler, workspaceID, monitoringID, fabmonitoring.DataCollectionStateEnabled)
-		if err != nil {
-			errResp.SetError(err)
-		} else {
-			resp.SetResponse(http.StatusOK, fabmonitoring.DataCollectionClientEnableResponse{}, nil)
-		}
-
-		return resp, errResp
-	}
-	server.ServerFactory.Monitoring.DataCollectionServer.Disable = func(_ context.Context, workspaceID, monitoringID string, _ *fabmonitoring.DataCollectionClientDisableOptions) (azfake.Responder[fabmonitoring.DataCollectionClientDisableResponse], azfake.ErrorResponder) {
-		var resp azfake.Responder[fabmonitoring.DataCollectionClientDisableResponse]
-
-		var errResp azfake.ErrorResponder
-
-		err := operations.setCollectionState(handler, workspaceID, monitoringID, fabmonitoring.DataCollectionStateDisabled)
-		if err != nil {
-			errResp.SetError(err)
-		} else {
-			resp.SetResponse(http.StatusOK, fabmonitoring.DataCollectionClientDisableResponse{}, nil)
-		}
-
-		return resp, errResp
-	}
 
 	return fabmonitoring.Monitoring{}
 }
@@ -224,9 +175,9 @@ func NewRandomMonitoring() fabmonitoring.Monitoring {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabmonitoring.ItemTypeMonitoring),
+		Type:        new(fabmonitoring.ItemTypeMonitoring),
 		Properties: &fabmonitoring.Properties{
-			DataCollectionState: to.Ptr(fabmonitoring.DataCollectionStateDisabled),
+			DataCollectionState: new(fabmonitoring.DataCollectionStateDisabled),
 		},
 	}
 }
@@ -236,23 +187,4 @@ func NewRandomMonitoringWithWorkspace(workspaceID string) fabmonitoring.Monitori
 	result.WorkspaceID = &workspaceID
 
 	return result
-}
-
-func (o *operationsMonitoring) setCollectionState(handler *typedHandler[fabmonitoring.Monitoring], workspaceID, monitoringID string, state fabmonitoring.DataCollectionState) error {
-	id := generateID(workspaceID, monitoringID)
-	if !handler.Contains(id) {
-		return fabfake.SetResponseError(http.StatusNotFound, "ItemNotFound", "Monitoring item not found")
-	}
-
-	if entity := handler.getPointer(id); entity != nil {
-		entity.Properties = &fabmonitoring.Properties{DataCollectionState: new(state)}
-		handler.Upsert(*entity)
-	} else {
-		// Keep Core-created items in the Core store so later metadata updates retain their type.
-		o.collectionStatesMu.Lock()
-		o.collectionStates[id] = state
-		o.collectionStatesMu.Unlock()
-	}
-
-	return nil
 }

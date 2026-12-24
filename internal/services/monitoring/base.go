@@ -21,7 +21,7 @@ var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	Type:           "monitoring",
 	Names:          "Monitoring Items",
 	Types:          "monitoring_items",
-	DocsURL:        ItemDefinitionPathDocsURL,
+	DocsURL:        "https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition",
 	IsPreview:      true,
 	IsSPNSupported: true,
 }
@@ -29,7 +29,7 @@ var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 var itemDefinitionFormats = []fabricitem.DefinitionFormat{ //nolint:gochecknoglobals
 	{
 		Type:  fabricitem.DefinitionFormatDefault,
-		API:   "MonitoringV1",
+		API:   "",
 		Paths: []string{"MonitoringProperties.json"},
 	},
 }

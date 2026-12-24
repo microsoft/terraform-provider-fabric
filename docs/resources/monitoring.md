@@ -6,7 +6,6 @@ description: |-
   The Monitoring resource allows you to manage a Fabric Monitoring https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/monitoring-definition.
   -> This resource supports Service Principal authentication.
   ~> This resource is in preview. To access it, you must explicitly enable the preview mode in the provider level configuration.
-  Defining routing does not enable collection. Use fabric_monitoring_data_collection to manage collection separately. Once configured, the Eventhouse destination mode and Linked parent reference cannot be changed or removed; an enabled Operations Agent cannot be disabled.
 ---
 
 # fabric_monitoring (Resource)
@@ -17,16 +16,35 @@ The Monitoring resource allows you to manage a Fabric [Monitoring](https://learn
 
 ~> This resource is in **preview**. To access it, you must explicitly enable the `preview` mode in the provider level configuration.
 
-Defining routing does not enable collection. Use `fabric_monitoring_data_collection` to manage collection separately. Once configured, the Eventhouse destination mode and Linked parent reference cannot be changed or removed; an enabled Operations Agent cannot be disabled.
+## Data collection
+
+The definition describes what to collect and where to send it. It does not start data collection. Use the `fabric_monitoring_data_collection` resource to enable or disable it.
+
+## Definition changes
+
+Fabric rejects some changes after they are configured, and Terraform reports the error during apply:
+
+- The Eventhouse destination mode and the parent Monitoring item of a `Linked` destination cannot be changed or removed.
+- The Operations Agent can be enabled later, but once enabled it cannot be disabled or removed.
+
+To make one of these changes, replace the Monitoring item. To stop managing the definition without changing it in Fabric, remove both `definition` and `format`.
 
 ## Example Usage
 
 ```terraform
+# Example 1 - Item without definition
 resource "fabric_monitoring" "example" {
-  display_name = "WorkspaceMonitoring"
-  description  = "Workspace diagnostic collection configuration"
+  display_name = "example"
   workspace_id = "00000000-0000-0000-0000-000000000000"
-  format       = "Default"
+}
+
+# Example 2 - Item with definition bootstrapping only
+resource "fabric_monitoring" "example_definition_bootstrap" {
+  display_name              = "example"
+  description               = "example with definition bootstrapping"
+  workspace_id              = "00000000-0000-0000-0000-000000000000"
+  definition_update_enabled = false
+  format                    = "Default"
   definition = {
     "MonitoringProperties.json" = {
       source = "${path.module}/MonitoringProperties.json"
@@ -34,11 +52,59 @@ resource "fabric_monitoring" "example" {
   }
 }
 
-# Defining routing does not enable collection.
-resource "fabric_monitoring_data_collection" "example" {
-  workspace_id  = fabric_monitoring.example.workspace_id
-  monitoring_id = fabric_monitoring.example.id
-  enabled       = true
+# Example 3 - Item with definition update when source or tokens changed
+resource "fabric_monitoring" "example_definition_update" {
+  display_name = "example"
+  description  = "example with definition update when source or tokens changed"
+  workspace_id = "00000000-0000-0000-0000-000000000000"
+  format       = "Default"
+  definition = {
+    "MonitoringProperties.json" = {
+      source = "${path.module}/MonitoringProperties.json"
+      tokens = {
+        "MyValue1" = "my value 1"
+        "MyValue2" = "my value 2"
+      }
+    }
+  }
+}
+
+# Example 4 - Item with custom tokens delimiter
+resource "fabric_monitoring" "example_custom_delimiter" {
+  display_name = "example"
+  description  = "example with custom tokens delimiter"
+  workspace_id = "00000000-0000-0000-0000-000000000000"
+  format       = "Default"
+  definition = {
+    "MonitoringProperties.json" = {
+      source           = "${path.module}/MonitoringProperties.json"
+      tokens_delimiter = "{{}}"
+      tokens = {
+        "Key" = "Value"
+      }
+    }
+  }
+}
+
+# Example 5 - Item with parameters processing mode
+resource "fabric_monitoring" "example_parameters" {
+  display_name = "example"
+  description  = "example with parameters processing mode"
+  workspace_id = "00000000-0000-0000-0000-000000000000"
+  format       = "Default"
+  definition = {
+    "MonitoringProperties.json" = {
+      source          = "${path.module}/MonitoringProperties.json"
+      processing_mode = "Parameters"
+      parameters = [
+        {
+          type  = "TextReplace"
+          find  = "Key"
+          value = "Value"
+        }
+      ]
+    }
+  }
 }
 ```
 
@@ -47,7 +113,7 @@ resource "fabric_monitoring_data_collection" "example" {
 
 ### Required
 
-- `display_name` (String) The Monitoring display name: 2 to 128 ASCII letters, digits, underscores, periods or hyphens. Spaces and leading or trailing double underscores are not allowed.
+- `display_name` (String) The Monitoring display name.
 - `workspace_id` (String) The Workspace ID.
 
 ### Optional
@@ -113,7 +179,7 @@ Optional:
 
 Read-Only:
 
-- `data_collection_state` (String) The observed data collection state. Manage enablement separately with `fabric_monitoring_data_collection`; changing the definition does not enable collection.
+- `data_collection_state` (String) The data collection state of the Monitoring item. Use the `fabric_monitoring_data_collection` resource to change it. Possible values: `Disabled`, `Enabled`.
 
 ## Import
 
@@ -122,6 +188,6 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-# terraform import fabric_monitoring.example "<WorkspaceID>/MonitoringID"
+# terraform import fabric_monitoring.example "<WorkspaceID>/<MonitoringID>"
 terraform import fabric_monitoring.example "00000000-0000-0000-0000-000000000000/11111111-1111-1111-1111-111111111111"
 ```

@@ -1,0 +1,5 @@
+kind: added
+body: Added `fabric_monitoring`, `fabric_monitoring_items` and `fabric_monitoring_data_collection` data sources
+time: 2026-12-24T16:10:01.0000000+02:00
+custom:
+    Issue: "1153"

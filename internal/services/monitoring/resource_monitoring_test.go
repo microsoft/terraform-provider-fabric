@@ -10,8 +10,11 @@ import (
 	"testing"
 
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
@@ -28,8 +31,31 @@ var testHelperLocals = at.CompileLocalsConfig(map[string]any{
 var testHelperDefinition = map[string]any{
 	`"MonitoringProperties.json"`: map[string]any{
 		"source": "${local.path}/MonitoringProperties.json.tmpl",
+		"tokens": map[string]any{
+			"CustomEndpointEnabled": "false",
+		},
 	},
 }
+
+var testHelperDefinitionUpdated = map[string]any{
+	`"MonitoringProperties.json"`: map[string]any{
+		"source": "${local.path}/MonitoringProperties.json.tmpl",
+		"tokens": map[string]any{
+			"CustomEndpointEnabled": "true",
+		},
+	},
+}
+
+const testHelperDefinitionDataSource = `
+data "fabric_monitoring" "test" {
+  id                = fabric_monitoring.test.id
+  workspace_id      = fabric_monitoring.test.workspace_id
+  format            = "Default"
+  output_definition = true
+
+  depends_on = [fabric_monitoring.test]
+}
+`
 
 func TestUnit_MonitoringResource_Attributes(t *testing.T) {
 	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakes.FakeServer.ServerFactory, nil, []resource.TestStep{
@@ -111,6 +137,23 @@ func TestUnit_MonitoringResource_Attributes(t *testing.T) {
 				),
 			),
 			ExpectError: regexp.MustCompile(`The argument "display_name" is required, but no definition was found.`),
+		},
+		// error - invalid format
+		{
+			ResourceName: testResourceItemFQN,
+			Config: at.JoinConfigs(
+				testHelperLocals,
+				at.CompileConfig(
+					testResourceItemHeader,
+					map[string]any{
+						"workspace_id": "00000000-0000-0000-0000-000000000000",
+						"display_name": "test",
+						"format":       "MonitoringV1",
+						"definition":   testHelperDefinition,
+					},
+				),
+			),
+			ExpectError: regexp.MustCompile(`Attribute format value must be one of: \["Default"\]`),
 		},
 	}))
 }
@@ -205,6 +248,8 @@ func TestUnit_MonitoringResource_CRUD(t *testing.T) {
 	fakes.FakeServer.Upsert(entityAfter)
 	fakes.FakeServer.Upsert(fakes.NewRandomMonitoringWithWorkspace(workspaceID))
 
+	definitionContent := statecheck.CompareValue(compare.ValuesDiffer())
+
 	resource.Test(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakes.FakeServer.ServerFactory, nil, []resource.TestStep{
 		// error - create - existing entity
 		{
@@ -238,6 +283,7 @@ func TestUnit_MonitoringResource_CRUD(t *testing.T) {
 						"definition":   testHelperDefinition,
 					},
 				),
+				testHelperDefinitionDataSource,
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttrPtr(testResourceItemFQN, "display_name", entityBefore.DisplayName),
@@ -245,6 +291,9 @@ func TestUnit_MonitoringResource_CRUD(t *testing.T) {
 				resource.TestCheckResourceAttrPtr(testResourceItemFQN, "folder_id", entityBefore.FolderID),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "properties.data_collection_state", "Disabled"),
 			),
+			ConfigStateChecks: []statecheck.StateCheck{
+				definitionContent.AddStateValue(testDataSourceItemFQN, tfjsonpath.New("definition").AtMapKey("MonitoringProperties.json").AtMapKey("content")),
+			},
 		},
 		// Update and Read
 		{
@@ -259,9 +308,10 @@ func TestUnit_MonitoringResource_CRUD(t *testing.T) {
 						"description":  *entityAfter.Description,
 						"folder_id":    *entityBefore.FolderID,
 						"format":       "Default",
-						"definition":   testHelperDefinition,
+						"definition":   testHelperDefinitionUpdated,
 					},
 				),
+				testHelperDefinitionDataSource,
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttrPtr(testResourceItemFQN, "display_name", entityAfter.DisplayName),
@@ -270,6 +320,9 @@ func TestUnit_MonitoringResource_CRUD(t *testing.T) {
 				resource.TestCheckResourceAttr(testResourceItemFQN, "definition_update_enabled", "true"),
 				resource.TestCheckResourceAttr(testResourceItemFQN, "properties.data_collection_state", "Disabled"),
 			),
+			ConfigStateChecks: []statecheck.StateCheck{
+				definitionContent.AddStateValue(testDataSourceItemFQN, tfjsonpath.New("definition").AtMapKey("MonitoringProperties.json").AtMapKey("content")),
+			},
 		},
 		// Delete testing automatically occurs in TestCase
 	}))
@@ -337,6 +390,8 @@ func TestAcc_MonitoringDefinitionResource_CRUD(t *testing.T) {
 	entityUpdateDisplayName := testhelp.RandomName()
 	entityUpdateDescription := testhelp.RandomName()
 
+	definitionContent := statecheck.CompareValue(compare.ValuesDiffer())
+
 	resource.Test(t, testhelp.NewTestAccCase(t, &testResourceItemFQN, nil, []resource.TestStep{
 		// Create and Read
 		{
@@ -352,6 +407,7 @@ func TestAcc_MonitoringDefinitionResource_CRUD(t *testing.T) {
 						"definition":   testHelperDefinition,
 					},
 				),
+				testHelperDefinitionDataSource,
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceItemFQN, "display_name", entityCreateDisplayName),
@@ -359,6 +415,9 @@ func TestAcc_MonitoringDefinitionResource_CRUD(t *testing.T) {
 				resource.TestCheckResourceAttr(testResourceItemFQN, "definition_update_enabled", "true"),
 				resource.TestCheckResourceAttrSet(testResourceItemFQN, "properties.data_collection_state"),
 			),
+			ConfigStateChecks: []statecheck.StateCheck{
+				definitionContent.AddStateValue(testDataSourceItemFQN, tfjsonpath.New("definition").AtMapKey("MonitoringProperties.json").AtMapKey("content")),
+			},
 		},
 		// Update and Read
 		{
@@ -372,9 +431,10 @@ func TestAcc_MonitoringDefinitionResource_CRUD(t *testing.T) {
 						"display_name": entityUpdateDisplayName,
 						"description":  entityUpdateDescription,
 						"format":       "Default",
-						"definition":   testHelperDefinition,
+						"definition":   testHelperDefinitionUpdated,
 					},
 				),
+				testHelperDefinitionDataSource,
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testResourceItemFQN, "display_name", entityUpdateDisplayName),
@@ -382,6 +442,9 @@ func TestAcc_MonitoringDefinitionResource_CRUD(t *testing.T) {
 				resource.TestCheckResourceAttr(testResourceItemFQN, "definition_update_enabled", "true"),
 				resource.TestCheckResourceAttrSet(testResourceItemFQN, "properties.data_collection_state"),
 			),
+			ConfigStateChecks: []statecheck.StateCheck{
+				definitionContent.AddStateValue(testDataSourceItemFQN, tfjsonpath.New("definition").AtMapKey("MonitoringProperties.json").AtMapKey("content")),
+			},
 		},
 	},
 	))

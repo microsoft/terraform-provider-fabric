@@ -68,4 +68,4 @@ Read-Only:
 
 Read-Only:
 
-- `data_collection_state` (String) The observed data collection state of the Monitoring item.
+- `data_collection_state` (String) The data collection state of the Monitoring item. Possible values: `Disabled`, `Enabled`.
