@@ -104,7 +104,7 @@ func itemSchema() superschema.Schema {
 				Resource: &schemaR.BoolAttribute{
 					MarkdownDescription: "Whether to replace a Policy Set that this resource does not manage when it is active on the capacity. " +
 						"When `false`, the activation fails if there is such a Policy Set. " +
-						"The Policy Set that this resource activated can always be replaced by changing `policy_set_id`.",
+						"The Policy Set that this resource activated can be replaced by changing `policy_set_id`, as long as it still exists.",
 					Optional: true,
 					Computed: true,
 					Default:  booldefault.StaticBool(false),

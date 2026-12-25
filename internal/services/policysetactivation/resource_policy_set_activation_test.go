@@ -285,13 +285,11 @@ func TestUnit_PolicySetActivationResource_ImportState(t *testing.T) {
 	}))
 }
 
-// TestUnit_PolicySetActivationResource_PolicySetReplacement checks the documented behavior when an active fabric_policy_set is replaced.
-func TestUnit_PolicySetActivationResource_PolicySetReplacement(t *testing.T) {
-	const deletePolicySetCall = "delete policy set"
+const deletePolicySetCall = "delete policy set"
 
-	capacityID := testhelp.RandomUUID()
-	fake := newFakeActivations()
-
+// newPolicySetServer returns a fake server that supports fabric_policy_set and records its deletion.
+// Tests that use it must not be parallel, because it writes to the shared FakeServer store, which has no locking.
+func newPolicySetServer(fake *fakeActivations) *fabfake.ServerFactory {
 	server := *fakes.FakeServer.ServerFactory
 	fake.configure(&server)
 
@@ -304,6 +302,14 @@ func TestUnit_PolicySetActivationResource_PolicySetReplacement(t *testing.T) {
 
 		return deleteItem(ctx, workspaceID, itemID, options)
 	}
+
+	return &server
+}
+
+// TestUnit_PolicySetActivationResource_PolicySetReplacement checks the documented behavior when an active fabric_policy_set is replaced.
+func TestUnit_PolicySetActivationResource_PolicySetReplacement(t *testing.T) {
+	capacityID := testhelp.RandomUUID()
+	fake := newFakeActivations()
 
 	config := func(workspaceID string, createBeforeDestroy, allowReplace bool) string {
 		return fmt.Sprintf(`
@@ -345,8 +351,7 @@ resource "fabric_policy_set_activation" "test" {
 
 	firstWorkspaceID, secondWorkspaceID, thirdWorkspaceID := testhelp.RandomUUID(), testhelp.RandomUUID(), testhelp.RandomUUID()
 
-	// Not parallel, because it writes to the shared FakeServer store, which has no locking.
-	resource.Test(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, &server, nil, []resource.TestStep{
+	resource.Test(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, newPolicySetServer(fake), nil, []resource.TestStep{
 		{
 			Config: config(firstWorkspaceID, true, false),
 			Check: checkActive(func(policySetID string) []string {
@@ -385,6 +390,66 @@ resource "fabric_policy_set_activation" "test" {
 			}),
 		},
 	}))
+}
+
+// TestUnit_PolicySetActivationResource_PolicySetRemoval checks the documented behavior when the activation switches to
+// another fabric_policy_set and the active one is removed.
+func TestUnit_PolicySetActivationResource_PolicySetRemoval(t *testing.T) {
+	workspaceID, capacityID := testhelp.RandomUUID(), testhelp.RandomUUID()
+	fake := newFakeActivations()
+
+	config := func(active string, policySets ...string) string {
+		var result strings.Builder
+
+		for _, name := range policySets {
+			fmt.Fprintf(&result, `
+resource "fabric_policy_set" %[1]q {
+  display_name = "%[1]s_%[2]s"
+  workspace_id = %[2]q
+  configuration = {
+    scope = {
+      type = "Capacity"
+    }
+  }
+}
+`, name, workspaceID)
+		}
+
+		fmt.Fprintf(&result, `
+resource "fabric_policy_set_activation" "test" {
+  workspace_id  = %q
+  policy_set_id = fabric_policy_set.%s.id
+  scope_type    = "Capacity"
+  capacity_id   = %q
+}
+`, workspaceID, active, capacityID)
+
+		return result.String()
+	}
+
+	resource.Test(t, testhelp.NewTestUnitCase(t, nil, newPolicySetServer(fake), nil, []resource.TestStep{
+		{
+			Config: config("first", "first"),
+		},
+		// Switching first and removing the old policy set later works
+		{
+			Config: config("second", "first", "second"),
+		},
+		{
+			Config: config("second", "second"),
+		},
+		// error - removing the active policy set in the same apply deletes it before the switch
+		{
+			PreConfig: func() {
+				require.NotEmpty(t, fake.activeID(capacityID))
+				fake.takeWrites()
+			},
+			Config:      config("third", "third"),
+			ExpectError: regexp.MustCompile(`EntityConflict`),
+		},
+	}))
+
+	require.Equal(t, deletePolicySetCall, fake.takeWrites()[0])
 }
 
 // activationHarness calls the resource directly. Terraform refreshes the state before it applies,

@@ -16,15 +16,21 @@ description: |-
 - Only one Policy Set can be active on a capacity, and a Policy Set can be active on only one capacity at a time.
 - Changes to the enforcement can take up to 15 minutes to take effect.
 - By default, the activation fails if another Policy Set is already active on the capacity. Set `allow_replace = true` to replace it.
-- Changing `policy_set_id` activates the new Policy Set directly over the one that this resource activated, so the capacity is not left without an active Policy Set. This does not need `allow_replace`.
+- Changing `policy_set_id` activates the new Policy Set directly over the one that this resource activated, so the capacity is not left without an active Policy Set. This does not need `allow_replace`, as long as the old Policy Set still exists.
 - Changing `capacity_id` deactivates the Policy Set on the old capacity and then activates it on the new one.
 - If the Policy Set is deactivated or replaced outside of Terraform, the next plan proposes to activate it again.
 
-## Replacing an active Policy Set
+## Replacing or removing an active Policy Set
 
-If Terraform has to replace the `fabric_policy_set` itself, for example because its `workspace_id` changes, set `create_before_destroy = true` in the `lifecycle` block of the `fabric_policy_set`. Terraform then activates the new Policy Set before it deletes the old one. If the new Policy Set stays in the same workspace, it also needs a different `display_name`, because both exist at the same time.
+By default, Terraform deletes a `fabric_policy_set` before it updates the activation that uses it. This happens when the `fabric_policy_set` has to be replaced, for example because its `workspace_id` changes, and when you remove it in the same apply that points the activation to another Policy Set.
 
-~> Without `create_before_destroy`, Terraform deletes the old Policy Set while it is still active. Fabric then rejects the new activation with an `EntityConflict` error, although no Policy Set is active, and the capacity is left without enforcement. To recover, set `allow_replace = true` and apply again.
+~> If the old Policy Set is deleted while it is still active, Fabric rejects the new activation with an `EntityConflict` error unless `allow_replace = true`, and the capacity is left without enforcement. To recover, set `allow_replace = true` and apply again.
+
+To avoid this:
+
+- Set `create_before_destroy = true` in the `lifecycle` block of the `fabric_policy_set`. Terraform then activates the new Policy Set before it deletes the old one. This setting must already be applied before you remove the `fabric_policy_set` from the configuration.
+- If a replaced Policy Set stays in the same workspace, also change its `display_name`, because both exist at the same time.
+- To switch to another `fabric_policy_set` without this setting, point the activation to the new one in one apply, and remove the old one in a later apply.
 
 Do not set `create_before_destroy` on `fabric_policy_set_activation` itself, or on a resource that depends on it, because Terraform then applies it to the activation too. Replacing the activation of the same Policy Set, for example to change `capacity_id`, then fails, because Fabric does not activate a Policy Set that is already active. The current activation stays in place.
 
