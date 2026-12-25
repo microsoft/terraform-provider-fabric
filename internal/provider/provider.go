@@ -94,6 +94,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/orgappaudience"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/paginatedreport"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/plan"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/policyset"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/report"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodel"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/semanticmodelconnectionbinding"
@@ -522,6 +523,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		activator.NewResourceActivator,
 		paginatedreport.NewResourcePaginatedReport,
 		plan.NewResourcePlan,
+		func() resource.Resource { return policyset.NewResourcePolicySet(ctx) },
 		report.NewResourceReport,
 		semanticmodel.NewResourceSemanticModel,
 		semanticmodelconnectionbinding.NewResourceSemanticModelConnectionBinding,
@@ -659,6 +661,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		paginatedreport.NewDataSourcePaginatedReports,
 		plan.NewDataSourcePlan,
 		plan.NewDataSourcePlans,
+		func() datasource.DataSource { return policyset.NewDataSourcePolicySet(ctx) },
+		func() datasource.DataSource { return policyset.NewDataSourcePolicySets(ctx) },
 		shortcut.NewDataSourceShortcut,
 		shortcut.NewDataSourceShortcuts,
 		tags.NewDataSourceTags,

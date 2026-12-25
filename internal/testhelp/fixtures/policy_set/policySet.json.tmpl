@@ -1,0 +1,30 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/policySet/definition/1.0.0/schema.json",
+  "properties": {
+    "scope": {
+      "type": "Capacity"
+    }
+  },
+  "policyRules": [
+    {
+      "displayName": "{{ .RULE_NAME }}",
+      "description": "Allow creation of selected item types.",
+      "policy": "ItemCreation",
+      "conditions": [
+        {
+          "type": "Dynamic",
+          "targetProperty": "item.type",
+          "predicate": {
+            "operator": "AnyOf",
+            "values": ["Notebook", "{{ .ITEM_TYPE }}"]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "Allow"
+        }
+      ]
+    }
+  ]
+}
