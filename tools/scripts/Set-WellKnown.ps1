@@ -305,6 +305,9 @@ function Set-FabricItem {
     'Plan' {
       $itemEndpoint = 'plans'
     }
+    'PolicySet' {
+      $itemEndpoint = 'policySets'
+    }
     'Reflex' {
       $itemEndpoint = 'reflexes'
     }
@@ -1432,6 +1435,7 @@ $itemNaming = @{
   'Shortcut'                        = 'srt'
   'PaginatedReport'                 = 'prpt'
   'Plan'                            = 'plan'
+  'PolicySet'                       = 'pset'
   'Reflex'                          = 'rx'
   'Report'                          = 'rpt'
   'SemanticModel'                   = 'sm'
@@ -1760,6 +1764,33 @@ $wellKnown['KQLDatabase'] = @{
   id          = $kqlDatabase.id
   displayName = $kqlDatabase.displayName
   description = $kqlDatabase.description
+}
+
+# Create PolicySet (preview) if not exists
+# NEVER activate this policy set or add rules to it: activation enforces its rules on the whole shared capacity and could block item creation.
+# The tenant setting is matched by its documented title because its settingName is not documented.
+# Creation is skipped unless the setting is confirmed enabled, because a failed request stops the whole script.
+$policySetUnsupportedRegions = @('West Europe', 'North Europe', 'West US')
+$policySetTenantSettings = (Invoke-FabricRest -Method 'GET' -Endpoint 'admin/tenantSettings').Response.value | Where-Object { $_.title -eq 'Policies (preview)' }
+if ($capacity.region -in $policySetUnsupportedRegions) {
+  Write-Log -Message "Fabric policies are not supported in the '$($capacity.region)' capacity region. Skipping PolicySet creation; the PolicySet acceptance tests that use this fixture will fail. Please use a capacity in a supported region." -Level 'WARN'
+}
+elseif ($policySetTenantSettings.enabled -ne $true) {
+  Write-Log -Message "The 'Policies (preview)' tenant setting is disabled or was not found by title. Skipping PolicySet creation; the PolicySet acceptance tests that use this fixture will fail until it is enabled. Please enable the 'Policies (preview)' tenant setting manually in the Fabric Admin Portal and re-run the script. If it is already enabled, check that its title has not changed." -Level 'WARN'
+}
+else {
+  $displayNameTemp = "${displayName}_$($itemNaming['PolicySet'])"
+  $creationPayload = @{
+    scope = @{
+      type = 'Capacity'
+    }
+  }
+  $policySet = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'PolicySet' -CreationPayload $creationPayload
+  $wellKnown['PolicySet'] = @{
+    id          = $policySet.id
+    displayName = $policySet.displayName
+    description = $policySet.description
+  }
 }
 
 # Create Lakehouse in WorkspaceRS for fabric_shortcut resource acc tests

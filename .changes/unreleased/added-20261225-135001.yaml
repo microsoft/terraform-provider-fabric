@@ -1,0 +1,5 @@
+kind: added
+body: Added `fabric_policy_set` and `fabric_policy_sets` data sources
+time: 2026-12-25T13:50:00.0000000+02:00
+custom:
+    Issue: "1222"
