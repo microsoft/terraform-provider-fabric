@@ -1,0 +1,5 @@
+kind: added
+body: Added `fabric_policy_set` resource
+time: 2026-12-25T13:50:00.0000000+02:00
+custom:
+    Issue: "1221"
