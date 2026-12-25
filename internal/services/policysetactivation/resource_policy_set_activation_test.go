@@ -192,7 +192,7 @@ func TestUnit_PolicySetActivationResource_CreateConflict(t *testing.T) {
 		// error - another policy set is active
 		{
 			Config:      testHelperConfig(workspaceID, policySetID, capacityID, nil),
-			ExpectError: regexp.MustCompile(`PolicySetActivationConflict`),
+			ExpectError: regexp.MustCompile(`EntityConflict`),
 		},
 		// allow_replace replaces it
 		{
@@ -232,7 +232,7 @@ func TestUnit_PolicySetActivationResource_Drift(t *testing.T) {
 			},
 			Config:           config,
 			ConfigPlanChecks: testHelperExpectAction(plancheck.ResourceActionCreate),
-			ExpectError:      regexp.MustCompile(`PolicySetActivationConflict`),
+			ExpectError:      regexp.MustCompile(`EntityConflict`),
 		},
 	}))
 
@@ -285,32 +285,31 @@ func TestUnit_PolicySetActivationResource_ImportState(t *testing.T) {
 	}))
 }
 
-// TestUnit_PolicySetActivationResource_PolicySetReplacement checks the documented order when an active fabric_policy_set is replaced.
+// TestUnit_PolicySetActivationResource_PolicySetReplacement checks the documented behavior when an active fabric_policy_set is replaced.
 func TestUnit_PolicySetActivationResource_PolicySetReplacement(t *testing.T) {
 	const deletePolicySetCall = "delete policy set"
 
-	for _, createBeforeDestroy := range []bool{false, true} {
-		t.Run(fmt.Sprintf("create_before_destroy=%t", createBeforeDestroy), func(t *testing.T) {
-			capacityID := testhelp.RandomUUID()
-			fake := newFakeActivations()
+	capacityID := testhelp.RandomUUID()
+	fake := newFakeActivations()
 
-			server := *fakes.FakeServer.ServerFactory
-			fake.configure(&server)
+	server := *fakes.FakeServer.ServerFactory
+	fake.configure(&server)
 
-			deleteItem := server.Core.ItemsServer.DeleteItem
-			server.Core.ItemsServer.DeleteItem = func(
-				ctx context.Context, workspaceID, itemID string, options *fabcore.ItemsClientDeleteItemOptions,
-			) (azfake.Responder[fabcore.ItemsClientDeleteItemResponse], azfake.ErrorResponder) {
-				fake.record(deletePolicySetCall)
+	deleteItem := server.Core.ItemsServer.DeleteItem
+	server.Core.ItemsServer.DeleteItem = func(
+		ctx context.Context, workspaceID, itemID string, options *fabcore.ItemsClientDeleteItemOptions,
+	) (azfake.Responder[fabcore.ItemsClientDeleteItemResponse], azfake.ErrorResponder) {
+		fake.record(deletePolicySetCall)
+		fake.deletePolicySet(itemID)
 
-				return deleteItem(ctx, workspaceID, itemID, options)
-			}
+		return deleteItem(ctx, workspaceID, itemID, options)
+	}
 
-			config := func() string {
-				return fmt.Sprintf(`
+	config := func(workspaceID string, createBeforeDestroy, allowReplace bool) string {
+		return fmt.Sprintf(`
 resource "fabric_policy_set" "test" {
-  display_name = %q
-  workspace_id = %q
+  display_name = "test_%[1]s"
+  workspace_id = %[1]q
   configuration = {
     scope = {
       type = "Capacity"
@@ -318,7 +317,7 @@ resource "fabric_policy_set" "test" {
   }
 
   lifecycle {
-    create_before_destroy = %t
+    create_before_destroy = %[2]t
   }
 }
 
@@ -326,40 +325,66 @@ resource "fabric_policy_set_activation" "test" {
   workspace_id  = fabric_policy_set.test.workspace_id
   policy_set_id = fabric_policy_set.test.id
   scope_type    = "Capacity"
-  capacity_id   = %q
+  capacity_id   = %[3]q
+  allow_replace = %[4]t
 }
-`, testhelp.RandomName(), testhelp.RandomUUID(), createBeforeDestroy, capacityID)
+`, workspaceID, createBeforeDestroy, capacityID, allowReplace)
+	}
+
+	// checkActive checks that the policy set in the state is active and that these calls were made.
+	checkActive := func(expected func(policySetID string) []string) resource.TestCheckFunc {
+		return func(state *terraform.State) error {
+			policySetID := state.RootModule().Resources[testResourceItemFQN].Primary.Attributes["policy_set_id"]
+			if fake.activeID(capacityID) != policySetID {
+				return errors.New("the policy set in the state is not active")
 			}
 
-			// Not parallel, because both cases write to the shared FakeServer store, which has no locking.
-			resource.Test(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, &server, nil, []resource.TestStep{
-				{
-					Config: config(),
-				},
-				{
-					PreConfig: func() {
-						fake.takeWrites()
-					},
-					Config:           config(),
-					ConfigPlanChecks: testHelperExpectAction(plancheck.ResourceActionUpdate),
-					Check: func(state *terraform.State) error {
-						newID := state.RootModule().Resources[testResourceItemFQN].Primary.Attributes["policy_set_id"]
-
-						expected := []string{deletePolicySetCall, activateCall(newID, capacityID, true)}
-						if createBeforeDestroy {
-							expected = []string{activateCall(newID, capacityID, true), deletePolicySetCall}
-						}
-
-						if fake.activeID(capacityID) != newID {
-							return errors.New("the new policy set is not active")
-						}
-
-						return testHelperCheckWrites(fake, expected...)(state)
-					},
-				},
-			}))
-		})
+			return testHelperCheckWrites(fake, expected(policySetID)...)(state)
+		}
 	}
+
+	firstWorkspaceID, secondWorkspaceID, thirdWorkspaceID := testhelp.RandomUUID(), testhelp.RandomUUID(), testhelp.RandomUUID()
+
+	// Not parallel, because it writes to the shared FakeServer store, which has no locking.
+	resource.Test(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, &server, nil, []resource.TestStep{
+		{
+			Config: config(firstWorkspaceID, true, false),
+			Check: checkActive(func(policySetID string) []string {
+				return []string{activateCall(policySetID, capacityID, false)}
+			}),
+		},
+		// With create_before_destroy, the new policy set is activated before the old one is deleted
+		{
+			Config:           config(secondWorkspaceID, true, false),
+			ConfigPlanChecks: testHelperExpectAction(plancheck.ResourceActionUpdate),
+			Check: checkActive(func(policySetID string) []string {
+				return []string{activateCall(policySetID, capacityID, true), deletePolicySetCall}
+			}),
+		},
+		{
+			Config: config(secondWorkspaceID, false, false),
+			Check: checkActive(func(string) []string {
+				return nil
+			}),
+		},
+		// error - without it, the old policy set is deleted first and the activation is rejected
+		{
+			Config:      config(thirdWorkspaceID, false, false),
+			ExpectError: regexp.MustCompile(`EntityConflict`),
+		},
+		// allow_replace recovers
+		{
+			PreConfig: func() {
+				require.Equal(t, deletePolicySetCall, fake.takeWrites()[0])
+				require.Empty(t, fake.activeID(capacityID))
+			},
+			Config:           config(thirdWorkspaceID, false, true),
+			ConfigPlanChecks: testHelperExpectAction(plancheck.ResourceActionCreate),
+			Check: checkActive(func(policySetID string) []string {
+				return []string{activateCall(policySetID, capacityID, true)}
+			}),
+		},
+	}))
 }
 
 // activationHarness calls the resource directly. Terraform refreshes the state before it applies,
@@ -432,7 +457,7 @@ func TestUnit_PolicySetActivationResource_UpdateDuringDrift(t *testing.T) {
 		expectNoWrite bool
 		expectError   string
 	}{
-		"foreign set, allow_replace false": {active: &foreign, expectError: "PolicySetActivationConflict"},
+		"foreign set, allow_replace false": {active: &foreign, expectError: "EntityConflict"},
 		"foreign set, allow_replace true":  {active: &foreign, allowReplace: true},
 		"no active set":                    {},
 		"permission error":                 {getErr: errForbidden(), expectNoWrite: true, expectError: "The caller is not a capacity admin"},
@@ -594,7 +619,7 @@ func TestUnit_PolicySetActivationResource_Delete(t *testing.T) {
 		},
 		"deleted in the meantime": {
 			active:           map[string]fabpolicyset.ActivePolicySetResponse{values.capacityID: managed},
-			deactivateErr:    fabfake.SetResponseError(http.StatusNotFound, "NotFound", "The PolicySet was not found"),
+			deactivateErr:    fabfake.SetResponseError(http.StatusNotFound, "ItemNotFound", "The PolicySet was not found"),
 			expectDeactivate: true,
 			expectWarning:    true,
 		},

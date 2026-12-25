@@ -34,11 +34,11 @@ This resource activates a Policy Set on a capacity, which starts the enforcement
 
 ## Replacing an active Policy Set
 
-If Terraform replaces the `fabric_policy_set` itself, for example because its `workspace_id` changes, it deletes the old Policy Set, which is still active, before it activates the new one.
+If Terraform has to replace the `fabric_policy_set` itself, for example because its `workspace_id` changes, set `create_before_destroy = true` in the `lifecycle` block of the `fabric_policy_set`. Terraform then activates the new Policy Set before it deletes the old one. If the new Policy Set stays in the same workspace, it also needs a different `display_name`, because both exist at the same time.
 
-To activate the new Policy Set first, set `create_before_destroy = true` in the `lifecycle` block of the `fabric_policy_set`. If the new Policy Set stays in the same workspace, it also needs a different `display_name`, because both exist at the same time.
+~> Without `create_before_destroy`, Terraform deletes the old Policy Set while it is still active. Fabric then rejects the new activation with an `EntityConflict` error, although no Policy Set is active, and the capacity is left without enforcement. To recover, set `allow_replace = true` and apply again.
 
-~> Do not set `create_before_destroy` on `fabric_policy_set_activation` itself, or on a resource that depends on it, because Terraform then applies it to the activation too. When such an activation is replaced, Terraform creates the new activation before it destroys the old one. If both are for the same Policy Set, this can deactivate the Policy Set that was just activated, or fail because the Policy Set is still active on the old capacity.
+Do not set `create_before_destroy` on `fabric_policy_set_activation` itself, or on a resource that depends on it, because Terraform then applies it to the activation too. Replacing the activation of the same Policy Set, for example to change `capacity_id`, then fails, because Fabric does not activate a Policy Set that is already active. The current activation stays in place.
 
 ## Example Usage
 

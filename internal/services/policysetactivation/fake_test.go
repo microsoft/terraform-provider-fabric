@@ -19,17 +19,23 @@ import (
 
 // fakeActivations models the documented rules: a capacity has at most one active policy set,
 // and a policy set is active on at most one capacity. IDs are not case-sensitive.
+// The error codes are the ones that the live API returns, which differ from the documented ones.
 type fakeActivations struct {
 	mu     sync.Mutex
 	active map[string]fabpolicyset.ActivePolicySetResponse
-	writes []string
+	// orphaned holds the capacities whose active policy set was deleted.
+	orphaned map[string]bool
+	writes   []string
 
 	getErr        error
 	deactivateErr error
 }
 
 func newFakeActivations() *fakeActivations {
-	return &fakeActivations{active: make(map[string]fabpolicyset.ActivePolicySetResponse)}
+	return &fakeActivations{
+		active:   make(map[string]fabpolicyset.ActivePolicySetResponse),
+		orphaned: make(map[string]bool),
+	}
 }
 
 func (f *fakeActivations) server() *fabfake.ServerFactory {
@@ -57,6 +63,20 @@ func (f *fakeActivations) clear(capacityID string) {
 	defer f.mu.Unlock()
 
 	delete(f.active, capacityID)
+}
+
+// deletePolicySet models the live behavior when Terraform deletes an active policy set:
+// none is active afterwards, but the capacity still rejects an activation without allowReplace.
+func (f *fakeActivations) deletePolicySet(policySetID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for capacityID, policySet := range f.active {
+		if *policySet.ID == policySetID {
+			delete(f.active, capacityID)
+			f.orphaned[capacityID] = true
+		}
+	}
 }
 
 func (f *fakeActivations) activeID(capacityID string) string {
@@ -118,16 +138,28 @@ func (f *fakeActivations) activate(
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	for otherCapacityID, policySet := range f.active {
-		activeElsewhere := otherCapacityID != capacityID && *policySet.ID == policySetID
-		capacityTaken := otherCapacityID == capacityID && *policySet.ID != policySetID && !allowReplace
-
-		if activeElsewhere || capacityTaken {
-			errResp.SetError(fabfake.SetResponseError(http.StatusConflict, "PolicySetActivationConflict", "Another activation conflicts with the request"))
-
-			return resp, errResp
+	for activeCapacityID, policySet := range f.active {
+		if *policySet.ID != policySetID {
+			continue
 		}
+
+		errorCode := "PolicySetAlreadyActive"
+		if activeCapacityID != capacityID {
+			errorCode = "PolicySetAlreadyActiveOnAnotherScope"
+		}
+
+		errResp.SetError(fabfake.SetResponseError(http.StatusBadRequest, errorCode, "The PolicySet is already active"))
+
+		return resp, errResp
 	}
+
+	if _, taken := f.active[capacityID]; (taken || f.orphaned[capacityID]) && !allowReplace {
+		errResp.SetError(fabfake.SetResponseError(http.StatusConflict, "EntityConflict", "Another PolicySet is already active"))
+
+		return resp, errResp
+	}
+
+	delete(f.orphaned, capacityID)
 
 	f.active[capacityID] = fabpolicyset.ActivePolicySetResponse{ID: &policySetID, WorkspaceID: &workspaceID}
 
@@ -186,6 +218,12 @@ func (f *fakeActivations) getActive(
 
 	if f.getErr != nil {
 		errResp.SetError(f.getErr)
+
+		return resp, errResp
+	}
+
+	if f.orphaned[strings.ToLower(capacityID)] {
+		errResp.SetError(fabfake.SetResponseError(http.StatusNotFound, "EntityNotFound", "The entity could not be found"))
 
 		return resp, errResp
 	}
