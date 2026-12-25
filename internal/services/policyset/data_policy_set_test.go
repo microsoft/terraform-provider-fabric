@@ -106,7 +106,6 @@ func TestUnit_PolicySetDataSource(t *testing.T) {
 				resource.TestCheckResourceAttrPtr(testDataSourceItemFQN, "properties.scope.id", entity.Properties.Scope.ID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", string(*entity.Properties.Scope.Type)),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.status", string(*entity.Properties.Status)),
-				resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "definition"),
 			),
 		},
 		// read by id - not found
@@ -138,7 +137,6 @@ func TestUnit_PolicySetDataSource(t *testing.T) {
 				resource.TestCheckResourceAttrPtr(testDataSourceItemFQN, "properties.scope.id", entity.Properties.Scope.ID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", string(*entity.Properties.Scope.Type)),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.status", string(*entity.Properties.Status)),
-				resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "definition"),
 			),
 		},
 		// read by name - not found
@@ -151,50 +149,6 @@ func TestUnit_PolicySetDataSource(t *testing.T) {
 				},
 			),
 			ExpectError: regexp.MustCompile(common.ErrorReadHeader),
-		},
-	}))
-}
-
-func TestUnit_PolicySetDataSource_Definition(t *testing.T) {
-	workspaceID := testhelp.RandomUUID()
-
-	resource.Test(t, testhelp.NewTestUnitCase(t, nil, fakes.FakeServer.ServerFactory, nil, []resource.TestStep{
-		// error - output_definition without format
-		{
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id":      workspaceID,
-					"id":                testhelp.RandomUUID(),
-					"output_definition": true,
-				},
-			),
-			ExpectError: regexp.MustCompile("Invalid configuration for attribute format"),
-		},
-		// read by id with definition
-		{
-			Config: at.JoinConfigs(
-				testHelperConfig(map[string]any{
-					"workspace_id": workspaceID,
-					"display_name": testhelp.RandomName(),
-					"format":       "Beta",
-					"definition":   testHelperDefinition("Allow engineering items", "Lakehouse"),
-				}),
-				at.CompileConfig(
-					testDataSourceItemHeader,
-					map[string]any{
-						"workspace_id":      workspaceID,
-						"id":                testhelp.RefByFQN(testResourceItemFQN, "id"),
-						"format":            "Beta",
-						"output_definition": true,
-					},
-				),
-			),
-			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttrPair(testDataSourceItemFQN, "id", testResourceItemFQN, "id"),
-				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", "Capacity"),
-				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "definition.policySet.json.content"),
-			),
 		},
 	}))
 }
@@ -225,7 +179,7 @@ func TestAcc_PolicySetDataSource(t *testing.T) {
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "display_name", entityDisplayName),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "description", entityDescription),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", "Capacity"),
-				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "properties.status"),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.status", "Inactive"),
 			),
 		},
 		// read by id - not found
@@ -256,7 +210,7 @@ func TestAcc_PolicySetDataSource(t *testing.T) {
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "display_name", entityDisplayName),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "description", entityDescription),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", "Capacity"),
-				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "properties.status"),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.status", "Inactive"),
 			),
 		},
 		// read by name - not found
@@ -270,23 +224,6 @@ func TestAcc_PolicySetDataSource(t *testing.T) {
 				},
 			),
 			ExpectError: regexp.MustCompile(common.ErrorReadHeader),
-		},
-		// read by id with definition
-		{
-			ResourceName: testDataSourceItemFQN,
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id":      workspaceID,
-					"id":                entityID,
-					"format":            "Beta",
-					"output_definition": true,
-				},
-			),
-			Check: resource.ComposeAggregateTestCheckFunc(
-				resource.TestCheckResourceAttr(testDataSourceItemFQN, "id", entityID),
-				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "definition.policySet.json.content"),
-			),
 		},
 	}))
 }

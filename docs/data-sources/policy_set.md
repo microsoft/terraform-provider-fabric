@@ -31,25 +31,6 @@ data "fabric_policy_set" "example_by_id" {
   workspace_id = "00000000-0000-0000-0000-000000000000"
 }
 
-# Get item details with definition
-# Examples uses `id` but `display_name` can be used as well
-data "fabric_policy_set" "example_definition" {
-  id                = "11111111-1111-1111-1111-111111111111"
-  workspace_id      = "00000000-0000-0000-0000-000000000000"
-  format            = "Beta"
-  output_definition = true
-}
-
-# Access the content of the definition with JSONPath expression
-output "example_definition_content_jsonpath" {
-  value = provider::fabric::content_decode(data.fabric_policy_set.example_definition.definition["policySet.json"].content, ".policyRules")
-}
-
-# Access the content of the definition as JSON object
-output "example_definition_content_object" {
-  value = provider::fabric::content_decode(data.fabric_policy_set.example_definition.definition["policySet.json"].content)
-}
-
 # This is an invalid data source
 # Do not specify `id` and `display_name` in the same data source block
 # data "fabric_policy_set" "example" {
@@ -69,17 +50,11 @@ output "example_definition_content_object" {
 ### Optional
 
 - `display_name` (String) The Policy Set display name.
-- `format` (String) The Policy Set format. Possible values: `Beta`
 - `id` (String) The Policy Set ID.
-- `output_definition` (Boolean) Output definition parts as gzip base64 content? Default: `false`
-
-!> Your terraform state file may grow a lot if you output definition content. Only use it when you must use data from the definition.
-
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
 
-- `definition` (Attributes Map) Definition parts. Possible path keys: **Beta** format: `policySet.json` (see [below for nested schema](#nestedatt--definition))
 - `description` (String) The Policy Set description.
 - `folder_id` (String) The Policy Set Folder ID.
 - `properties` (Attributes) The Policy Set properties. (see [below for nested schema](#nestedatt--properties))
@@ -92,15 +67,6 @@ output "example_definition_content_object" {
 Optional:
 
 - `read` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
-
-<a id="nestedatt--definition"></a>
-
-### Nested Schema for `definition`
-
-Read-Only:
-
-- `content` (String) Gzip base64 content of definition part.
-Use [`provider::fabric::content_decode`](../functions/content_decode.md) function to decode content.
 
 <a id="nestedatt--properties"></a>
 

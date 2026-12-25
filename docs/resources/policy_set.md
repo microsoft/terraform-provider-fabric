@@ -16,30 +16,16 @@ The Policy Set resource allows you to manage a Fabric [Policy Set](https://learn
 
 ~> This resource is in **preview**. To access it, you must explicitly enable the `preview` mode in the provider level configuration.
 
-## Activation
-
-A policy set is not enforced until it is activated. This resource does not activate the policy set.
-
-## Scope and rules
-
-- The scope cannot be changed after creation. Changing `configuration.scope` replaces the policy set.
-- Changing the scope inside `policySet.json` plans an in-place update, which the API may reject. To change the scope of a policy set that uses `definition`, replace the resource instead, for example with `terraform apply -replace`.
-- Moving from `configuration` to `definition` replaces the policy set.
-- Rule changes made outside Terraform are not detected.
-
-## Imported policy sets
-
-After `terraform import`, `configuration` is not set in the state. Adding a `configuration` block to an imported policy set plans a destroy and recreate.
-
-Use `definition` to manage an imported policy set. Adding `definition` plans an in-place update, which overwrites the existing rules with the content of `policySet.json`. Before you apply, make sure that the file has the rules that you want to keep and the existing scope.
-
 ## Example Usage
 
 ```terraform
-# Exactly one of `configuration` or `definition` must be set.
-# None of these examples activates the policy set. A policy set is not enforced until it is activated.
+# Notes:
+# - A Policy Set is not enforced until it is activated. This resource does not activate it.
+# - The scope cannot be changed after creation. Changing it replaces the Policy Set.
+# - This resource does not manage the rules of the Policy Set.
+# - An imported Policy Set has no `configuration` in the state, so Terraform plans to replace it. See example 3 to prevent that.
 
-# Example 1 - Item with configuration, no definition
+# Example 1 - Item with capacity scope
 resource "fabric_policy_set" "example" {
   display_name = "example1"
   workspace_id = "00000000-0000-0000-0000-000000000000"
@@ -50,82 +36,37 @@ resource "fabric_policy_set" "example" {
   }
 }
 
-# Example 2 - Item with definition bootstrapping only
-resource "fabric_policy_set" "example_definition_bootstrap" {
-  display_name              = "example2"
-  description               = "example with definition bootstrapping"
-  workspace_id              = "00000000-0000-0000-0000-000000000000"
-  definition_update_enabled = false # <-- Disable definition update
-  format                    = "Beta"
-  definition = {
-    "policySet.json" = {
-      source = "${local.path}/policySet.json.tmpl"
-      tokens = {
-        "RULE_NAME" = "Allow engineering items"
-        "ITEM_TYPE" = "Lakehouse"
-      }
+# Example 2 - Item with tenant scope
+resource "fabric_policy_set" "example_tenant" {
+  display_name = "example2"
+  description  = "example with tenant scope"
+  workspace_id = "00000000-0000-0000-0000-000000000000"
+  configuration = {
+    scope = {
+      type = "Tenant"
     }
   }
 }
 
-# Example 3 - Item with definition update when source or tokens changed
-resource "fabric_policy_set" "example_definition_update" {
+# Example 3 - Import an existing item without replacing it
+# Set `configuration` to the scope of the existing Policy Set.
+# While `ignore_changes` is set, Terraform ignores changes to the scope.
+import {
+  to = fabric_policy_set.example_import
+  id = "00000000-0000-0000-0000-000000000000/11111111-1111-1111-1111-111111111111"
+}
+
+resource "fabric_policy_set" "example_import" {
   display_name = "example3"
-  description  = "example with definition update when source or tokens changed"
   workspace_id = "00000000-0000-0000-0000-000000000000"
-  format       = "Beta"
-  definition = {
-    "policySet.json" = {
-      source = "${local.path}/policySet.json.tmpl"
-      tokens = {
-        "RULE_NAME" = "Allow engineering items"
-        "ITEM_TYPE" = "Lakehouse"
-      }
+  configuration = {
+    scope = {
+      type = "Capacity"
     }
   }
-}
 
-# Example 4 - Item with custom tokens delimiter
-resource "fabric_policy_set" "example_custom_delimiter" {
-  display_name = "example4"
-  description  = "example with custom tokens delimiter"
-  workspace_id = "00000000-0000-0000-0000-000000000000"
-  format       = "Beta"
-  definition = {
-    "policySet.json" = {
-      source           = "${local.path}/policySet-custom-delimiter.json.tmpl"
-      tokens_delimiter = "<<>>"
-      tokens = {
-        "RULE_NAME" = "Allow engineering items"
-        "ITEM_TYPE" = "Lakehouse"
-      }
-    }
-  }
-}
-
-# Example 5 - Item with parameters processing mode
-resource "fabric_policy_set" "example_parameters" {
-  display_name = "example5"
-  description  = "example with parameters processing mode"
-  workspace_id = "00000000-0000-0000-0000-000000000000"
-  format       = "Beta"
-  definition = {
-    "policySet.json" = {
-      source          = "${local.path}/policySet.json"
-      processing_mode = "Parameters"
-      parameters = [
-        {
-          type  = "JsonPathReplace"
-          find  = "$.policyRules[0].displayName"
-          value = "Allow warehouse items"
-        },
-        {
-          type  = "TextReplace"
-          find  = "Lakehouse"
-          value = "Warehouse"
-        }
-      ]
-    }
+  lifecycle {
+    ignore_changes = [configuration]
   }
 }
 ```
@@ -135,20 +76,17 @@ resource "fabric_policy_set" "example_parameters" {
 
 ### Required
 
+- `configuration` (Attributes) The Policy Set creation configuration.
+
+Any changes to this configuration will result in recreation of the Policy Set. (see [below for nested schema](#nestedatt--configuration))
+
 - `display_name` (String) The Policy Set display name.
 - `workspace_id` (String) The Workspace ID.
 
 ### Optional
 
-- `configuration` (Attributes) The Policy Set creation configuration.
-
-Any changes to this configuration will result in recreation of the Policy Set. (see [below for nested schema](#nestedatt--configuration))
-
-- `definition` (Attributes Map) Definition parts. Read more about [Policy Set definition part paths](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/policyset-definition). Accepted path keys: **Beta** format: `policySet.json` (see [below for nested schema](#nestedatt--definition))
-- `definition_update_enabled` (Boolean) Update definition on change of source content. Default: `true`.
 - `description` (String) The Policy Set description.
 - `folder_id` (String) The Folder ID.
-- `format` (String) The Policy Set format. Possible values: `Beta`
 - `tags` (Set of String) The set of tag IDs.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
@@ -163,7 +101,7 @@ Any changes to this configuration will result in recreation of the Policy Set. (
 
 Required:
 
-- `scope` (Attributes) The Policy Set scope. The scope cannot be changed after creation. (see [below for nested schema](#nestedatt--configuration--scope))
+- `scope` (Attributes) The Policy Set scope. The scope cannot be changed after creation, so changing it replaces the Policy Set. (see [below for nested schema](#nestedatt--configuration--scope))
 
 <a id="nestedatt--configuration--scope"></a>
 
@@ -172,37 +110,6 @@ Required:
 Required:
 
 - `type` (String) The scope type. Accepted values: `Capacity`, `Tenant`.
-
-<a id="nestedatt--definition"></a>
-
-### Nested Schema for `definition`
-
-Required:
-
-- `source` (String) Path to the file with source of the definition part.
-
-The source content may include placeholders for token substitution. Use the dot with the token name `{{ .TokenName }}`.
-
-Optional:
-
-- `parameters` (Attributes Set) The set of parameters to be passed and processed in the source content. (see [below for nested schema](#nestedatt--definition--parameters))
-- `processing_mode` (String) Processing mode of the tokens/parameters. Possible values: `GoTemplate`, `None`, `Parameters`. Default `GoTemplate`
-- `tokens` (Map of String) A map of key/value pairs of tokens substitutes in the source.
-- `tokens_delimiter` (String) The delimiter for the tokens in the source content. Possible values: `<<>>`, `@{}@`, `____`, `{{}}`. Default: `{{}}`
-
-Read-Only:
-
-- `source_content_sha256` (String) SHA256 of source's content of definition part.
-
-<a id="nestedatt--definition--parameters"></a>
-
-### Nested Schema for `definition.parameters`
-
-Required:
-
-- `find` (String) The find value of the parameter.
-- `type` (String) Processing type of the parameters. Possible values: `JsonPathReplace`, `TextReplace`.
-- `value` (String) The value of the parameter.
 
 <a id="nestedatt--timeouts"></a>
 
@@ -222,7 +129,7 @@ Optional:
 Read-Only:
 
 - `scope` (Attributes) The Policy Set scope. (see [below for nested schema](#nestedatt--properties--scope))
-- `status` (String) The Policy Set status. A Policy Set is enforced only when it is active. Possible values: `Active`, `Inactive`.
+- `status` (String) The Policy Set status. A Policy Set is not enforced until it is activated, and this resource does not activate it. Possible values: `Active`, `Inactive`.
 
 <a id="nestedatt--properties--scope"></a>
 
@@ -240,6 +147,7 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
+# Before you import, add `lifecycle { ignore_changes = [configuration] }` to the resource. Without it, Terraform plans to replace the imported Policy Set.
 # terraform import fabric_policy_set.example "<WorkspaceID>/<PolicySetID>"
 terraform import fabric_policy_set.example "00000000-0000-0000-0000-000000000000/11111111-1111-1111-1111-111111111111"
 ```

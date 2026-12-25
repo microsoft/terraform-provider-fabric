@@ -14,6 +14,15 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
 )
 
+type policySetConfigurationModel struct {
+	Scope supertypes.SingleNestedObjectValueOf[policySetConfigurationScopeModel] `tfsdk:"scope"`
+}
+
+// policySetConfigurationScopeModel has no ID, because the scope ID is read-only in the API.
+type policySetConfigurationScopeModel struct {
+	Type types.String `tfsdk:"type"`
+}
+
 type policySetPropertiesModel struct {
 	Scope  supertypes.SingleNestedObjectValueOf[policySetScopeModel] `tfsdk:"scope"`
 	Status types.String                                              `tfsdk:"status"`

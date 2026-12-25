@@ -17,7 +17,7 @@ import (
 )
 
 func NewDataSourcePolicySet(ctx context.Context) datasource.DataSource {
-	propertiesSetter := func(ctx context.Context, from *fabpolicyset.Properties, to *fabricitem.DataSourceFabricItemDefinitionPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties]) diag.Diagnostics {
+	propertiesSetter := func(ctx context.Context, from *fabpolicyset.Properties, to *fabricitem.DataSourceFabricItemPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties]) diag.Diagnostics {
 		properties := supertypes.NewSingleNestedObjectValueOfNull[policySetPropertiesModel](ctx)
 
 		if from != nil {
@@ -37,7 +37,7 @@ func NewDataSourcePolicySet(ctx context.Context) datasource.DataSource {
 		return nil
 	}
 
-	itemGetter := func(ctx context.Context, fabricClient fabric.Client, model fabricitem.DataSourceFabricItemDefinitionPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties], fabricItem *fabricitem.FabricItemProperties[fabpolicyset.Properties]) error {
+	itemGetter := func(ctx context.Context, fabricClient fabric.Client, model fabricitem.DataSourceFabricItemPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties], fabricItem *fabricitem.FabricItemProperties[fabpolicyset.Properties]) error {
 		client := fabpolicyset.NewClientFactoryWithClient(fabricClient).NewItemsClient()
 
 		respGet, err := client.GetPolicySet(ctx, model.WorkspaceID.ValueString(), model.ID.ValueString(), nil)
@@ -50,7 +50,7 @@ func NewDataSourcePolicySet(ctx context.Context) datasource.DataSource {
 		return nil
 	}
 
-	itemListGetter := func(ctx context.Context, fabricClient fabric.Client, model fabricitem.DataSourceFabricItemDefinitionPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties], errNotFound fabcore.ResponseError, fabricItem *fabricitem.FabricItemProperties[fabpolicyset.Properties]) error {
+	itemListGetter := func(ctx context.Context, fabricClient fabric.Client, model fabricitem.DataSourceFabricItemPropertiesModel[policySetPropertiesModel, fabpolicyset.Properties], errNotFound fabcore.ResponseError, fabricItem *fabricitem.FabricItemProperties[fabpolicyset.Properties]) error {
 		client := fabpolicyset.NewClientFactoryWithClient(fabricClient).NewItemsClient()
 
 		pager := client.NewListPolicySetsPager(model.WorkspaceID.ValueString(), nil)
@@ -72,16 +72,15 @@ func NewDataSourcePolicySet(ctx context.Context) datasource.DataSource {
 		return &errNotFound
 	}
 
-	config := fabricitem.DataSourceFabricItemDefinitionProperties[policySetPropertiesModel, fabpolicyset.Properties]{
+	config := fabricitem.DataSourceFabricItemProperties[policySetPropertiesModel, fabpolicyset.Properties]{
 		TypeInfo:             ItemTypeInfo,
 		FabricItemType:       FabricItemType,
 		IsDisplayNameUnique:  true,
-		DefinitionFormats:    itemDefinitionFormats,
 		PropertiesAttributes: getDataSourcePolicySetPropertiesAttributes(ctx),
 		PropertiesSetter:     propertiesSetter,
 		ItemGetter:           itemGetter,
 		ItemListGetter:       itemListGetter,
 	}
 
-	return fabricitem.NewDataSourceFabricItemDefinitionProperties(config)
+	return fabricitem.NewDataSourceFabricItemProperties(config)
 }

@@ -6,14 +6,10 @@ package policyset
 import (
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
-	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
 )
 
-const (
-	FabricItemType            = fabcore.ItemTypePolicySet
-	ItemDefinitionPathDocsURL = "https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/policyset-definition"
-)
+const FabricItemType = fabcore.ItemTypePolicySet
 
 var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	Name:           "Policy Set",
@@ -23,13 +19,4 @@ var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	DocsURL:        "https://learn.microsoft.com/fabric/governance/fabric-policies-overview",
 	IsPreview:      true,
 	IsSPNSupported: true,
-}
-
-// The API requires an explicit definition format, and fabricitem never sends one for DefinitionFormatDefault.
-var itemDefinitionFormats = []fabricitem.DefinitionFormat{ //nolint:gochecknoglobals
-	{
-		Type:  "Beta",
-		API:   "Beta",
-		Paths: []string{"policySet.json"},
-	},
 }

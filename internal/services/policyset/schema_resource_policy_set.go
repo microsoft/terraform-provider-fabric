@@ -37,7 +37,7 @@ func getResourcePolicySetPropertiesAttributes(ctx context.Context) map[string]sc
 			},
 		},
 		"status": schema.StringAttribute{
-			MarkdownDescription: "The Policy Set status. A Policy Set is enforced only when it is active. Possible values: " + utils.ConvertStringSlicesToString(
+			MarkdownDescription: "The Policy Set status. A Policy Set is not enforced until it is activated, and this resource does not activate it. Possible values: " + utils.ConvertStringSlicesToString(
 				fabpolicyset.PossiblePolicyStatusValues(),
 				true,
 				true,
@@ -50,7 +50,7 @@ func getResourcePolicySetPropertiesAttributes(ctx context.Context) map[string]sc
 func getResourcePolicySetConfigurationAttributes(ctx context.Context) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"scope": schema.SingleNestedAttribute{
-			MarkdownDescription: "The Policy Set scope. The scope cannot be changed after creation.",
+			MarkdownDescription: "The Policy Set scope. The scope cannot be changed after creation, so changing it replaces the Policy Set.",
 			Required:            true,
 			CustomType:          supertypes.NewSingleNestedObjectTypeOf[policySetConfigurationScopeModel](ctx),
 			Attributes: map[string]schema.Attribute{

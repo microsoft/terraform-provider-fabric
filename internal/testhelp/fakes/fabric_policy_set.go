@@ -5,10 +5,8 @@ package fakes
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"net/http"
-	"sync"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
@@ -21,17 +19,14 @@ import (
 type operationsPolicySet struct {
 	// createdProperties holds the properties of the policy sets created through the generic Items API, by item ID.
 	// The fake server stores those as fabcore.Item, which has no properties.
-	createdProperties sync.Map
+	createdProperties map[string]*fabpolicyset.Properties
 }
 
 // ConvertItemToEntity implements itemConverter.
 func (o *operationsPolicySet) ConvertItemToEntity(item fabcore.Item) fabpolicyset.PolicySet {
-	properties := NewRandomPolicySet().Properties
-
-	if created, ok := o.createdProperties.Load(*item.ID); ok {
-		if createdProperties, ok := created.(*fabpolicyset.Properties); ok {
-			properties = createdProperties
-		}
+	properties, ok := o.createdProperties[*item.ID]
+	if !ok {
+		properties = NewRandomPolicySet().Properties
 	}
 
 	return fabpolicyset.PolicySet{
@@ -46,30 +41,13 @@ func (o *operationsPolicySet) ConvertItemToEntity(item fabcore.Item) fabpolicyse
 	}
 }
 
-// CreateDefinition implements concreteDefinitionOperations.
-func (o *operationsPolicySet) CreateDefinition(data fabpolicyset.CreatePolicySetRequest) *fabpolicyset.Definition {
-	return data.Definition
-}
-
-// TransformDefinition implements concreteDefinitionOperations.
-func (o *operationsPolicySet) TransformDefinition(entity *fabpolicyset.Definition) fabpolicyset.ItemsClientGetPolicySetDefinitionResponse {
-	return fabpolicyset.ItemsClientGetPolicySetDefinitionResponse{
-		Definition: entity,
-	}
-}
-
-// UpdateDefinition implements concreteDefinitionOperations.
-func (o *operationsPolicySet) UpdateDefinition(_ *fabpolicyset.Definition, data fabpolicyset.UpdatePolicySetDefinitionRequest) *fabpolicyset.Definition {
-	return data.Definition
-}
-
 // CreateWithParentID implements concreteOperations.
 func (o *operationsPolicySet) CreateWithParentID(parentID string, data fabpolicyset.CreatePolicySetRequest) fabpolicyset.PolicySet {
 	entity := NewRandomPolicySetWithWorkspace(parentID)
 	entity.DisplayName = data.DisplayName
 	entity.Description = data.Description
 	entity.FolderID = data.FolderID
-	entity.Properties = requestedPolicySetProperties(data)
+	entity.Properties = newPolicySetProperties(data.CreationPayload)
 
 	return entity
 }
@@ -131,7 +109,7 @@ func (o *operationsPolicySet) Update(base fabpolicyset.PolicySet, data fabpolicy
 // Validate implements concreteOperations.
 func (o *operationsPolicySet) Validate(newEntity fabpolicyset.PolicySet, existing []fabpolicyset.PolicySet) (int, error) {
 	if newEntity.Properties == nil {
-		return invalidPolicySetRequest()
+		return policySetScopeRequired()
 	}
 
 	for _, entity := range existing {
@@ -154,91 +132,46 @@ type operationsPolicySetItem struct {
 func (o *operationsPolicySetItem) CreateWithParentID(parentID string, data fabcore.CreateItemRequest) fabcore.Item {
 	entity := o.operationsItem.CreateWithParentID(parentID, data)
 
-	content, err := json.Marshal(data)
+	var creationPayload *fabpolicyset.CreationPayload
+
+	content, err := json.Marshal(data.CreationPayload)
+	if err == nil {
+		err = json.Unmarshal(content, &creationPayload)
+	}
+
 	if err != nil {
-		panic("Create item request cannot be encoded: " + err.Error()) // lintignore:R009
+		panic("Unexpected policy set creation payload: " + err.Error()) // lintignore:R009
 	}
 
-	var request fabpolicyset.CreatePolicySetRequest
-
-	err = json.Unmarshal(content, &request)
-	if err != nil {
-		panic("Create item request is not a policy set request: " + err.Error()) // lintignore:R009
-	}
-
-	if properties := requestedPolicySetProperties(request); properties != nil {
-		o.policySets.createdProperties.Store(*entity.ID, properties)
-	}
+	o.policySets.createdProperties[*entity.ID] = newPolicySetProperties(creationPayload)
 
 	return entity
 }
 
 // Validate implements concreteOperations.
 func (o *operationsPolicySetItem) Validate(newEntity fabcore.Item, existing []fabcore.Item) (int, error) {
-	if _, ok := o.policySets.createdProperties.Load(*newEntity.ID); !ok {
-		return invalidPolicySetRequest()
+	if o.policySets.createdProperties[*newEntity.ID] == nil {
+		return policySetScopeRequired()
 	}
 
 	return o.operationsItem.Validate(newEntity, existing)
 }
 
-// requestedPolicySetProperties returns the properties of a policy set created with the given request:
-// the requested scope type, without a scope ID, and not active.
-// It returns nil when the request has no scope, or when its definition is not in the Beta format.
-func requestedPolicySetProperties(data fabpolicyset.CreatePolicySetRequest) *fabpolicyset.Properties {
-	var scope *fabpolicyset.PolicyScope
-
-	switch {
-	case data.CreationPayload != nil:
-		scope = data.CreationPayload.Scope
-	case data.Definition != nil && data.Definition.Format != nil && *data.Definition.Format == fabpolicyset.DefinitionFormatBeta:
-		scope = policySetDefinitionScope(*data.Definition)
-	default:
-		return nil
-	}
-
-	if scope == nil || scope.Type == nil {
+// newPolicySetProperties returns the properties of a new policy set, or nil when the payload has no scope type.
+// As in the live API, a new policy set is inactive and has no scope ID.
+func newPolicySetProperties(creationPayload *fabpolicyset.CreationPayload) *fabpolicyset.Properties {
+	if creationPayload == nil || creationPayload.Scope == nil || creationPayload.Scope.Type == nil {
 		return nil
 	}
 
 	return &fabpolicyset.Properties{
-		Scope:  &fabpolicyset.PolicyScope{Type: scope.Type},
+		Scope:  &fabpolicyset.PolicyScope{Type: creationPayload.Scope.Type},
 		Status: new(fabpolicyset.PolicyStatusInactive),
 	}
 }
 
-func policySetDefinitionScope(definition fabpolicyset.Definition) *fabpolicyset.PolicyScope {
-	for _, part := range definition.Parts {
-		if part.Path == nil || *part.Path != "policySet.json" || part.Payload == nil {
-			continue
-		}
-
-		content, err := base64.StdEncoding.DecodeString(*part.Payload)
-		if err != nil {
-			return nil
-		}
-
-		var policySet struct {
-			Properties fabpolicyset.Properties `json:"properties"`
-		}
-
-		err = json.Unmarshal(content, &policySet)
-		if err != nil {
-			return nil
-		}
-
-		return policySet.Properties.Scope
-	}
-
-	return nil
-}
-
-func invalidPolicySetRequest() (int, error) {
-	return http.StatusBadRequest, fabfake.SetResponseError(
-		http.StatusBadRequest,
-		"InvalidInput",
-		"A policy set needs a scope in creationPayload, or a definition in the Beta format with a scope",
-	)
+func policySetScopeRequired() (int, error) {
+	return http.StatusBadRequest, fabfake.SetResponseError(http.StatusBadRequest, "InvalidInput", "PolicySet WorkloadPayload is required")
 }
 
 func configurePolicySet(server *fakeServer) fabpolicyset.PolicySet {
@@ -253,20 +186,9 @@ func configurePolicySet(server *fakeServer) fabpolicyset.PolicySet {
 			fabpolicyset.UpdatePolicySetRequest]
 	}
 
-	type concreteDefinitionOperations interface {
-		definitionOperations[
-			fabpolicyset.Definition,
-			fabpolicyset.CreatePolicySetRequest,
-			fabpolicyset.UpdatePolicySetDefinitionRequest,
-			fabpolicyset.ItemsClientGetPolicySetDefinitionResponse,
-			fabpolicyset.ItemsClientUpdatePolicySetDefinitionResponse]
-	}
-
-	operations := &operationsPolicySet{}
+	operations := &operationsPolicySet{createdProperties: make(map[string]*fabpolicyset.Properties)}
 
 	var entityOperations concreteEntityOperations = operations
-
-	var definitionOperations concreteDefinitionOperations = operations
 
 	var converter itemConverter[fabpolicyset.PolicySet] = operations
 
@@ -280,15 +202,6 @@ func configurePolicySet(server *fakeServer) fabpolicyset.PolicySet {
 		&server.ServerFactory.Policy.ItemsServer.BeginCreatePolicySet,
 		&server.ServerFactory.Policy.ItemsServer.NewListPolicySetsPager,
 		&server.ServerFactory.Policy.ItemsServer.DeletePolicySet,
-	)
-
-	configureDefinitions(
-		handler,
-		entityOperations,
-		definitionOperations,
-		&server.ServerFactory.Policy.ItemsServer.BeginCreatePolicySet,
-		&server.ServerFactory.Policy.ItemsServer.BeginGetPolicySetDefinition,
-		&server.ServerFactory.Policy.ItemsServer.BeginUpdatePolicySetDefinition,
 	)
 
 	server.ServerFactory.Core.ItemsServer.BeginCreateItem = fakeCreatePolicySetItem(server, operations)
@@ -305,14 +218,7 @@ func fakeCreatePolicySetItem(
 	createItem := server.ServerFactory.Core.ItemsServer.BeginCreateItem
 	createPolicySetItem := createItem
 
-	handleCreateLROWithDefinitions(
-		newTypedHandler(server, operations),
-		operations,
-		operations,
-		operations,
-		operations,
-		&createPolicySetItem,
-	)
+	handleCreateLRO(newTypedHandler(server, operations), operations, operations, operations, &createPolicySetItem)
 
 	return func(ctx context.Context, workspaceID string, createItemRequest fabcore.CreateItemRequest, options *fabcore.ItemsClientBeginCreateItemOptions) (azfake.PollerResponder[fabcore.ItemsClientCreateItemResponse], azfake.ErrorResponder) {
 		if *createItemRequest.Type == fabcore.ItemTypePolicySet {
@@ -346,25 +252,4 @@ func NewRandomPolicySetWithWorkspace(workspaceID string) fabpolicyset.PolicySet 
 	result.WorkspaceID = &workspaceID
 
 	return result
-}
-
-func NewRandomPolicySetDefinition() fabpolicyset.Definition {
-	defPart := fabpolicyset.DefinitionPart{
-		PayloadType: new(fabpolicyset.PayloadTypeInlineBase64),
-		Path:        new("policySet.json"),
-		Payload: new(
-			base64.StdEncoding.EncodeToString([]byte(
-				`{"$schema":"https://developer.microsoft.com/json-schemas/fabric/item/policySet/definition/1.0.0/schema.json","properties":{"scope":{"type":"Capacity"}},"policyRules":[]}`,
-			)),
-		),
-	}
-
-	defParts := make([]fabpolicyset.DefinitionPart, 0, 1)
-
-	defParts = append(defParts, defPart)
-
-	return fabpolicyset.Definition{
-		Format: new(fabpolicyset.DefinitionFormatBeta),
-		Parts:  defParts,
-	}
 }
