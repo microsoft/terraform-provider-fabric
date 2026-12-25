@@ -438,6 +438,10 @@ resource "fabric_policy_set_activation" "test" {
 		{
 			Config: config("second", "second"),
 		},
+		// Created in its own step, because the FakeServer store does not support a create and a delete at the same time
+		{
+			Config: config("second", "second", "third"),
+		},
 		// error - removing the active policy set in the same apply deletes it before the switch
 		{
 			PreConfig: func() {
