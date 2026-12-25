@@ -4,11 +4,15 @@
 package policyset_test
 
 import (
+	"net/http"
 	"regexp"
 	"testing"
 
+	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
+	fabpolicyset "github.com/microsoft/fabric-sdk-go/fabric/policyset"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
@@ -149,6 +153,46 @@ func TestUnit_PolicySetDataSource(t *testing.T) {
 				},
 			),
 			ExpectError: regexp.MustCompile(common.ErrorReadHeader),
+		},
+	}))
+}
+
+// testHelperPagedServerFactory returns a fake server that lists the given policy sets one per page.
+func testHelperPagedServerFactory(entities ...fabpolicyset.PolicySet) *fabfake.ServerFactory {
+	factory := fakes.NewFakeServer().ServerFactory
+	factory.Policy.ItemsServer.NewListPolicySetsPager = func(_ string, _ *fabpolicyset.ItemsClientListPolicySetsOptions) (resp azfake.PagerResponder[fabpolicyset.ItemsClientListPolicySetsResponse]) {
+		for _, entity := range entities {
+			resp.AddPage(http.StatusOK, fabpolicyset.ItemsClientListPolicySetsResponse{Value: []fabpolicyset.PolicySet{entity}}, nil)
+		}
+
+		return resp
+	}
+
+	return factory
+}
+
+func TestUnit_PolicySetDataSource_Pagination(t *testing.T) {
+	workspaceID := testhelp.RandomUUID()
+	entity := fakes.NewRandomPolicySetWithWorkspace(workspaceID)
+	factory := testHelperPagedServerFactory(fakes.NewRandomPolicySetWithWorkspace(workspaceID), entity)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, factory, nil, []resource.TestStep{
+		// read by name - on the second page
+		{
+			Config: at.CompileConfig(
+				testDataSourceItemHeader,
+				map[string]any{
+					"workspace_id": workspaceID,
+					"display_name": *entity.DisplayName,
+				},
+			),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttrPtr(testDataSourceItemFQN, "id", entity.ID),
+				resource.TestCheckResourceAttrPtr(testDataSourceItemFQN, "display_name", entity.DisplayName),
+				resource.TestCheckResourceAttrPtr(testDataSourceItemFQN, "properties.scope.id", entity.Properties.Scope.ID),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.scope.type", string(*entity.Properties.Scope.Type)),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, "properties.status", string(*entity.Properties.Status)),
+			),
 		},
 	}))
 }

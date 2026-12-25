@@ -95,6 +95,34 @@ func TestUnit_PolicySetsDataSource(t *testing.T) {
 	}))
 }
 
+func TestUnit_PolicySetsDataSource_Pagination(t *testing.T) {
+	workspaceID := testhelp.RandomUUID()
+	entity1 := fakes.NewRandomPolicySetWithWorkspace(workspaceID)
+	entity2 := fakes.NewRandomPolicySetWithWorkspace(workspaceID)
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, testHelperPagedServerFactory(entity1, entity2), nil, []resource.TestStep{
+		// read - all pages
+		{
+			Config: at.CompileConfig(
+				testDataSourceItemsHeader,
+				map[string]any{
+					"workspace_id": workspaceID,
+				},
+			),
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue(
+					testDataSourceItemsFQN,
+					tfjsonpath.New("values"),
+					knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectPartial(map[string]knownvalue.Check{"id": knownvalue.StringExact(*entity1.ID)}),
+						knownvalue.ObjectPartial(map[string]knownvalue.Check{"id": knownvalue.StringExact(*entity2.ID)}),
+					}),
+				),
+			},
+		},
+	}))
+}
+
 func TestAcc_PolicySetsDataSource(t *testing.T) {
 	workspace := testhelp.WellKnown()["WorkspaceDS"].(map[string]any)
 	workspaceID := workspace["id"].(string)
