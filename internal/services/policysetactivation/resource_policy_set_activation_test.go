@@ -160,6 +160,12 @@ func TestUnit_PolicySetActivationResource_CRUD(t *testing.T) {
 				testHelperCheckWrites(fake, activateCall(otherPolicySetID, capacityID, true)),
 			),
 		},
+		// Changing only the casing of the IDs does not write to the API
+		{
+			Config:           testHelperConfig(strings.ToUpper(otherWorkspaceID), strings.ToUpper(otherPolicySetID), strings.ToUpper(capacityID), nil),
+			ConfigPlanChecks: testHelperExpectAction(plancheck.ResourceActionUpdate),
+			Check:            testHelperCheckWrites(fake),
+		},
 		// Changing the capacity deactivates before it activates
 		{
 			Config:           testHelperConfig(otherWorkspaceID, otherPolicySetID, otherCapacityID, nil),
@@ -583,6 +589,12 @@ func TestUnit_PolicySetActivationResource_Delete(t *testing.T) {
 		"deactivated in the meantime": {
 			active:           map[string]fabpolicyset.ActivePolicySetResponse{values.capacityID: managed},
 			deactivateErr:    errNotActiveOnScope(),
+			expectDeactivate: true,
+			expectWarning:    true,
+		},
+		"deleted in the meantime": {
+			active:           map[string]fabpolicyset.ActivePolicySetResponse{values.capacityID: managed},
+			deactivateErr:    fabfake.SetResponseError(http.StatusNotFound, "NotFound", "The PolicySet was not found"),
 			expectDeactivate: true,
 			expectWarning:    true,
 		},

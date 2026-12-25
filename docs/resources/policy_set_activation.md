@@ -38,6 +38,8 @@ If Terraform replaces the `fabric_policy_set` itself, for example because its `w
 
 To activate the new Policy Set first, set `create_before_destroy = true` in the `lifecycle` block of the `fabric_policy_set`. If the new Policy Set stays in the same workspace, it also needs a different `display_name`, because both exist at the same time.
 
+~> Do not set `create_before_destroy` on `fabric_policy_set_activation` itself, or on a resource that depends on it, because Terraform then applies it to the activation too. When such an activation is replaced, Terraform creates the new activation before it destroys the old one. If both are for the same Policy Set, this can deactivate the Policy Set that was just activated, or fail because the Policy Set is still active on the old capacity.
+
 ## Example Usage
 
 ```terraform
@@ -89,7 +91,7 @@ resource "fabric_policy_set_activation" "example_allow_replace" {
 
 ### Required
 
-- `capacity_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The ID of the capacity to activate the Policy Set on.
+- `capacity_id` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The ID of the capacity to activate the Policy Set on. Replaces the resource when the capacity changes. A difference only in the casing of the ID is not a change.
 - `policy_set_id` (String) The ID of the Policy Set to activate.
 - `scope_type` (String) <i style="color:red;font-weight: bold">(ForceNew)</i> The type of the scope to activate the Policy Set on. Value must be one of : `Capacity`.
 - `workspace_id` (String) The ID of the workspace that contains the Policy Set.

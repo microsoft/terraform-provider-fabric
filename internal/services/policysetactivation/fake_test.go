@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
@@ -17,7 +18,7 @@ import (
 )
 
 // fakeActivations models the documented rules: a capacity has at most one active policy set,
-// and a policy set is active on at most one capacity.
+// and a policy set is active on at most one capacity. IDs are not case-sensitive.
 type fakeActivations struct {
 	mu     sync.Mutex
 	active map[string]fabpolicyset.ActivePolicySetResponse
@@ -108,7 +109,8 @@ func (f *fakeActivations) activate(
 		return resp, errResp
 	}
 
-	capacityID := *capacityRequest.CapacityID
+	workspaceID, policySetID = strings.ToLower(workspaceID), strings.ToLower(policySetID)
+	capacityID := strings.ToLower(*capacityRequest.CapacityID)
 	allowReplace := options != nil && options.AllowReplace != nil && *options.AllowReplace
 
 	f.record(activateCall(policySetID, capacityID, allowReplace))
@@ -136,10 +138,12 @@ func (f *fakeActivations) activate(
 
 func (f *fakeActivations) deactivate(
 	_ context.Context,
-	_, policySetID string,
-	_ fabpolicyset.ScopeDeactivationRequest,
+	workspaceID, policySetID string,
+	request fabpolicyset.ScopeDeactivationRequest,
 	_ *fabpolicyset.ActivationClientDeactivateOptions,
 ) (resp azfake.Responder[fabpolicyset.ActivationClientDeactivateResponse], errResp azfake.ErrorResponder) {
+	workspaceID, policySetID = strings.ToLower(workspaceID), strings.ToLower(policySetID)
+
 	f.record(deactivateCall(policySetID))
 
 	f.mu.Lock()
@@ -151,9 +155,15 @@ func (f *fakeActivations) deactivate(
 		return resp, errResp
 	}
 
+	if request.ScopeType == nil || *request.ScopeType != fabpolicyset.ScopeTypeCapacity {
+		errResp.SetError(fabfake.SetResponseError(http.StatusBadRequest, "InvalidActivationScope", "Invalid activation scope"))
+
+		return resp, errResp
+	}
+
 	// The request has no capacity, so the policy set is deactivated wherever it is active.
 	for capacityID, policySet := range f.active {
-		if *policySet.ID == policySetID {
+		if *policySet.ID == policySetID && *policySet.WorkspaceID == workspaceID {
 			delete(f.active, capacityID)
 			resp.SetResponse(http.StatusOK, fabpolicyset.ActivationClientDeactivateResponse{}, nil)
 
@@ -180,7 +190,7 @@ func (f *fakeActivations) getActive(
 		return resp, errResp
 	}
 
-	policySet, ok := f.active[capacityID]
+	policySet, ok := f.active[strings.ToLower(capacityID)]
 	if !ok {
 		// The live API returns NotFound here, not the documented ActivePolicySetNotFoundForCapacity.
 		errResp.SetError(fabfake.SetResponseError(http.StatusNotFound, "NotFound", "No active PolicySet was found for Capacity"))

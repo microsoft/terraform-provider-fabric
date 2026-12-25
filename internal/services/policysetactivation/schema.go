@@ -4,6 +4,9 @@
 package policysetactivation
 
 import (
+	"context"
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema" //revive:disable-line:import-alias-naming
 	schemaR "github.com/hashicorp/terraform-plugin-framework/resource/schema"   //revive:disable-line:import-alias-naming
@@ -22,7 +25,8 @@ import (
 const (
 	resourceNotes = "\n\nThis resource activates a Policy Set on a capacity, which starts the enforcement of its policies. Only capacity scope is supported. The caller must be an admin of the capacity and must have read permission for the Policy Set." +
 		"\n\n~> Destroying this resource deactivates the Policy Set, so its policies are no longer enforced and the capacity returns to the Fabric default behavior. The Policy Set itself is not deleted."
-	dataSourceNotes = "\n\nThis data-source returns the Policy Set that is active on a capacity, and fails if there is none. The caller must be an admin of the capacity."
+	capacityChangedDescription = "Replaces the resource when the capacity changes. A difference only in the casing of the ID is not a change."
+	dataSourceNotes            = "\n\nThis data-source returns the Policy Set that is active on a capacity, and fails if there is none. The caller must be an admin of the capacity."
 )
 
 func itemSchema() superschema.Schema {
@@ -85,7 +89,11 @@ func itemSchema() superschema.Schema {
 				Resource: &schemaR.StringAttribute{
 					MarkdownDescription: "The ID of the capacity to activate the Policy Set on.",
 					PlanModifiers: []planmodifier.String{
-						stringplanmodifier.RequiresReplace(),
+						stringplanmodifier.RequiresReplaceIf(
+							capacityChanged,
+							capacityChangedDescription,
+							capacityChangedDescription,
+						),
 					},
 				},
 				DataSource: &schemaD.StringAttribute{
@@ -127,4 +135,9 @@ func itemSchema() superschema.Schema {
 			},
 		},
 	}
+}
+
+// capacityChanged ignores the casing, because a replacement would stop the enforcement for no reason.
+func capacityChanged(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	resp.RequiresReplace = !strings.EqualFold(req.PlanValue.ValueString(), req.StateValue.ValueString())
 }
