@@ -69,6 +69,7 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gateway"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/gatewayra"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/graphqlapi"
+	"github.com/microsoft/terraform-provider-fabric/internal/services/graphqueryset"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/itemjobscheduler"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/kqldashboard"
 	"github.com/microsoft/terraform-provider-fabric/internal/services/kqldatabase"
@@ -486,6 +487,7 @@ func (p *FabricProvider) Resources(ctx context.Context) []func() resource.Resour
 		gateway.NewResourceGateway,
 		gatewayra.NewResourceGatewayRoleAssignment,
 		graphqlapi.NewResourceGraphQLApi,
+		graphqueryset.NewResourceGraphQuerySet,
 		itemjobscheduler.NewResourceItemJobScheduler,
 		kqldashboard.NewResourceKQLDashboard,
 		kqldatabase.NewResourceKQLDatabase,
@@ -591,6 +593,8 @@ func (p *FabricProvider) DataSources(ctx context.Context) []func() datasource.Da
 		gatewayra.NewDataSourceGatewayRoleAssignments,
 		graphqlapi.NewDataSourceGraphQLApi,
 		graphqlapi.NewDataSourceGraphQLApis,
+		graphqueryset.NewDataSourceGraphQuerySet,
+		graphqueryset.NewDataSourceGraphQuerySets,
 		itemjobscheduler.NewDataSourceItemJobScheduler,
 		itemjobscheduler.NewDataSourceItemJobSchedulers,
 		kqldashboard.NewDataSourceKQLDashboard,

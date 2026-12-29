@@ -273,8 +273,14 @@ function Set-FabricItem {
     'Eventstream' {
       $itemEndpoint = 'eventstreams'
     }
+    'GraphModel' {
+      $itemEndpoint = 'graphModels'
+    }
     'GraphQLApi' {
       $itemEndpoint = 'GraphQLApis'
+    }
+    'GraphQuerySet' {
+      $itemEndpoint = 'graphQuerySets'
     }
     'KQLDashboard' {
       $itemEndpoint = 'kqlDashboards'
@@ -1221,7 +1227,9 @@ $itemNaming = @{
   'Folder'                          = 'fld'
   'FolderRS1'                       = 'fldrs1'
   'FolderRS2'                       = 'fldrs2'
+  'GraphModel'                      = 'gm'
   'GraphQLApi'                      = 'gql'
+  'GraphQuerySet'                   = 'gqs'
   'KQLDashboard'                    = 'kqldash'
   'KQLDatabase'                     = 'kqldb'
   'KQLQueryset'                     = 'kqlqs'
@@ -1408,7 +1416,7 @@ $wellKnown['WorkspaceCMK'] = @{
 Set-FabricWorkspaceRoleAssignment -WorkspaceId $workspace.id -SG $SPNS_SG
 
 # Define an array of item types to create
-$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
+$itemTypes = @('AnomalyDetector', 'ApacheAirflowJob', 'CopyJob', 'CosmosDB', 'DataAgent', 'Dataflow', 'DataPipeline', 'DigitalTwinBuilder', 'Environment', 'Eventhouse', 'GraphModel', 'GraphQLApi', 'KQLDashboard', 'KQLQueryset', 'Lakehouse', 'Map', 'MLExperiment', 'MLModel', 'Notebook', 'Ontology', 'OperationsAgent', 'OrgApp', 'Reflex', 'SparkJobDefinition', 'SQLDatabase', 'UserDataFunction', 'VariableLibrary', 'Warehouse')
 
 # Loop through each item type and create if not exists
 foreach ($itemType in $itemTypes) {
@@ -1471,6 +1479,38 @@ else {
 
   $item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'OrgAppAudience' -Definition $definition
   $wellKnown['OrgAppAudience'] = @{
+    id          = $item.id
+    displayName = $item.displayName
+    description = $item.description
+  }
+}
+
+# Create GraphQuerySet if not exists (definition references the GraphModel in the same workspace)
+# NOTE: The service persists the definition in the 'exportedDefinition.json' part (an envelope whose ArtifactContents[0].Value
+# holds the GraphQuerySet JSON as a string). 'graphQuerySet.json' parts are accepted but silently ignored.
+# graphInstanceFolderObjectId / FolderObjectId = workspace ID when the GraphModel is at the workspace root.
+if (-not $wellKnown.ContainsKey('GraphModel') -or
+  -not $wellKnown['GraphModel'] -or
+  -not $wellKnown['GraphModel'].id) {
+  Write-Log -Message "GraphModel was not created successfully. Cannot create GraphQuerySet without a valid GraphModel id." -Level 'ERROR'
+}
+else {
+  $displayNameTemp = "${displayName}_$($itemNaming['GraphQuerySet'])"
+  $definition = @{
+    parts = @(
+      @{
+        path        = 'exportedDefinition.json'
+        payload     = Get-DefinitionPartBase64 -Path 'internal/testhelp/fixtures/graph_query_set/exportedDefinition.json.tmpl' -Values @(
+          @{ key = '{{ .GRAPH_MODEL_ID }}'; value = $wellKnown['GraphModel'].id }
+          @{ key = '{{ .GRAPH_MODEL_FOLDER_ID }}'; value = $wellKnown['WorkspaceDS'].id }
+        )
+        payloadType = 'InlineBase64'
+      }
+    )
+  }
+
+  $item = Set-FabricItem -DisplayName $displayNameTemp -WorkspaceId $wellKnown['WorkspaceDS'].id -Type 'GraphQuerySet' -Definition $definition
+  $wellKnown['GraphQuerySet'] = @{
     id          = $item.id
     displayName = $item.displayName
     description = $item.description
