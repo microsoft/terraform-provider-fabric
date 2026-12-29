@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -37,6 +38,15 @@ func mockOIDCHTTP(t *testing.T, handler func(*http.Request) (*http.Response, err
 	http.DefaultClient = &http.Client{Transport: oidcRoundTripper(handler)}
 
 	t.Cleanup(func() { http.DefaultClient = original })
+}
+
+func clearCustomOIDC(t *testing.T) {
+	t.Helper()
+
+	for _, key := range []string{"FABRIC_OIDC_REQUEST_URL", "FABRIC_OIDC_REQUEST_TOKEN", "ARM_OIDC_REQUEST_URL", "ARM_OIDC_REQUEST_TOKEN"} {
+		t.Setenv(key, "")
+		require.NoError(t, os.Unsetenv(key))
+	}
 }
 
 func oidcResponse(req *http.Request, status int, body string) *http.Response {
@@ -81,6 +91,8 @@ func oidcDiscoveryResponse(req *http.Request) *http.Response {
 }
 
 func TestUnit_OIDC_EndpointBinding(t *testing.T) {
+	clearCustomOIDC(t)
+
 	tests := []struct {
 		name       string
 		endpoint   string
@@ -92,6 +104,13 @@ func TestUnit_OIDC_EndpointBinding(t *testing.T) {
 		{name: "GitHub runtime", endpoint: githubOIDCURL, source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", valid: true},
 		{name: "GitHub audience override", endpoint: githubOIDCURL, requestURL: githubOIDCURL + "&audience=custom", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", valid: true},
 		{name: "GitHub explicit default port", endpoint: githubOIDCURL, requestURL: strings.Replace(githubOIDCURL, ".com/", ".com:443/", 1), source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", valid: true},
+		{name: "GHES case and root path", endpoint: "https://CI.internal", requestURL: "https://ci.internal:443/", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", valid: true},
+		{name: "GHES reordered query", endpoint: "https://ci.internal/id?b=2&a=1", requestURL: "https://ci.internal/id?a=1&b=2&audience=app", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", valid: true},
+		{name: "GHES duplicate routing key", endpoint: githubOIDCURL, requestURL: githubOIDCURL + "&api-version=3", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
+		{name: "GHES changed port", endpoint: "https://ci.internal:8443/id", requestURL: "https://ci.internal/id", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
+		{name: "GHES path encoding differs", endpoint: "https://ci.internal/id", requestURL: "https://ci.internal/%69d", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
+		{name: "GHES malformed override query", endpoint: githubOIDCURL, requestURL: githubOIDCURL + "&audience=%zz", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
+		{name: "GHES duplicate audience", endpoint: githubOIDCURL, requestURL: githubOIDCURL + "&audience=a&%61udience=b", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
 		{name: "GitHub custom override", endpoint: githubOIDCURL, requestURL: "https://custom.example/token", source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN"},
 		{
 			name:       "GitHub different runtime path",
@@ -113,27 +132,43 @@ func TestUnit_OIDC_EndpointBinding(t *testing.T) {
 		{name: "Azure self-hosted server", endpoint: "https://azdo.example.com/tfs/project/oidctoken", source: "SYSTEM_ACCESSTOKEN", pipelines: true, valid: true},
 		{name: "Azure HTTP", endpoint: "http://vstoken.dev.azure.com/token", source: "SYSTEM_ACCESSTOKEN", pipelines: true},
 		{name: "Azure missing endpoint", source: "SYSTEM_ACCESSTOKEN", pipelines: true},
-		{name: "Azure ignores unused request URL", endpoint: azureOIDCURL, requestURL: "https://custom.example/token", source: "SYSTEM_ACCESSTOKEN", pipelines: true, valid: true},
+		{name: "Azure rejects conflicting URL", endpoint: azureOIDCURL, requestURL: "https://custom.example/token", source: "SYSTEM_ACCESSTOKEN", pipelines: true},
+		{name: "Azure rejects changed audience", endpoint: azureOIDCURL, requestURL: azureOIDCURL + "?audience=app", source: "SYSTEM_ACCESSTOKEN", pipelines: true},
+		{name: "Azure malformed runtime query", endpoint: azureOIDCURL + "?bad=%zz", source: "SYSTEM_ACCESSTOKEN", pipelines: true},
 		{name: "Azure bearer without service connection", endpoint: githubOIDCURL, source: "SYSTEM_ACCESSTOKEN"},
 		{name: "GitHub bearer with service connection", endpoint: azureOIDCURL, source: "ACTIONS_ID_TOKEN_REQUEST_TOKEN", pipelines: true},
 		{
-			name:       "FABRIC bearer with service connection ignores generic URL",
+			name:       "FABRIC bearer with service connection rejects conflicting URL",
 			endpoint:   azureOIDCURL,
 			requestURL: "https://custom.example/token",
 			source:     "FABRIC_OIDC_REQUEST_TOKEN",
 			pipelines:  true,
-			valid:      true,
 		},
 		{
-			name:       "ARM bearer with service connection ignores generic URL",
+			name:       "ARM bearer with service connection rejects conflicting URL",
 			endpoint:   azureOIDCURL,
 			requestURL: "https://custom.example/token",
 			source:     "ARM_OIDC_REQUEST_TOKEN",
 			pipelines:  true,
-			valid:      true,
 		},
 		{name: "explicit custom credentials", endpoint: "https://custom.example/token", valid: true},
 		{name: "explicit custom HTTPS port", endpoint: "https://custom.example:8443/token", valid: true},
+		{name: "enterprise IPv6 and escaped space", endpoint: "https://[::1]:65535/Team%20Name/token", valid: true},
+		{name: "empty port", endpoint: "https://custom.example:/token"},
+		{name: "port zero", endpoint: "https://custom.example:0/token"},
+		{name: "port overflow", endpoint: "https://custom.example:65536/token"},
+		{name: "non-numeric port", endpoint: "https://custom.example:abc/token"},
+		{name: "multiple ports", endpoint: "https://custom.example:443:8443/token"},
+		{name: "padded port", endpoint: "https://custom.example:0443/token"},
+		{name: "encoded separator", endpoint: "https://custom.example/a%2Fb"},
+		{name: "encoded backslash", endpoint: "https://custom.example/a%5Cb"},
+		{name: "encoded control", endpoint: "https://custom.example/a%00b"},
+		{name: "encoded dot segments", endpoint: "https://custom.example/a/%2E./token"},
+		{name: "dot segment", endpoint: "https://custom.example/./token"},
+		{name: "opaque", endpoint: "https:custom.example/token"},
+		{name: "empty fragment", endpoint: "https://custom.example/token#"},
+		{name: "malformed query encoding", endpoint: "https://custom.example/token?a=%zz"},
+		{name: "malformed query separator", endpoint: "https://custom.example/token?a=1;b=2"},
 		{name: "explicit custom HTTP rejected", endpoint: "http://custom.example/token"},
 		{name: "explicit custom relative URL rejected", endpoint: "/token"},
 		{name: "explicit custom userinfo rejected", endpoint: "https://user@custom.example/token"},
@@ -149,8 +184,6 @@ func TestUnit_OIDC_EndpointBinding(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", tt.endpoint)
 			t.Setenv("SYSTEM_OIDCREQUESTURI", tt.endpoint)
-			t.Setenv("FABRIC_OIDC_REQUEST_URL", tt.endpoint)
-			t.Setenv("ARM_OIDC_REQUEST_URL", tt.endpoint)
 
 			requestURL := tt.requestURL
 			if requestURL == "" {
@@ -174,11 +207,12 @@ func TestUnit_OIDC_EndpointBinding(t *testing.T) {
 }
 
 func TestUnit_OIDC_Requests(t *testing.T) {
-	for _, mode := range []string{"github", "github audience", "github legacy audience", "pipelines", "custom", "direct"} {
+	clearCustomOIDC(t)
+
+	for _, mode := range []string{"github", "github audience", "github legacy audience", "pipelines", "custom", "arm", "direct"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", githubOIDCURL)
 			t.Setenv("SYSTEM_OIDCREQUESTURI", azureOIDCURL)
-			t.Setenv("FABRIC_OIDC_REQUEST_URL", "https://custom.example/token")
 
 			var oidc auth.OIDCConfig
 
@@ -188,20 +222,26 @@ func TestUnit_OIDC_Requests(t *testing.T) {
 
 			switch mode {
 			case "github audience":
-				requestURL += "&audience=custom"
+				requestURL = strings.Replace(githubOIDCURL, ".com/", ".COM:443/", 1) + "&audience=custom"
 				expectedAudience = "custom"
 			case "github legacy audience":
 				t.Setenv("FABRIC_OIDC_REQUEST_URL", githubOIDCURL+"&audience=custom")
 
 				expectedAudience = "custom"
 			case "pipelines":
-				requestURL = "https://unused.example/token"
+				requestURL = azureOIDCURL
 				source = "SYSTEM_ACCESSTOKEN"
 				serviceConnectionID = "fake-service-connection"
 				endpointHost = "vstoken.dev.azure.com"
-			case "custom":
-				requestURL = "https://custom.example/token"
-				source = "FABRIC_OIDC_REQUEST_TOKEN"
+			case "custom", "arm":
+				prefix := "FABRIC"
+				if mode == "arm" {
+					prefix = "ARM"
+				}
+
+				t.Setenv(prefix+"_OIDC_REQUEST_URL", "https://custom.example/token")
+
+				source = prefix + "_OIDC_REQUEST_TOKEN"
 				endpointHost = "custom.example"
 			case "direct":
 				oidc.Token = fakeAssertion
@@ -209,7 +249,7 @@ func TestUnit_OIDC_Requests(t *testing.T) {
 
 			if oidc.Token == "" {
 				urlOverride := &requestURL
-				if mode == "github legacy audience" {
+				if mode == "github legacy audience" || mode == "custom" || mode == "arm" {
 					urlOverride = nil
 				}
 
@@ -285,18 +325,25 @@ func TestUnit_OIDC_Requests(t *testing.T) {
 }
 
 func TestUnit_OIDC_Redirects(t *testing.T) {
-	for _, pipelines := range []bool{false, true} {
+	clearCustomOIDC(t)
+
+	for _, mode := range []string{"github", "pipelines", "custom"} {
 		for _, status := range []int{301, 302, 303, 307, 308} {
 			for _, target := range []string{"http://pipelines.actions.githubusercontent.com/other", "https://other.actions.githubusercontent.com/other", "https://custom.example/token", "/other"} {
-				t.Run(fmt.Sprintf("pipelines=%t/status=%d/target=%s", pipelines, status, target), func(t *testing.T) {
+				t.Run(fmt.Sprintf("%s/status=%d/target=%s", mode, status, target), func(t *testing.T) {
 					t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", githubOIDCURL)
 					t.Setenv("SYSTEM_OIDCREQUESTURI", azureOIDCURL)
 
 					requestURL, source, serviceConnectionID := githubOIDCURL, "ACTIONS_ID_TOKEN_REQUEST_TOKEN", ""
-					if pipelines {
-						requestURL = ""
+
+					switch mode {
+					case "pipelines":
+						requestURL = azureOIDCURL
 						source = "SYSTEM_ACCESSTOKEN"
 						serviceConnectionID = "fake-service-connection"
+					case "custom":
+						requestURL = "https://issuer.internal/token"
+						source = ""
 					}
 
 					request, err := auth.BindOIDCRequest(&requestURL, fakeCIBearer, source, serviceConnectionID)

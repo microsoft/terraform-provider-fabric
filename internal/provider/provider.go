@@ -322,12 +322,12 @@ func (p *FabricProvider) Schema(ctx context.Context, _ provider.SchemaRequest, r
 				Optional:            true,
 			},
 			"oidc_request_token": schema.StringAttribute{
-				MarkdownDescription: "The bearer token for the request to the OIDC provider. For use when authenticating as a Service Principal using OpenID Connect.",
+				MarkdownDescription: "The bearer token for the OIDC request. For custom endpoints, set both `oidc_request_token` and `oidc_request_url` in the provider block or use one complete environment pair.",
 				Optional:            true,
 				Sensitive:           true,
 			},
 			"oidc_request_url": schema.StringAttribute{
-				MarkdownDescription: "The URL for the OIDC provider from which to request an ID token. For use when authenticating as a Service Principal using OpenID Connect.",
+				MarkdownDescription: "The HTTPS endpoint for requesting an ID token. Cannot override a custom environment pair or the Azure DevOps runtime URL. With a GitHub Actions runner token, only `audience` may differ.",
 				Optional:            true,
 			},
 			"oidc_token": schema.StringAttribute{
@@ -1015,12 +1015,7 @@ func (p *FabricProvider) validateConfigAuthOIDC(config *pconfig.ProviderConfigMo
 			return
 		}
 
-		requestURL := config.OIDCRequestURL
-		if serviceConnectionID == "" && source != "ACTIONS_ID_TOKEN_REQUEST_TOKEN" {
-			requestURL = putils.GetStringValue(requestURL, pconfig.GetEnvVarsOIDCRequestURL(), "")
-		}
-
-		request, err := auth.BindOIDCRequest(requestURL.ValueStringPointer(), token.ValueString(), source, serviceConnectionID)
+		request, err := auth.BindOIDCRequest(config.OIDCRequestURL.ValueStringPointer(), token.ValueString(), source, serviceConnectionID)
 		if err != nil {
 			resp.Diagnostics.AddError(common.ErrorInvalidConfig, err.Error())
 

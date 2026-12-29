@@ -4,9 +4,12 @@
 package provider_test
 
 import (
+	"errors"
 	"maps"
+	"net/http"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	tfprovider "github.com/hashicorp/terraform-plugin-framework/provider"
@@ -23,7 +26,58 @@ type oidcRoutingCase struct {
 	env         map[string]string
 	values      map[string]tftypes.Value
 	expectError bool
+	errorText   string
 	authMethod  auth.AuthenticationMethod
+}
+
+type blockedOIDCTransport struct {
+	requests atomic.Int32
+}
+
+func (b *blockedOIDCTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	b.requests.Add(1)
+
+	return nil, errors.New("unexpected HTTP request during OIDC configuration")
+}
+
+func TestUnit_Provider_OIDCCustomPairing(t *testing.T) {
+	const trusted = "https://issuer.internal/token"
+	const bearer = "fake-ci-bearer" // #nosec G101 -- Fake credential for in-memory tests.
+
+	urlOnly := map[string]tftypes.Value{"oidc_request_url": tftypes.NewValue(tftypes.String, "https://attacker.example/token")}
+	tokenOnly := map[string]tftypes.Value{"oidc_request_token": tftypes.NewValue(tftypes.String, "fake-explicit-token")}
+	pair := maps.Clone(urlOnly)
+	maps.Copy(pair, tokenOnly)
+
+	for _, prefix := range []string{"FABRIC", "ARM"} {
+		tokenKey, urlKey := prefix+"_OIDC_REQUEST_TOKEN", prefix+"_OIDC_REQUEST_URL"
+
+		otherURL := "ARM_OIDC_REQUEST_URL"
+		if prefix == "ARM" {
+			otherURL = "FABRIC_OIDC_REQUEST_URL"
+		}
+
+		envPair := map[string]string{tokenKey: bearer, urlKey: trusted}
+		tests := []oidcRoutingCase{
+			{name: "environment token and provider URL", env: map[string]string{tokenKey: bearer}, values: urlOnly, expectError: true},
+			{name: "environment URL and provider token", env: map[string]string{urlKey: trusted}, values: tokenOnly, expectError: true},
+			{name: "token alone", env: map[string]string{tokenKey: bearer}, expectError: true},
+			{name: "URL alone", env: map[string]string{urlKey: trusted}, expectError: true},
+			{name: "empty URL", env: map[string]string{tokenKey: bearer, urlKey: " "}, expectError: true},
+			{name: "different prefixes", env: map[string]string{tokenKey: bearer, otherURL: trusted}, expectError: true},
+			{name: "ambient runner URL", env: map[string]string{tokenKey: bearer, "ACTIONS_ID_TOKEN_REQUEST_URL": trusted}, expectError: true},
+			{name: "provider overrides URL", env: envPair, values: urlOnly, expectError: true},
+			{name: "provider overrides token", env: envPair, values: tokenOnly, expectError: true},
+			{name: "two complete sources", env: envPair, values: pair, expectError: true},
+			{name: "complete environment pair", env: envPair},
+		}
+
+		for _, tt := range tests {
+			t.Run(prefix+"/"+tt.name, func(t *testing.T) {
+				assertOIDCRouting(t, tt)
+			})
+		}
+	}
 }
 
 func TestUnit_Provider_OIDCRouting(t *testing.T) {
@@ -50,12 +104,23 @@ func TestUnit_Provider_OIDCRouting(t *testing.T) {
 			expectError: true,
 		},
 		{
-			name: "unrelated FABRIC URL does not override ambient GitHub endpoint",
+			name: "unrelated FABRIC URL conflicts with ambient GitHub endpoint",
 			env: map[string]string{
 				"FABRIC_OIDC_REQUEST_URL":        customURL,
 				"ACTIONS_ID_TOKEN_REQUEST_URL":   githubURL,
 				"ACTIONS_ID_TOKEN_REQUEST_TOKEN": fakeBearer,
 			},
+			expectError: true,
+		},
+		{
+			name: "two complete custom environment pairs",
+			env: map[string]string{
+				"FABRIC_OIDC_REQUEST_URL":   customURL,
+				"FABRIC_OIDC_REQUEST_TOKEN": fakeBearer,
+				"ARM_OIDC_REQUEST_URL":      "https://other.example/token",
+				"ARM_OIDC_REQUEST_TOKEN":    fakeBearer,
+			},
+			expectError: true,
 		},
 		{
 			name: "explicit FABRIC pair overrides ambient values",
@@ -85,6 +150,32 @@ func TestUnit_Provider_OIDCRouting(t *testing.T) {
 				"ACTIONS_ID_TOKEN_REQUEST_URL":   githubURL,
 				"ACTIONS_ID_TOKEN_REQUEST_TOKEN": fakeBearer,
 			},
+		},
+		{
+			name: "Azure conflicting provider URL",
+			env: map[string]string{
+				"SYSTEM_ACCESSTOKEN":    fakeBearer,
+				"SYSTEM_OIDCREQUESTURI": azureURL,
+			},
+			values: map[string]tftypes.Value{
+				"azure_devops_service_connection_id": tftypes.NewValue(tftypes.String, "00000000-0000-0000-0000-000000000003"),
+				"oidc_request_url":                   tftypes.NewValue(tftypes.String, customURL),
+			},
+			expectError: true,
+			errorText:   "oidc_request_url must match SYSTEM_OIDCREQUESTURI",
+		},
+		{
+			name: "Azure conflicting environment URL",
+			env: map[string]string{
+				"SYSTEM_ACCESSTOKEN":      fakeBearer,
+				"SYSTEM_OIDCREQUESTURI":   azureURL,
+				"FABRIC_OIDC_REQUEST_URL": customURL,
+			},
+			values: map[string]tftypes.Value{
+				"azure_devops_service_connection_id": tftypes.NewValue(tftypes.String, "00000000-0000-0000-0000-000000000003"),
+			},
+			expectError: true,
+			errorText:   "FABRIC_OIDC_REQUEST_URL must match SYSTEM_OIDCREQUESTURI",
 		},
 		{
 			name: "Azure ambient bearer",
@@ -194,6 +285,12 @@ func TestUnit_Provider_OIDCRouting(t *testing.T) {
 func assertOIDCRouting(t *testing.T, tt oidcRoutingCase) {
 	t.Helper()
 
+	transport := &blockedOIDCTransport{}
+	original := http.DefaultTransport
+	http.DefaultTransport = transport
+
+	t.Cleanup(func() { http.DefaultTransport = original })
+
 	clearProviderEnvironment(t)
 
 	for _, key := range []string{"ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "SYSTEM_ACCESSTOKEN", "SYSTEM_OIDCREQUESTURI"} {
@@ -214,6 +311,8 @@ func assertOIDCRouting(t *testing.T, tt oidcRoutingCase) {
 
 	prov := provider.New("testUnit")
 	prov.ConfigureAffirmProviderConfig(func(cfg *pconfig.ProviderConfig) {
+		require.False(t, tt.expectError, "invalid OIDC configuration reached client creation")
+
 		if cfg.Auth.OIDC.Token != "" {
 			cred, err := auth.NewCredential(*cfg.Auth)
 			require.NoError(t, err)
@@ -229,13 +328,20 @@ func assertOIDCRouting(t *testing.T, tt oidcRoutingCase) {
 
 	var resp tfprovider.ConfigureResponse
 	prov.Configure(t.Context(), tfprovider.ConfigureRequest{Config: providerCloudConfig(t, prov, values)}, &resp)
+	require.Zero(t, transport.requests.Load(), "configuration must not send any HTTP requests")
 	require.Equal(t, tt.expectError, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 
 	if tt.expectError {
 		require.Nil(t, resp.ResourceData)
+		require.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "OIDC:")
+
+		if tt.errorText != "" {
+			require.Contains(t, resp.Diagnostics.Errors()[0].Detail(), tt.errorText)
+		}
 
 		for _, diag := range resp.Diagnostics.Errors() {
 			require.NotContains(t, diag.Detail(), "fake-ci-bearer")
+			require.NotContains(t, diag.Detail(), "fake-explicit-token")
 		}
 	} else {
 		require.NotNil(t, resp.ResourceData)

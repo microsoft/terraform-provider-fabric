@@ -10,10 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 )
@@ -25,112 +28,192 @@ type OIDCRequest struct {
 	serviceConnectionID string
 }
 
-// BindOIDCRequest validates the bearer and its endpoint. An empty source denotes an explicit bearer.
+// BindOIDCRequest takes only the provider-block URL. Resolve environment URLs
+// here, after identifying the bearer source, never by independent fallback.
 func BindOIDCRequest(requestURL *string, bearer, source, serviceConnectionID string) (OIDCRequest, error) {
-	if serviceConnectionID != "" {
-		if bearer == "" {
-			return OIDCRequest{}, errors.New("OIDC: provide an Azure DevOps request token for the service connection")
-		}
+	if strings.TrimSpace(bearer) == "" {
+		return OIDCRequest{}, errors.New("OIDC: provide a direct assertion or a request token and its matching endpoint")
+	}
 
+	var (
+		endpoint string
+		err      error
+	)
+
+	switch {
+	case serviceConnectionID != "":
 		if source == "ACTIONS_ID_TOKEN_REQUEST_TOKEN" {
 			return OIDCRequest{}, errors.New("OIDC: request token source is not supported for an Azure DevOps service connection")
 		}
 
-		endpoint := os.Getenv("SYSTEM_OIDCREQUESTURI")
-
-		err := validateOIDCEndpoint(endpoint)
-		if err != nil {
-			return OIDCRequest{}, err
-		}
-
-		return OIDCRequest{endpoint: endpoint, bearer: bearer, serviceConnectionID: serviceConnectionID}, nil
-	}
-
-	if source == "SYSTEM_ACCESSTOKEN" {
+		endpoint, err = pipelinesEndpoint(requestURL)
+	case source == "SYSTEM_ACCESSTOKEN":
 		return OIDCRequest{}, errors.New("OIDC: SYSTEM_ACCESSTOKEN requires an Azure DevOps service connection")
+	case source == "ACTIONS_ID_TOKEN_REQUEST_TOKEN":
+		endpoint, err = githubEndpoint(requestURL)
+	default:
+		endpoint, err = customEndpoint(requestURL, source)
 	}
 
-	github := source == "ACTIONS_ID_TOKEN_REQUEST_TOKEN"
-
-	runtimeURL := ""
-	if github {
-		runtimeURL = strings.TrimSpace(os.Getenv("ACTIONS_ID_TOKEN_REQUEST_URL"))
-	}
-
-	endpoint := runtimeURL
-	if requestURL != nil {
-		endpoint = *requestURL
-	} else if github {
-		// Preserve the legacy audience override only when it targets the runner endpoint.
-		legacyURL := strings.TrimSpace(os.Getenv("FABRIC_OIDC_REQUEST_URL"))
-
-		err := validateOIDCEndpoint(legacyURL)
-		if err == nil && sameOIDCEndpoint(legacyURL, runtimeURL) {
-			endpoint = legacyURL
-		}
-	}
-
-	if endpoint == "" || bearer == "" {
-		return OIDCRequest{}, errors.New("OIDC: provide a direct assertion or both a request URL and request token")
-	}
-
-	err := validateOIDCEndpoint(endpoint)
 	if err != nil {
 		return OIDCRequest{}, err
 	}
 
-	if github && requestURL != nil && !sameOIDCEndpoint(endpoint, runtimeURL) {
-		return OIDCRequest{}, errors.New("OIDC: GitHub Actions request token requires the GitHub Actions runtime URL")
-	}
-
-	return OIDCRequest{endpoint: endpoint, bearer: bearer}, nil
+	return OIDCRequest{endpoint: endpoint, bearer: bearer, serviceConnectionID: serviceConnectionID}, nil
 }
 
-func validateOIDCEndpoint(rawURL string) error {
+func customEndpoint(requestURL *string, source string) (string, error) {
+	var endpoint string
+	if source == "" && requestURL != nil {
+		endpoint = *requestURL
+	}
+
+	for _, prefix := range []string{"FABRIC_OIDC_REQUEST_", "ARM_OIDC_REQUEST_"} {
+		value, hasURL := os.LookupEnv(prefix + "URL")
+		_, hasToken := os.LookupEnv(prefix + "TOKEN")
+
+		if source == prefix+"TOKEN" {
+			if requestURL != nil {
+				return "", errors.New("OIDC: oidc_request_url cannot be paired with an environment request token")
+			}
+
+			endpoint = strings.TrimSpace(value)
+		} else if hasURL || hasToken {
+			return "", errors.New("OIDC: configure a custom request URL and token together in exactly one source: provider, FABRIC_ or ARM_")
+		}
+	}
+
+	if endpoint == "" {
+		return "", errors.New("OIDC: missing request URL from the same source as the request token")
+	}
+
+	_, err := parseOIDCEndpoint(endpoint)
+
+	return endpoint, err
+}
+
+func pipelinesEndpoint(requestURL *string) (string, error) {
+	raw := os.Getenv("SYSTEM_OIDCREQUESTURI")
+
+	runtimeURL, err := parseOIDCEndpoint(raw)
+	if err != nil {
+		return "", err
+	}
+
+	check := func(name, value string) error {
+		candidate, err := parseOIDCEndpoint(value)
+		if err != nil || !sameOIDCEndpoint(candidate, runtimeURL) {
+			return fmt.Errorf("OIDC: %s must match SYSTEM_OIDCREQUESTURI for an Azure DevOps service connection", name)
+		}
+
+		return nil
+	}
+
+	if requestURL != nil {
+		err := check("oidc_request_url", *requestURL)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	for _, name := range []string{"FABRIC_OIDC_REQUEST_URL", "ARM_OIDC_REQUEST_URL"} {
+		if value, ok := os.LookupEnv(name); ok {
+			err := check(name, value)
+			if err != nil {
+				return "", err
+			}
+		}
+	}
+
+	return raw, nil
+}
+
+func githubEndpoint(requestURL *string) (string, error) {
+	raw := strings.TrimSpace(os.Getenv("ACTIONS_ID_TOKEN_REQUEST_URL"))
+
+	runtimeURL, err := parseOIDCEndpoint(raw)
+	if err != nil {
+		return "", err
+	}
+
+	legacyURL, legacy := os.LookupEnv("FABRIC_OIDC_REQUEST_URL")
+	if _, arm := os.LookupEnv("ARM_OIDC_REQUEST_URL"); arm || (legacy && requestURL != nil) {
+		return "", errors.New("OIDC: conflicting request URL sources for GitHub Actions")
+	}
+
+	if legacy {
+		requestURL = &legacyURL
+	}
+
+	if requestURL == nil {
+		return raw, nil
+	}
+
+	override, err := parseOIDCEndpoint(*requestURL)
+	if err != nil {
+		return "", err
+	}
+
+	// Copy only the audience. Compare everything else, then use the runner's URL.
+	query := runtimeURL.Query()
+	query.Del("audience")
+
+	if values, ok := override.Query()["audience"]; ok {
+		query["audience"] = values
+	}
+
+	runtimeURL.RawQuery = query.Encode()
+	if !sameOIDCEndpoint(override, runtimeURL) {
+		return "", errors.New("OIDC: GitHub Actions request token requires the GitHub Actions runtime URL")
+	}
+
+	return runtimeURL.String(), nil
+}
+
+func parseOIDCEndpoint(rawURL string) (*url.URL, error) {
 	endpoint, err := url.Parse(rawURL)
 	if err != nil || endpoint.Scheme != "https" || endpoint.Hostname() == "" ||
-		endpoint.User != nil || endpoint.Fragment != "" || endpoint.Opaque != "" {
-		return errors.New("OIDC: request token endpoint must be an absolute HTTPS URL without userinfo or a fragment")
+		endpoint.User != nil || strings.Contains(rawURL, "#") || endpoint.Opaque != "" {
+		return nil, errors.New("OIDC: request token endpoint must be an absolute HTTPS URL without userinfo or a fragment")
 	}
 
-	return nil
+	if port := endpoint.Port(); port != "" || strings.HasSuffix(endpoint.Host, ":") {
+		n, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || n == 0 || strings.HasPrefix(port, "0") {
+			return nil, errors.New("OIDC: endpoint port must be a decimal number from 1 to 65535 without leading zeros")
+		}
+
+		_, _, err = net.SplitHostPort(endpoint.Host)
+		if err != nil {
+			return nil, errors.New("OIDC: invalid endpoint host and port")
+		}
+	}
+
+	if strings.Contains(endpoint.Path, `\`) || strings.IndexFunc(endpoint.Path, unicode.IsControl) >= 0 ||
+		strings.Count(endpoint.Path, "/") != strings.Count(endpoint.EscapedPath(), "/") {
+		return nil, errors.New("OIDC: invalid or ambiguous endpoint path")
+	}
+
+	for segment := range strings.SplitSeq(endpoint.Path, "/") {
+		if segment == "." || segment == ".." {
+			return nil, errors.New("OIDC: endpoint path must not contain dot segments")
+		}
+	}
+
+	query, err := url.ParseQuery(endpoint.RawQuery)
+	if err != nil || len(query["audience"]) > 1 {
+		return nil, errors.New("OIDC: malformed endpoint query or duplicate audience")
+	}
+
+	return endpoint, nil
 }
 
-func sameOIDCEndpoint(rawURL, runtimeURL string) bool {
-	err := validateOIDCEndpoint(runtimeURL)
-	if err != nil {
-		return false
-	}
-
-	actual, err := url.Parse(rawURL)
-	if err != nil {
-		return false
-	}
-
-	expected, err := url.Parse(runtimeURL)
-	if err != nil {
-		return false
-	}
-
-	actualQuery, err := url.ParseQuery(actual.RawQuery)
-	if err != nil {
-		return false
-	}
-
-	expectedQuery, err := url.ParseQuery(expected.RawQuery)
-	if err != nil {
-		return false
-	}
-
-	// The audience is configurable, but runtime routing parameters are not.
-	actualQuery.Del("audience")
-	expectedQuery.Del("audience")
-
+func sameOIDCEndpoint(actual, expected *url.URL) bool {
 	return actual.Scheme == expected.Scheme &&
-		actual.Hostname() == expected.Hostname() &&
+		strings.EqualFold(actual.Hostname(), expected.Hostname()) &&
 		cmp.Or(actual.Port(), "443") == cmp.Or(expected.Port(), "443") &&
 		cmp.Or(actual.EscapedPath(), "/") == cmp.Or(expected.EscapedPath(), "/") &&
-		actualQuery.Encode() == expectedQuery.Encode()
+		actual.Query().Encode() == expected.Query().Encode()
 }
 
 func newOIDCHTTPClient() *http.Client {

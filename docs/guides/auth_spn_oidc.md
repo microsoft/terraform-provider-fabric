@@ -87,13 +87,29 @@ $env:FABRIC_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
 
 The provider will use the `FABRIC_OIDC_TOKEN` environment variable as an OIDC token. You can use this variable to specify the token provided by your OIDC provider. If your OIDC provider provides an ID token in a file, you can specify the path to this file with the `FABRIC_OIDC_TOKEN_FILE_PATH` environment variable.
 
+### Custom OIDC request endpoints
+
+To request an ID token from a custom issuer, configure exactly one complete pair:
+
+| Source | HTTPS request URL | Bearer token |
+| --- | --- | --- |
+| Terraform provider block | `oidc_request_url` | `oidc_request_token` |
+| Fabric environment | `FABRIC_OIDC_REQUEST_URL` | `FABRIC_OIDC_REQUEST_TOKEN` |
+| ARM environment | `ARM_OIDC_REQUEST_URL` | `ARM_OIDC_REQUEST_TOKEN` |
+
+Do not split a pair across sources or set multiple custom pairs. For example, if CI supplies `ARM_OIDC_REQUEST_TOKEN`, set `ARM_OIDC_REQUEST_URL` in the same trusted job and remove `oidc_request_url` from Terraform. A complete custom pair takes precedence over ambient GitHub Actions credentials.
+
+The provider allows internal HTTPS issuers, including GitHub Enterprise Server and Azure DevOps Server, without a public hostname allowlist. It does not follow redirects when requesting ID tokens. Use an unambiguous path without dot segments or encoded separators and a decimal port from 1 to 65535 without leading zeros.
+
+**Trust boundary:** The deployment owner must control both the endpoint and the credential, including any variables or secret references used to populate them. Pairing prevents accidental mixing; it cannot tell whether Terraform obtained a token indirectly or whether an issuer is trustworthy. Protect runner variables and job definitions. Do not run unreviewed Terraform, modules, or scripts with privileged credentials or permission to mint tokens. Use a separate unprivileged job for untrusted changes.
+
 ### GitHub Actions (Environment Variables)
 
-When running in GitHub Actions, the provider will detect the `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` environment variables set by the GitHub Actions runner runtime. You can also specify the `FABRIC_OIDC_REQUEST_TOKEN` and `FABRIC_OIDC_REQUEST_URL` environment variables.
+When running in GitHub Actions, the provider detects the `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` environment variables set by the runner.
 
 The requested ID token audience defaults to `api://AzureADTokenExchange` and must match the app's federated credential. If a different audience is configured, supply it in the `audience` query parameter of `oidc_request_url` or `FABRIC_OIDC_REQUEST_URL` (matching the runner URL when using the GitHub Actions runner token).
 
-All bearer-token request URLs must use HTTPS, and token requests do not follow redirects. When using the GitHub Actions runner token (`ACTIONS_ID_TOKEN_REQUEST_TOKEN`), the request URL must match `ACTIONS_ID_TOKEN_REQUEST_URL`; only the `audience` query parameter may differ.
+With the runner token, set at most one audience override. The provider rejects a different endpoint or routing parameters and sends the request to the runner URL. Only the `audience` value can change.
 
 For GitHub Actions workflows, you'll need to ensure the workflow has `write` permissions for the `id-token`.
 
@@ -107,7 +123,7 @@ For more information about OIDC in GitHub Actions, see [official documentation](
 
 ### Azure DevOps Pipelines (Environment Variables)
 
-When running in Azure DevOps Pipelines, the provider uses `SYSTEM_OIDCREQUESTURI` (over HTTPS) with `SYSTEM_ACCESSTOKEN`, `FABRIC_OIDC_REQUEST_TOKEN`, `ARM_OIDC_REQUEST_TOKEN`, or `oidc_request_token`. An ambient Azure DevOps bearer cannot be used with a GitHub Actions or custom endpoint, and an ambient GitHub Actions bearer cannot be used with an Azure DevOps service connection. Redirects are not followed.
+With an Azure DevOps service connection, the provider uses `SYSTEM_OIDCREQUESTURI` (over HTTPS) with `SYSTEM_ACCESSTOKEN`, `FABRIC_OIDC_REQUEST_TOKEN`, `ARM_OIDC_REQUEST_TOKEN`, or `oidc_request_token`. This is not a custom issuer pair. Omit `oidc_request_url`, `FABRIC_OIDC_REQUEST_URL`, and `ARM_OIDC_REQUEST_URL`; a conflicting URL causes configuration to fail before any request. An ambient Azure DevOps bearer cannot be used with a GitHub Actions or custom endpoint, and an ambient GitHub Actions bearer cannot be used with an Azure DevOps service connection.
 
 ```yaml
 steps:
