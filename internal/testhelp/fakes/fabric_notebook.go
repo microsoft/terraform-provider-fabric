@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabnotebook "github.com/microsoft/fabric-sdk-go/fabric/notebook"
@@ -164,7 +163,7 @@ func NewRandomNotebook() fabnotebook.Notebook {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabnotebook.ItemTypeNotebook),
+		Type:        new(fabnotebook.ItemTypeNotebook),
 	}
 }
 
@@ -177,7 +176,7 @@ func NewRandomNotebookWithWorkspace(workspaceID string) fabnotebook.Notebook {
 
 func NewRandomNotebookDefinition() fabnotebook.Definition {
 	defPart := fabnotebook.DefinitionPart{
-		PayloadType: to.Ptr(fabnotebook.PayloadTypeInlineBase64),
+		PayloadType: new(fabnotebook.PayloadTypeInlineBase64),
 		Path:        new("notebook-content.ipynb"),
 		Payload: new(
 			"eyJjZWxscyI6W3siY2VsbF90eXBlIjoiY29kZSIsIm1ldGFkYXRhIjoge30sInNvdXJjZSI6WyIjIFdlbGNvbWUgdG8geW91ciBub3RlYm9vayJdfV0sIm1ldGFkYXRhIjp7Imxhbmd1YWdlX2luZm8iOnsibmFtZSI6InB5dGhvbiJ9fSwibmJmb3JtYXQiOjQsIm5iZm9ybWF0X21pbm9yIjo1fQ==",

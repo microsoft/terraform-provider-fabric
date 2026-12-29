@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	timeoutsD "github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts" //revive:disable-line:import-alias-naming
 	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"   //revive:disable-line:import-alias-naming
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
@@ -184,7 +183,7 @@ func (to *requestGitConnect) set(ctx context.Context, from resourceWorkspaceGitM
 		}
 
 		reqGitCredentials = &fabcore.ConfiguredConnectionGitCredentials{
-			Source:       azto.Ptr(fabcore.GitCredentialsSourceConfiguredConnection),
+			Source:       new(fabcore.GitCredentialsSourceConfiguredConnection),
 			ConnectionID: gitGitCredentials.ConnectionID.ValueStringPointer(),
 		}
 
@@ -208,7 +207,7 @@ type requestGitCommitTo struct {
 }
 
 func (to *requestGitCommitTo) set(workspaceHead *string) {
-	to.Mode = azto.Ptr(fabcore.CommitModeAll)
+	to.Mode = new(fabcore.CommitModeAll)
 	to.WorkspaceHead = workspaceHead
 }
 
@@ -241,7 +240,7 @@ func (to *requestGitUpdateFrom) set(ctx context.Context, from resourceWorkspaceG
 
 	to.ConflictResolution = &fabcore.WorkspaceConflictResolution{
 		ConflictResolutionPolicy: new(policy),
-		ConflictResolutionType:   azto.Ptr(fabcore.ConflictResolutionTypeWorkspace),
+		ConflictResolutionType:   new(fabcore.ConflictResolutionTypeWorkspace),
 	}
 
 	return nil
@@ -272,16 +271,16 @@ func (to *requestUpdateGitCredentials) set(ctx context.Context, from resourceWor
 	switch gitCredentialsSource {
 	case fabcore.GitCredentialsSourceAutomatic:
 		reqUpdate = &fabcore.UpdateGitCredentialsToAutomaticRequest{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceAutomatic),
+			Source: new(fabcore.GitCredentialsSourceAutomatic),
 		}
 	case fabcore.GitCredentialsSourceConfiguredConnection:
 		reqUpdate = &fabcore.UpdateGitCredentialsToConfiguredConnectionRequest{
-			Source:       azto.Ptr(fabcore.GitCredentialsSourceConfiguredConnection),
+			Source:       new(fabcore.GitCredentialsSourceConfiguredConnection),
 			ConnectionID: gitCredentials.ConnectionID.ValueStringPointer(),
 		}
 	case fabcore.GitCredentialsSourceNone:
 		reqUpdate = &fabcore.UpdateGitCredentialsToNoneRequest{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceNone),
+			Source: new(fabcore.GitCredentialsSourceNone),
 		}
 	default:
 		var diags diag.Diagnostics

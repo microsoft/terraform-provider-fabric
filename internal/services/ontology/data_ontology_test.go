@@ -4,6 +4,7 @@
 package ontology_test
 
 import (
+	"fmt"
 	"regexp"
 	"testing"
 
@@ -240,8 +241,24 @@ func TestAcc_OntologyDataSource(t *testing.T) {
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "id", entityID),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "display_name", entityDisplayName),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "description", entityDescription),
-				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "definition.definition.json.content"),
+				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "definition.%"),
 			),
 		},
 	}))
+}
+
+func ontologyTMDLDataSourceConfig(workspaceID string) string {
+	return at.JoinConfigs(
+		at.CompileConfig(testDataSourceItemHeader, map[string]any{
+			"workspace_id":      workspaceID,
+			"id":                "${" + testResourceItemFQN + ".id}",
+			"format":            "TMDL",
+			"output_definition": true,
+		}),
+		fmt.Sprintf(`
+output "namespace_text" {
+  value = try(provider::fabric::content_decode(%s.definition["namespaces/updated.tmdl"].content), "")
+}
+`, testDataSourceItemFQN),
+	)
 }

@@ -45,6 +45,7 @@ func (d *DataSourceFabricItems) Metadata(_ context.Context, _ datasource.Metadat
 func (d *DataSourceFabricItems) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: NewDataSourceMarkdownDescription(d.TypeInfo, true),
+		DeprecationMessage:  d.TypeInfo.DeprecationMessage,
 		Attributes: map[string]schema.Attribute{
 			"workspace_id": schema.StringAttribute{
 				MarkdownDescription: "The Workspace ID.",

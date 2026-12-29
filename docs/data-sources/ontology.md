@@ -49,6 +49,18 @@ output "example_definition_content_object" {
   value = provider::fabric::content_decode(data.fabric_ontology.example_definition.definition["definition.json"].content)
 }
 
+# Read the native definition of a generation 2 item
+data "fabric_ontology" "example_tmdl" {
+  id                = "22222222-2222-2222-2222-222222222222"
+  workspace_id      = "00000000-0000-0000-0000-000000000000"
+  format            = "TMDL"
+  output_definition = true
+}
+
+output "example_tmdl_database" {
+  value = provider::fabric::content_decode(data.fabric_ontology.example_tmdl.definition["database.tmdl"].content)
+}
+
 # This is an invalid data source
 # Do not specify `id` and `display_name` in the same data source block
 # data "fabric_ontology" "example" {
@@ -68,7 +80,7 @@ output "example_definition_content_object" {
 ### Optional
 
 - `display_name` (String) The Ontology display name.
-- `format` (String) The Ontology format. Possible values: `Default`
+- `format` (String) The Ontology format. Possible values: `Default`, `TMDL`
 - `id` (String) The Ontology ID.
 - `output_definition` (Boolean) Output definition parts as gzip base64 content? Default: `false`
 
@@ -78,7 +90,7 @@ output "example_definition_content_object" {
 
 ### Read-Only
 
-- `definition` (Attributes Map) Definition parts. Possible path keys: **Default** format: `EntityTypes/*`, `EntityTypes/*/DataBindings`, `EntityTypes/*/Documents`, `EntityTypes/*/Overviews`, `EntityTypes/*/ResourceLinks`, `RelationshipTypes/*`, `RelationshipTypes/*/Contextualizations`, `definition.json` (see [below for nested schema](#nestedatt--definition))
+- `definition` (Attributes Map) Definition parts. Possible path keys: **Default** format: `EntityTypes/*`, `EntityTypes/*/DataBindings`, `EntityTypes/*/Documents`, `EntityTypes/*/Overviews`, `EntityTypes/*/ResourceLinks`, `RelationshipTypes/*`, `RelationshipTypes/*/Contextualizations`, `definition.json` **TMDL** format: `.platform`, `database.tmdl`, `entities/*.tmdl`, `entityRelationships.tmdl`, `expressions.tmdl`, `metrics/*.tmdl`, `model.tmdl`, `namespaces/*.tmdl`, `relationships.tmdl`, `rules/*.tmdl`, `tables/*.tmdl` (see [below for nested schema](#nestedatt--definition))
 - `description` (String) The Ontology description.
 - `folder_id` (String) The Ontology Folder ID.
 - `tags` (Set of String) A set of tag IDs applied to the item.

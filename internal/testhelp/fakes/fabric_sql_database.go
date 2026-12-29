@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabsqldatabase "github.com/microsoft/fabric-sdk-go/fabric/sqldatabase"
@@ -24,7 +23,7 @@ func (o *operationsSQLDatabase) ConvertItemToEntity(item fabcore.Item) fabsqldat
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabsqldatabase.ItemTypeSQLDatabase),
+		Type:        new(fabsqldatabase.ItemTypeSQLDatabase),
 		Properties:  NewRandomSQLDatabase().Properties,
 		Tags:        convertItemTags[fabsqldatabase.ItemTag](item.Tags),
 	}
@@ -140,7 +139,7 @@ func NewRandomSQLDatabase() fabsqldatabase.SQLDatabase {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabsqldatabase.ItemTypeSQLDatabase),
+		Type:        new(fabsqldatabase.ItemTypeSQLDatabase),
 		Properties: &fabsqldatabase.Properties{
 			ConnectionString: new(testhelp.RandomName()),
 			DatabaseName:     new(testhelp.RandomName()),

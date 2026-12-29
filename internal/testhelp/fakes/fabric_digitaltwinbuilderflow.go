@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabdigitaltwinbuilderflow "github.com/microsoft/fabric-sdk-go/fabric/digitaltwinbuilderflow"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -24,7 +23,7 @@ func (o *operationsDigitalTwinBuilderFlow) ConvertItemToEntity(item fabcore.Item
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabdigitaltwinbuilderflow.ItemTypeDigitalTwinBuilderFlow),
+		Type:        new(fabdigitaltwinbuilderflow.ItemTypeDigitalTwinBuilderFlow),
 		Properties:  NewRandomDigitalTwinBuilderFlow().Properties,
 		Tags:        convertItemTags[fabdigitaltwinbuilderflow.ItemTag](item.Tags),
 	}
@@ -181,11 +180,11 @@ func NewRandomDigitalTwinBuilderFlow() fabdigitaltwinbuilderflow.DigitalTwinBuil
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabdigitaltwinbuilderflow.ItemTypeDigitalTwinBuilderFlow),
+		Type:        new(fabdigitaltwinbuilderflow.ItemTypeDigitalTwinBuilderFlow),
 		Properties: &fabdigitaltwinbuilderflow.Properties{
 			DigitalTwinBuilderItemReference: &fabdigitaltwinbuilderflow.ItemReferenceByID{
 				ItemID:        new(testhelp.RandomUUID()),
-				ReferenceType: to.Ptr(fabdigitaltwinbuilderflow.ItemReferenceTypeByID),
+				ReferenceType: new(fabdigitaltwinbuilderflow.ItemReferenceTypeByID),
 				WorkspaceID:   new(testhelp.RandomUUID()),
 			},
 		},
@@ -203,7 +202,7 @@ func NewRandomDigitalTwinBuilderFlowDefinition() fabdigitaltwinbuilderflow.Publi
 	return fabdigitaltwinbuilderflow.PublicDefinition{
 		Parts: []fabdigitaltwinbuilderflow.PublicDefinitionPart{
 			{
-				PayloadType: to.Ptr(fabdigitaltwinbuilderflow.PayloadTypeInlineBase64),
+				PayloadType: new(fabdigitaltwinbuilderflow.PayloadTypeInlineBase64),
 				Path:        new("definition.json"),
 				Payload: new(
 					"eyAKICAiRGlnaXRhbFR3aW5CdWlsZGVySWQiOiAiNTZhMGU2Y2EtMTAxZS1iYzA1LTQ2NDktNjAzOTMzYWUxMjcwIiwgCiAgIk9wZXJhdGlvbklkcyI6IFsgCiAgICAiY2U5ZDBlZjktZDhmNi00MzkxLTllMzctOGJkYjkxYjFmYzE2IiAKICBdLCAKICAiSXNPbkRlbWFuZCI6IGZhbHNlIAp9IA==",

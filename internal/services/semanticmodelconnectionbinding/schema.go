@@ -1,0 +1,211 @@
+// Copyright Microsoft Corporation 2026
+// SPDX-License-Identifier: MPL-2.0
+
+package semanticmodelconnectionbinding
+
+import (
+	"maps"
+
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema" //revive:disable-line:import-alias-naming
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	schemaR "github.com/hashicorp/terraform-plugin-framework/resource/schema" //revive:disable-line:import-alias-naming
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	fabsemanticmodel "github.com/microsoft/fabric-sdk-go/fabric/semanticmodel"
+	superschema "github.com/orange-cloudavenue/terraform-plugin-framework-superschema"
+	superstringvalidator "github.com/orange-cloudavenue/terraform-plugin-framework-validators/stringvalidator"
+
+	"github.com/microsoft/terraform-provider-fabric/internal/framework/customtypes"
+	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
+	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
+)
+
+const (
+	workspaceIDDescription     = "The workspace ID that contains the semantic model."
+	semanticModelIDDescription = "The semantic model ID."
+)
+
+func itemSchema() superschema.Schema {
+	attributes := superschema.Attributes{
+		"workspace_id": superschema.SuperStringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: workspaceIDDescription,
+				CustomType:          customtypes.UUIDType{},
+				Required:            true,
+			},
+			Resource: &schemaR.StringAttribute{
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+		},
+		"semantic_model_id": superschema.SuperStringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: semanticModelIDDescription,
+				CustomType:          customtypes.UUIDType{},
+				Required:            true,
+			},
+			Resource: &schemaR.StringAttribute{
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+		},
+		"timeouts": superschema.TimeoutAttribute{
+			Resource: &superschema.ResourceTimeoutAttribute{
+				Create: true,
+				Read:   true,
+				Update: true,
+				Delete: true,
+			},
+			DataSource: &superschema.DatasourceTimeoutAttribute{Read: true},
+		},
+	}
+	maps.Copy(attributes, bindingAttributes(false))
+
+	return superschema.Schema{
+		Resource: superschema.SchemaDetails{
+			MarkdownDescription: fabricitem.NewResourceMarkdownDescription(ItemTypeInfo, false),
+		},
+		DataSource: superschema.SchemaDetails{
+			MarkdownDescription: fabricitem.NewDataSourceMarkdownDescription(ItemTypeInfo, false),
+		},
+		Attributes: attributes,
+	}
+}
+
+func bindingAttributes(isList bool) superschema.Attributes { //revive:disable-line:flag-parameter
+	possibleConnectivityTypeValues := utils.RemoveSlicesByValues(
+		fabsemanticmodel.PossibleConnectivityTypeValues(),
+		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeNone},
+	)
+	connectionIDRequiredConnectivityTypeValues := utils.RemoveSlicesByValues(
+		possibleConnectivityTypeValues,
+		[]fabsemanticmodel.ConnectivityType{fabsemanticmodel.ConnectivityTypeAutomatic},
+	)
+
+	requiredConnectionTypes := make([]attr.Value, len(connectionIDRequiredConnectivityTypeValues))
+	for i, connectivityType := range connectionIDRequiredConnectivityTypeValues {
+		requiredConnectionTypes[i] = types.StringValue(string(connectivityType))
+	}
+
+	const referenceMatchDescription = "Its path and type must exactly match a reference returned by the List Item Connections API."
+
+	referenceValidators := []validator.String{stringvalidator.LengthAtLeast(1)}
+	referenceInput := ""
+	var lookupValidators []validator.String
+
+	if !isList {
+		referenceInput = referenceMatchDescription
+		lookupValidators = referenceValidators
+	}
+
+	return superschema.Attributes{
+		"connection_id": superschema.SuperStringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: "The ID of the bound Fabric connection.",
+				CustomType:          customtypes.UUIDType{},
+			},
+			Resource: &schemaR.StringAttribute{
+				Optional: true,
+				Validators: []validator.String{
+					superstringvalidator.RequireIfAttributeIsOneOf(
+						path.MatchRoot("connectivity_type"),
+						requiredConnectionTypes,
+					),
+					superstringvalidator.NullIfAttributeIsOneOf(
+						path.MatchRoot("connectivity_type"),
+						[]attr.Value{types.StringValue(string(fabsemanticmodel.ConnectivityTypeAutomatic))},
+					),
+				},
+			},
+			DataSource: &schemaD.StringAttribute{
+				MarkdownDescription: "Null when `connectivity_type` is `Automatic` or `None` (unbound).",
+				Computed:            true,
+			},
+		},
+		"connectivity_type": superschema.StringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: "The connectivity type of the binding.",
+			},
+			Resource: &schemaR.StringAttribute{
+				MarkdownDescription: "`None` cannot be configured; it is used to unbind the connection when the resource is deleted.",
+				Required:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(possibleConnectivityTypeValues, true)...),
+				},
+			},
+			DataSource: &schemaD.StringAttribute{
+				MarkdownDescription: "`None` means the data-source reference is unbound.",
+				Computed:            true,
+			},
+		},
+		"connection_details": superschema.SuperSingleNestedAttributeOf[connectionDetailsModel]{
+			Common: &schemaR.SingleNestedAttribute{
+				MarkdownDescription: "The semantic model data-source reference for the binding.",
+			},
+			Resource: &schemaR.SingleNestedAttribute{
+				MarkdownDescription: referenceMatchDescription,
+				Required:            true,
+			},
+			DataSource: &schemaD.SingleNestedAttribute{
+				MarkdownDescription: referenceInput,
+				Required:            !isList,
+				Computed:            isList,
+			},
+			Attributes: superschema.Attributes{
+				"path": superschema.StringAttribute{
+					Common: &schemaR.StringAttribute{
+						MarkdownDescription: "The path of the semantic model data-source reference.",
+					},
+					Resource: &schemaR.StringAttribute{
+						Required: true,
+						PlanModifiers: []planmodifier.String{
+							stringplanmodifier.RequiresReplace(),
+						},
+						Validators: referenceValidators,
+					},
+					DataSource: &schemaD.StringAttribute{
+						Required:   !isList,
+						Computed:   isList,
+						Validators: lookupValidators,
+					},
+				},
+				"type": superschema.StringAttribute{
+					Common: &schemaR.StringAttribute{
+						MarkdownDescription: "The type of the semantic model data-source reference.",
+					},
+					Resource: &schemaR.StringAttribute{
+						Required: true,
+						PlanModifiers: []planmodifier.String{
+							stringplanmodifier.RequiresReplace(),
+						},
+						Validators: referenceValidators,
+					},
+					DataSource: &schemaD.StringAttribute{
+						Required:   !isList,
+						Computed:   isList,
+						Validators: lookupValidators,
+					},
+				},
+			},
+		},
+		"display_name": superschema.StringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: "The display name of the bound Fabric connection.",
+				Computed:            true,
+			},
+		},
+		"gateway_id": superschema.SuperStringAttribute{
+			Common: &schemaR.StringAttribute{
+				MarkdownDescription: "The ID of the gateway used by the bound connection.",
+				CustomType:          customtypes.UUIDType{},
+				Computed:            true,
+			},
+		},
+	}
+}

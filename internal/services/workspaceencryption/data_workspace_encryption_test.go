@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"testing"
 
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
@@ -82,11 +81,11 @@ func TestUnit_WorkspaceEncryptionDataSource_WithPreviousEncryptionDetail(t *test
 	entity := fabcore.WorkspaceEncryptionDetail{
 		EncryptionDetail: &fabcore.EncryptionDetail{
 			KeyIdentifier:    new(NewRandomKeyIdentifier()),
-			EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusActive),
+			EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusActive),
 		},
 		PreviousEncryptionDetail: &fabcore.EncryptionDetail{
 			KeyIdentifier:    &previousKeyIdentifier,
-			EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusActive),
+			EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusActive),
 		},
 	}
 
@@ -117,7 +116,7 @@ func TestUnit_WorkspaceEncryptionDataSource_WithPreviousEncryptionDetail(t *test
 func TestUnit_WorkspaceEncryptionDataSource_Disabled(t *testing.T) {
 	entity := fabcore.WorkspaceEncryptionDetail{
 		EncryptionDetail: &fabcore.EncryptionDetail{
-			EncryptionStatus: azto.Ptr(fabcore.WorkspaceEncryptionStatusDisabled),
+			EncryptionStatus: new(fabcore.WorkspaceEncryptionStatusDisabled),
 		},
 	}
 

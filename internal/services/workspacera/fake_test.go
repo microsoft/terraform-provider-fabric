@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -30,13 +29,13 @@ func NewRandomWorkspaceRoleAssignment() fabcore.WorkspaceRoleAssignment {
 		ID: new(testhelp.RandomUUID()),
 		Principal: &fabcore.UserPrincipal{
 			ID:          new(testhelp.RandomUUID()),
-			Type:        azto.Ptr(fabcore.PrincipalTypeUser),
+			Type:        new(fabcore.PrincipalTypeUser),
 			DisplayName: new(testhelp.RandomName()),
 			UserDetails: &fabcore.UserPrincipalUserDetails{
 				UserPrincipalName: new(testhelp.RandomName()),
 			},
 		},
-		Role: azto.Ptr(fabcore.WorkspaceRoleAdmin),
+		Role: new(fabcore.WorkspaceRoleAdmin),
 	}
 }
 
@@ -61,22 +60,22 @@ func NewRandomWorkspaceRoleAssignments() fabcore.WorkspaceRoleAssignments {
 		Value: []fabcore.WorkspaceRoleAssignment{
 			{
 				ID:   new(principal0ID),
-				Role: azto.Ptr(fabcore.WorkspaceRoleAdmin),
+				Role: new(fabcore.WorkspaceRoleAdmin),
 				Principal: &fabcore.GroupPrincipal{
 					ID:          new(principal0ID),
-					Type:        azto.Ptr(fabcore.PrincipalTypeGroup),
+					Type:        new(fabcore.PrincipalTypeGroup),
 					DisplayName: new(testhelp.RandomName()),
 					GroupDetails: &fabcore.GroupPrincipalGroupDetails{
-						GroupType: azto.Ptr(fabcore.GroupTypeSecurityGroup),
+						GroupType: new(fabcore.GroupTypeSecurityGroup),
 					},
 				},
 			},
 			{
 				ID:   new(principal1ID),
-				Role: azto.Ptr(fabcore.WorkspaceRoleMember),
+				Role: new(fabcore.WorkspaceRoleMember),
 				Principal: &fabcore.UserPrincipal{
 					ID:          new(principal1ID),
-					Type:        azto.Ptr(fabcore.PrincipalTypeUser),
+					Type:        new(fabcore.PrincipalTypeUser),
 					DisplayName: new(testhelp.RandomName()),
 					UserDetails: &fabcore.UserPrincipalUserDetails{
 						UserPrincipalName: new(testhelp.RandomName()),
@@ -85,10 +84,10 @@ func NewRandomWorkspaceRoleAssignments() fabcore.WorkspaceRoleAssignments {
 			},
 			{
 				ID:   new(principal2ID),
-				Role: azto.Ptr(fabcore.WorkspaceRoleMember),
+				Role: new(fabcore.WorkspaceRoleMember),
 				Principal: &fabcore.ServicePrincipal{
 					ID:          new(principal2ID),
-					Type:        azto.Ptr(fabcore.PrincipalTypeServicePrincipal),
+					Type:        new(fabcore.PrincipalTypeServicePrincipal),
 					DisplayName: new(testhelp.RandomName()),
 					ServicePrincipalDetails: &fabcore.ServicePrincipalDetails{
 						AADAppID: new(testhelp.RandomUUID()),
@@ -97,15 +96,15 @@ func NewRandomWorkspaceRoleAssignments() fabcore.WorkspaceRoleAssignments {
 			},
 			{
 				ID:   new(principal3ID),
-				Role: azto.Ptr(fabcore.WorkspaceRoleViewer),
+				Role: new(fabcore.WorkspaceRoleViewer),
 				Principal: &fabcore.ServicePrincipalProfilePrincipal{
 					ID:          new(principal3ID),
-					Type:        azto.Ptr(fabcore.PrincipalTypeServicePrincipalProfile),
+					Type:        new(fabcore.PrincipalTypeServicePrincipalProfile),
 					DisplayName: new(testhelp.RandomName()),
 					ServicePrincipalProfileDetails: &fabcore.ServicePrincipalProfilePrincipalServicePrincipalProfileDetails{
 						ParentPrincipal: &fabcore.ServicePrincipal{
 							ID:          new(principal2ID),
-							Type:        azto.Ptr(fabcore.PrincipalTypeServicePrincipal),
+							Type:        new(fabcore.PrincipalTypeServicePrincipal),
 							DisplayName: new(testhelp.RandomName()),
 							ServicePrincipalDetails: &fabcore.ServicePrincipalDetails{
 								AADAppID: new(testhelp.RandomUUID()),

@@ -65,7 +65,7 @@ Read more about first-party Microsoft applications ine the [Application IDs of c
 
 After above steps you should be able to authenticate using [Azure CLI](https://learn.microsoft.com/cli/azure/):
 
-For GCC High, run `az cloud set --name AzureUSGovernment` before logging in, and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. The provider does not change the CLI's active cloud.
+For GCC High, run `az cloud set --name AzureUSGovernment` before logging in, and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. For Bleu, run `az cloud set --name AzureBleuCloud` before logging in, and set `environment = "bleu"` in the Fabric provider or `FABRIC_ENVIRONMENT=bleu`. The provider does not change the CLI's active cloud.
 
 ```shell
 # (optional, useful in the multi-tenant scenarios) Disable the new login experience

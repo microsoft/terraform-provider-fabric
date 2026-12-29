@@ -18,13 +18,14 @@ const (
 )
 
 var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
-	Name:           "Anomaly Detector",
-	Type:           "anomaly_detector",
-	Names:          "Anomaly Detectors",
-	Types:          "anomaly_detectors",
-	DocsURL:        "https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection",
-	IsPreview:      true,
-	IsSPNSupported: false,
+	Name:               "Anomaly Detector",
+	Type:               "anomaly_detector",
+	Names:              "Anomaly Detectors",
+	Types:              "anomaly_detectors",
+	DocsURL:            "https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection",
+	IsPreview:          true,
+	IsSPNSupported:     false,
+	DeprecationMessage: "Microsoft Fabric Anomaly Detection is deprecated (December 2026) and will be retired in January 2027. Creating detectors and reading or updating definitions are no longer supported. Remove it from your configuration before it is removed in a future major version of the provider.",
 }
 
 var itemDefinitionFormats = []fabricitem.DefinitionFormat{ //nolint:gochecknoglobals

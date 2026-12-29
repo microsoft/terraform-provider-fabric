@@ -4,7 +4,6 @@
 package fakes
 
 import (
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -49,6 +48,6 @@ func NewRandomCapacity() fabcore.Capacity {
 		DisplayName: new(testhelp.RandomName()),
 		Region:      new(testhelp.RandomName()),
 		SKU:         new(testhelp.RandomName()),
-		State:       to.Ptr(fabcore.CapacityStateActive),
+		State:       new(fabcore.CapacityStateActive),
 	}
 }

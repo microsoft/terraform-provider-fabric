@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabeventhouse "github.com/microsoft/fabric-sdk-go/fabric/eventhouse"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
@@ -24,7 +23,7 @@ func (o *operationsEventhouse) ConvertItemToEntity(item fabcore.Item) fabeventho
 		Description: item.Description,
 		WorkspaceID: item.WorkspaceID,
 		FolderID:    item.FolderID,
-		Type:        to.Ptr(fabeventhouse.ItemTypeEventhouse),
+		Type:        new(fabeventhouse.ItemTypeEventhouse),
 		Properties:  NewRandomEventhouse().Properties,
 		Tags:        convertItemTags[fabeventhouse.ItemTag](item.Tags),
 	}
@@ -180,7 +179,7 @@ func NewRandomEventhouse() fabeventhouse.Eventhouse {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabeventhouse.ItemTypeEventhouse),
+		Type:        new(fabeventhouse.ItemTypeEventhouse),
 		Properties: &fabeventhouse.Properties{
 			IngestionServiceURI:     new(testhelp.RandomURI()),
 			QueryServiceURI:         new(testhelp.RandomURI()),
@@ -203,7 +202,7 @@ func NewRandomEventhouseWithWorkspace(workspaceID string) fabeventhouse.Eventhou
 
 func NewRandomEventhouseDefinition() fabeventhouse.Definition {
 	defPart := fabeventhouse.DefinitionPart{
-		PayloadType: to.Ptr(fabeventhouse.PayloadTypeInlineBase64),
+		PayloadType: new(fabeventhouse.PayloadTypeInlineBase64),
 		Path:        new("EventhouseProperties.json"),
 		Payload:     new("e30="),
 	}

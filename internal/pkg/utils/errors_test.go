@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/utils"
@@ -161,7 +162,8 @@ func TestUnit_GetDiagsFromError(t *testing.T) {
 			},
 			"requestId": requestID,
 		}
-		respBodyJSON, _ := json.Marshal(respBody)
+		respBodyJSON, marshalErr := json.Marshal(respBody)
+		require.NoError(t, marshalErr)
 
 		err := &azcore.ResponseError{
 			ErrorCode:  "ErrorCode",
@@ -201,7 +203,9 @@ func TestUnit_GetDiagsFromError(t *testing.T) {
 			"correlation_id":    testhelp.RandomUUID(),
 			"error_uri":         "https://login.microsoftonline.com/error?code=7000215",
 		}
-		respBodyJSON, _ := json.Marshal(respBody)
+		respBodyJSON, marshalErr := json.Marshal(respBody)
+		require.NoError(t, marshalErr)
+
 		err := &azidentity.AuthenticationFailedError{
 			RawResponse: &http.Response{
 				StatusCode: http.StatusNotFound,

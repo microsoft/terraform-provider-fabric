@@ -4,7 +4,6 @@
 package fakes
 
 import (
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -13,17 +12,17 @@ import (
 func NewRandomOneLakeDataAccessRole() fabcore.DataAccessRoleBase {
 	return fabcore.DataAccessRoleBase{
 		Name: new(testhelp.RandomName()),
-		Kind: to.Ptr(fabcore.DataAccessRoleKindPolicy),
+		Kind: new(fabcore.DataAccessRoleKindPolicy),
 		DecisionRules: []fabcore.DecisionRule{
 			{
-				Effect: to.Ptr(fabcore.EffectPermit),
+				Effect: new(fabcore.EffectPermit),
 				Permission: []fabcore.PermissionScope{
 					{
-						AttributeName:            to.Ptr(fabcore.AttributeNamePath),
+						AttributeName:            new(fabcore.AttributeNamePath),
 						AttributeValueIncludedIn: []string{"*"},
 					},
 					{
-						AttributeName:            to.Ptr(fabcore.AttributeNameAction),
+						AttributeName:            new(fabcore.AttributeNameAction),
 						AttributeValueIncludedIn: []string{"Read"},
 					},
 				},

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/graphIndex/definition/dataSources/1.0.0/schema.json",
+  "dataSources": [
+    {
+      "name": "Holiday_Table",
+      "type": "DeltaTable",
+      "properties": {
+        "path": "abfss://{{ .WORKSPACE_ID }}@onelake.dfs.fabric.microsoft.com/{{ .LAKEHOUSE_ID }}/Tables/publicholidays"
+      }
+    }
+  ]
+}

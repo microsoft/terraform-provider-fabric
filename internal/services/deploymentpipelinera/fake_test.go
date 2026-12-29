@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -62,10 +61,10 @@ func NewRandomDeploymentPipelineRoleAssignments() fabcore.DeploymentPipelineRole
 		Value: []fabcore.DeploymentPipelineRoleAssignment{
 			{
 				ID:   new(entityID),
-				Role: azto.Ptr(fabcore.DeploymentPipelineRoleAdmin),
+				Role: new(fabcore.DeploymentPipelineRoleAdmin),
 				Principal: &fabcore.Principal{
 					ID:   new(entityID),
-					Type: azto.Ptr(fabcore.PrincipalTypeGroup),
+					Type: new(fabcore.PrincipalTypeGroup),
 				},
 			},
 		},

@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabuserdatafunction "github.com/microsoft/fabric-sdk-go/fabric/userdatafunction"
@@ -163,7 +162,7 @@ func NewRandomUserDataFunction() fabuserdatafunction.UserDataFunction {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabuserdatafunction.ItemTypeUserDataFunction),
+		Type:        new(fabuserdatafunction.ItemTypeUserDataFunction),
 	}
 }
 
@@ -176,7 +175,7 @@ func NewRandomUserDataFunctionWithWorkspace(workspaceID string) fabuserdatafunct
 
 func NewRandomUserDataFunctionDefinition() fabuserdatafunction.PublicDefinition {
 	defPart1 := fabuserdatafunction.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabuserdatafunction.PayloadTypeInlineBase64),
+		PayloadType: new(fabuserdatafunction.PayloadTypeInlineBase64),
 		Path:        new("definition.json"),
 		Payload: new(
 			"eyJydW50aW1lIjoiUFlUSE9OIiwiY29ubmVjdGVkRGF0YVNvdXJjZXMiOltdLCJmdW5jdGlvbnMiOltdLCJsaWJyYXJpZXMiOnsicHVibGljIjpbXSwicHJpdmF0ZSI6W119fQ==", // {"runtime":"PYTHON","connectedDataSources":[],"functions":[],"libraries":{"public":[],"private":[]}} in base64
@@ -184,7 +183,7 @@ func NewRandomUserDataFunctionDefinition() fabuserdatafunction.PublicDefinition 
 	}
 
 	defPart2 := fabuserdatafunction.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabuserdatafunction.PayloadTypeInlineBase64),
+		PayloadType: new(fabuserdatafunction.PayloadTypeInlineBase64),
 		Path:        new("function_app.py"),
 		Payload: new(
 			"aW1wb3J0IGZhYnJpYy5mdW5jdGlvbnMgYXMgZm4KdWRmID0gZm4uVXNlckRhdGFGdW5jdGlvbnMoKQo=", // import fabric.functions as fn\nudf = fn.UserDataFunctions()\n in base64
@@ -192,7 +191,7 @@ func NewRandomUserDataFunctionDefinition() fabuserdatafunction.PublicDefinition 
 	}
 
 	defPart3 := fabuserdatafunction.PublicDefinitionPart{
-		PayloadType: to.Ptr(fabuserdatafunction.PayloadTypeInlineBase64),
+		PayloadType: new(fabuserdatafunction.PayloadTypeInlineBase64),
 		Path:        new("resources/functions.json"),
 		Payload: new(
 			"e30=", // {} in base64

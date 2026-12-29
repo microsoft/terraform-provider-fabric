@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -30,9 +29,9 @@ func NewRandomGatewayRoleAssignment() fabcore.GatewayRoleAssignment {
 		ID: new(testhelp.RandomUUID()),
 		Principal: &fabcore.Principal{
 			ID:   new(testhelp.RandomUUID()),
-			Type: azto.Ptr(fabcore.PrincipalTypeUser),
+			Type: new(fabcore.PrincipalTypeUser),
 		},
-		Role: azto.Ptr(fabcore.GatewayRoleAdmin),
+		Role: new(fabcore.GatewayRoleAdmin),
 	}
 }
 
@@ -56,26 +55,26 @@ func NewRandomGatewayRoleAssignments() fabcore.GatewayRoleAssignments {
 		Value: []fabcore.GatewayRoleAssignment{
 			{
 				ID:   new(principal0ID),
-				Role: azto.Ptr(fabcore.GatewayRoleAdmin),
+				Role: new(fabcore.GatewayRoleAdmin),
 				Principal: &fabcore.Principal{
 					ID:   new(principal0ID),
-					Type: azto.Ptr(fabcore.PrincipalTypeGroup),
+					Type: new(fabcore.PrincipalTypeGroup),
 				},
 			},
 			{
 				ID:   new(principal1ID),
-				Role: azto.Ptr(fabcore.GatewayRoleConnectionCreator),
+				Role: new(fabcore.GatewayRoleConnectionCreator),
 				Principal: &fabcore.Principal{
 					ID:   new(principal1ID),
-					Type: azto.Ptr(fabcore.PrincipalTypeUser),
+					Type: new(fabcore.PrincipalTypeUser),
 				},
 			},
 			{
 				ID:   new(principal2ID),
-				Role: azto.Ptr(fabcore.GatewayRoleConnectionCreatorWithResharing),
+				Role: new(fabcore.GatewayRoleConnectionCreatorWithResharing),
 				Principal: &fabcore.Principal{
 					ID:   new(principal2ID),
-					Type: azto.Ptr(fabcore.PrincipalTypeServicePrincipal),
+					Type: new(fabcore.PrincipalTypeServicePrincipal),
 				},
 			},
 		},

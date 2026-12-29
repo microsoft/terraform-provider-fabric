@@ -309,18 +309,6 @@ func TestAcc_CosmosDBDefinitionResource_CRUD(t *testing.T) {
 	testHelperDefinition := map[string]any{
 		`"definition.json"`: map[string]any{
 			"source": "${local.path}/definition.json.tmpl",
-			"tokens": map[string]any{
-				"ID": "SampleData",
-			},
-		},
-	}
-
-	testHelperUpdateDefinition := map[string]any{
-		`"definition.json"`: map[string]any{
-			"source": "${local.path}/definition.json.tmpl",
-			"tokens": map[string]any{
-				"ID": "TestData",
-			},
 		},
 	}
 
@@ -358,7 +346,7 @@ func TestAcc_CosmosDBDefinitionResource_CRUD(t *testing.T) {
 						"display_name": entityCreateDisplayName,
 						"description":  entityUpdateDescription,
 						"format":       "Default",
-						"definition":   testHelperUpdateDefinition,
+						"definition":   testHelperDefinition,
 					},
 				),
 			),

@@ -12,6 +12,7 @@ import (
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
+	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 )
 
@@ -49,4 +50,35 @@ func TestUnit_IsPreviewMode_ItemIsNotPreview(t *testing.T) {
 	diags := fabricitem.IsPreviewMode(name, itemIsPreview, providerPreviewMode)
 
 	assert.Empty(t, diags)
+}
+
+func TestUnit_MarkdownDescription_DeprecationMessage(t *testing.T) {
+	t.Parallel()
+
+	deprecationMsg := "This item is deprecated and will be removed in a future major version."
+	typeInfo := tftypeinfo.TFTypeInfo{
+		Name:               "Example Item",
+		Names:              "Example Items",
+		DocsURL:            "https://learn.microsoft.com/fabric/example",
+		IsPreview:          true,
+		IsSPNSupported:     false,
+		DeprecationMessage: deprecationMsg,
+	}
+
+	resourceMD := fabricitem.NewResourceMarkdownDescription(typeInfo, false)
+	assert.Contains(t, resourceMD, fmt.Sprintf(fabricitem.DeprecatedResource, deprecationMsg))
+
+	dataSourceMD := fabricitem.NewDataSourceMarkdownDescription(typeInfo, false)
+	assert.Contains(t, dataSourceMD, fmt.Sprintf(fabricitem.DeprecatedDataSource, deprecationMsg))
+
+	dataSourcesMD := fabricitem.NewDataSourceMarkdownDescription(typeInfo, true)
+	assert.Contains(t, dataSourcesMD, fmt.Sprintf(fabricitem.DeprecatedDataSource, deprecationMsg))
+
+	ephemeralMD := fabricitem.NewEphemeralResourceMarkdownDescription(typeInfo, false)
+	assert.Contains(t, ephemeralMD, fmt.Sprintf(fabricitem.DeprecatedEphemeralResource, deprecationMsg))
+
+	typeInfo.DeprecationMessage = ""
+	assert.NotContains(t, fabricitem.NewResourceMarkdownDescription(typeInfo, false), "**deprecated**")
+	assert.NotContains(t, fabricitem.NewDataSourceMarkdownDescription(typeInfo, false), "**deprecated**")
+	assert.NotContains(t, fabricitem.NewEphemeralResourceMarkdownDescription(typeInfo, false), "**deprecated**")
 }

@@ -63,7 +63,7 @@ See the [official documentation](https://learn.microsoft.com/cli/azure/ad/app/fe
 
 Now that we have our federated credential for Entra App and ready to use, it's possible to configure Terraform in a few different ways.
 
-For GCC High, set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. Azure DevOps service connections used with the examples below must also target `AzureUSGovernment`.
+For GCC High, set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. Azure DevOps service connections used with the examples below must also target `AzureUSGovernment`. For Bleu, set `environment = "bleu"` in the Fabric provider or `FABRIC_ENVIRONMENT=bleu`.
 
 ### Environment Variables
 

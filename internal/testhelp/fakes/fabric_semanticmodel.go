@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabsemanticmodel "github.com/microsoft/fabric-sdk-go/fabric/semanticmodel"
@@ -164,7 +163,7 @@ func NewRandomSemanticModel() fabsemanticmodel.SemanticModel {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabsemanticmodel.ItemTypeSemanticModel),
+		Type:        new(fabsemanticmodel.ItemTypeSemanticModel),
 	}
 }
 

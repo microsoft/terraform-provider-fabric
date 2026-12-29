@@ -35,6 +35,10 @@ func NewResourceMarkdownDescription(typeInfo tftypeinfo.TFTypeInfo, plural bool)
 		md += fmt.Sprintf(" %s.", typeInfo.Name)
 	}
 
+	if typeInfo.DeprecationMessage != "" {
+		md += fmt.Sprintf(DeprecatedResource, typeInfo.DeprecationMessage)
+	}
+
 	if typeInfo.IsSPNSupported {
 		if typeInfo.Type == "workspace_git" {
 			md += "\n\n-> This resource supports Service Principal authentication only when `git_credentials.source` is \"ConfiguredConnection\"."
@@ -78,6 +82,10 @@ func NewDataSourceMarkdownDescription(typeInfo tftypeinfo.TFTypeInfo, plural boo
 		md += fmt.Sprintf(" %s.", typeInfo.Name)
 	}
 
+	if typeInfo.DeprecationMessage != "" {
+		md += fmt.Sprintf(DeprecatedDataSource, typeInfo.DeprecationMessage)
+	}
+
 	if typeInfo.IsSPNSupported {
 		if typeInfo.Type == "workspace_git" {
 			md += "\n\n-> This data-source supports Service Principal authentication only when `git_credentials.source` is \"ConfiguredConnection\"."
@@ -111,6 +119,10 @@ func NewEphemeralResourceMarkdownDescription(typeInfo tftypeinfo.TFTypeInfo, plu
 		md += fmt.Sprintf(" [%s](%s).", name, typeInfo.DocsURL)
 	} else {
 		md += fmt.Sprintf(" %s.", typeInfo.Name)
+	}
+
+	if typeInfo.DeprecationMessage != "" {
+		md += fmt.Sprintf(DeprecatedEphemeralResource, typeInfo.DeprecationMessage)
 	}
 
 	if typeInfo.IsSPNSupported {

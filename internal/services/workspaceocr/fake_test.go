@@ -9,7 +9,6 @@ import (
 	"slices"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -22,7 +21,7 @@ func fakeSetOutboundCloudConnectionRules(
 		if workspaceOutboundConnections.DefaultAction != nil {
 			entity.DefaultAction = workspaceOutboundConnections.DefaultAction
 		} else {
-			entity.DefaultAction = azto.Ptr(fabcore.ConnectionAccessActionTypeDeny)
+			entity.DefaultAction = new(fabcore.ConnectionAccessActionTypeDeny)
 		}
 
 		if workspaceOutboundConnections.Rules != nil {

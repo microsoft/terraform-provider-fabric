@@ -148,6 +148,8 @@ func TestUnit_AnomalyDetectorDataSource(t *testing.T) {
 }
 
 func TestAcc_AnomalyDetectorDataSource(t *testing.T) {
+	t.Skip("Microsoft Fabric Anomaly Detector API is deprecated (December 2026) and retiring in January 2027")
+
 	if testhelp.ShouldSkipTest(t) {
 		t.Skip("No SPN support")
 	}

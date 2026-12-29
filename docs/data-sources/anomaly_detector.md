@@ -4,6 +4,7 @@ page_title: "fabric_anomaly_detector Data Source - terraform-provider-fabric"
 subcategory: ""
 description: |-
   The Anomaly Detector data-source allows you to retrieve details about a Fabric Anomaly Detector https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection.
+  ~> This data-source is deprecated. Microsoft Fabric Anomaly Detection is deprecated (December 2026) and will be retired in January 2027. Creating detectors and reading or updating definitions are no longer supported. Remove it from your configuration before it is removed in a future major version of the provider.
   -> This data-source does not support Service Principal. Please use a User context authentication.
   ~> This data-source is in preview. To access it, you must explicitly enable the preview mode in the provider level configuration.
 ---
@@ -11,6 +12,8 @@ description: |-
 # fabric_anomaly_detector (Data Source)
 
 The Anomaly Detector data-source allows you to retrieve details about a Fabric [Anomaly Detector](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection).
+
+~> This data-source is **deprecated**. Microsoft Fabric Anomaly Detection is deprecated (December 2026) and will be retired in January 2027. Creating detectors and reading or updating definitions are no longer supported. Remove it from your configuration before it is removed in a future major version of the provider.
 
 -> This data-source does not support Service Principal. Please use a User context authentication.
 

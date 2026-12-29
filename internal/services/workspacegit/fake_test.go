@@ -9,7 +9,6 @@ import (
 	"time"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	azto "github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
@@ -54,7 +53,7 @@ func fakeGitInitializeGitConnection(
 func NewRandomGitInitializeGitConnection() fabcore.InitializeGitConnectionResponse {
 	return fabcore.InitializeGitConnectionResponse{
 		RemoteCommitHash: new(testhelp.RandomSHA1()),
-		RequiredAction:   azto.Ptr(fabcore.RequiredActionUpdateFromGit),
+		RequiredAction:   new(fabcore.RequiredActionUpdateFromGit),
 		WorkspaceHead:    new(testhelp.RandomSHA1()),
 	}
 }
@@ -129,7 +128,7 @@ func NewRandomGitConnection(t fabcore.GitProviderType) fabcore.GitConnection {
 	switch t {
 	case fabcore.GitProviderTypeAzureDevOps:
 		gitProviderDetails = &fabcore.AzureDevOpsDetails{
-			GitProviderType:  azto.Ptr(fabcore.GitProviderTypeAzureDevOps),
+			GitProviderType:  new(fabcore.GitProviderTypeAzureDevOps),
 			OrganizationName: new("TestOrganization"),
 			ProjectName:      new("TestProject"),
 			RepositoryName:   new("TestRepo"),
@@ -139,7 +138,7 @@ func NewRandomGitConnection(t fabcore.GitProviderType) fabcore.GitConnection {
 
 	case fabcore.GitProviderTypeGitHub:
 		gitProviderDetails = &fabcore.GitHubDetails{
-			GitProviderType: azto.Ptr(fabcore.GitProviderTypeGitHub),
+			GitProviderType: new(fabcore.GitProviderTypeGitHub),
 			OwnerName:       new("TestOwner"),
 			RepositoryName:  new("TestRepo"),
 			BranchName:      new("TestBranch"),
@@ -148,7 +147,7 @@ func NewRandomGitConnection(t fabcore.GitProviderType) fabcore.GitConnection {
 	}
 
 	return fabcore.GitConnection{
-		GitConnectionState: azto.Ptr(fabcore.GitConnectionStateConnectedAndInitialized),
+		GitConnectionState: new(fabcore.GitConnectionStateConnectedAndInitialized),
 		GitProviderDetails: gitProviderDetails,
 		GitSyncDetails: &fabcore.GitSyncDetails{
 			Head:         new(testhelp.RandomSHA1()),
@@ -163,16 +162,16 @@ func NewRandomGitCredentials(s fabcore.GitCredentialsSource) fabcore.GitCredenti
 	switch s {
 	case fabcore.GitCredentialsSourceAutomatic:
 		r = &fabcore.AutomaticGitCredentials{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceAutomatic),
+			Source: new(fabcore.GitCredentialsSourceAutomatic),
 		}
 	case fabcore.GitCredentialsSourceConfiguredConnection:
 		r = &fabcore.ConfiguredConnectionGitCredentials{
-			Source:       azto.Ptr(fabcore.GitCredentialsSourceConfiguredConnection),
+			Source:       new(fabcore.GitCredentialsSourceConfiguredConnection),
 			ConnectionID: new(testhelp.RandomUUID()),
 		}
 	case fabcore.GitCredentialsSourceNone:
 		r = &fabcore.GitCredentials{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceNone),
+			Source: new(fabcore.GitCredentialsSourceNone),
 		}
 	}
 
@@ -185,16 +184,16 @@ func NewRandomGitCredentialsResponse(s fabcore.GitCredentialsSource) fabcore.Git
 	switch s {
 	case fabcore.GitCredentialsSourceAutomatic:
 		r = &fabcore.AutomaticGitCredentialsResponse{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceAutomatic),
+			Source: new(fabcore.GitCredentialsSourceAutomatic),
 		}
 	case fabcore.GitCredentialsSourceConfiguredConnection:
 		r = &fabcore.ConfiguredConnectionGitCredentialsResponse{
-			Source:       azto.Ptr(fabcore.GitCredentialsSourceConfiguredConnection),
+			Source:       new(fabcore.GitCredentialsSourceConfiguredConnection),
 			ConnectionID: new(testhelp.RandomUUID()),
 		}
 	case fabcore.GitCredentialsSourceNone:
 		r = &fabcore.NoneGitCredentialsResponse{
-			Source: azto.Ptr(fabcore.GitCredentialsSourceNone),
+			Source: new(fabcore.GitCredentialsSourceNone),
 		}
 	}
 

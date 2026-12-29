@@ -15,6 +15,7 @@ const (
 
 	ItemDefinitionEmpty       = `{}`
 	ItemDefinitionPathDocsURL = "https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/ontology-definition"
+	definitionFormatTMDL      = "TMDL"
 )
 
 var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
@@ -40,6 +41,22 @@ var itemDefinitionFormats = []fabricitem.DefinitionFormat{ //nolint:gochecknoglo
 			"EntityTypes/*/ResourceLinks",
 			"RelationshipTypes/*",
 			"RelationshipTypes/*/Contextualizations",
+		},
+	},
+	{
+		Type: definitionFormatTMDL,
+		Paths: []string{
+			"database.tmdl",
+			".platform",
+			"model.tmdl",
+			"relationships.tmdl",
+			"expressions.tmdl",
+			"entityRelationships.tmdl",
+			"tables/*.tmdl",
+			"metrics/*.tmdl",
+			"entities/*.tmdl",
+			"namespaces/*.tmdl",
+			"rules/*.tmdl",
 		},
 	},
 }

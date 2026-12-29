@@ -1,10 +1,10 @@
-# Example 1 - Item without definition
+# Example 1 - Generation 2 item without a definition
 resource "fabric_ontology" "example" {
   display_name = "example"
   workspace_id = "00000000-0000-0000-0000-000000000000"
 }
 
-# Example 2 - Item with definition bootstrapping only
+# Example 2 - Legacy JSON definition with bootstrapping only
 resource "fabric_ontology" "example_definition_bootstrap" {
   display_name              = "example"
   description               = "example with definition bootstrapping"
@@ -68,6 +68,21 @@ resource "fabric_ontology" "example_parameters" {
           value = "Value"
         }
       ]
+    }
+  }
+}
+
+# Example 6 - Generation 2 item with a minimal managed TMDL definition
+resource "fabric_ontology" "example_tmdl" {
+  display_name = "OntologyTMDL"
+  workspace_id = "00000000-0000-0000-0000-000000000000"
+  format       = "TMDL"
+  definition = {
+    ".platform" = {
+      source = "${path.module}/definition/platform.json"
+    }
+    "database.tmdl" = {
+      source = "${path.module}/definition/database.tmdl"
     }
   }
 }

@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema" //revive:disable-line:import-alias-naming
@@ -108,12 +107,12 @@ func TestUnit_OneLakeDataAccessSecurityResource_ImportState(t *testing.T) {
 	entity := fabcore.DataAccessRoleListItem{
 		ID:   new(testhelp.RandomUUID()),
 		Name: new("example"),
-		Kind: to.Ptr(fabcore.DataAccessRoleKindPolicy),
+		Kind: new(fabcore.DataAccessRoleKindPolicy),
 		DecisionRules: []fabcore.DecisionRule{{
-			Effect: to.Ptr(fabcore.EffectPermit),
+			Effect: new(fabcore.EffectPermit),
 			Permission: []fabcore.PermissionScope{
-				{AttributeName: to.Ptr(fabcore.AttributeNamePath), AttributeValueIncludedIn: []string{"*"}},
-				{AttributeName: to.Ptr(fabcore.AttributeNameAction), AttributeValueIncludedIn: []string{"Read"}},
+				{AttributeName: new(fabcore.AttributeNamePath), AttributeValueIncludedIn: []string{"*"}},
+				{AttributeName: new(fabcore.AttributeNameAction), AttributeValueIncludedIn: []string{"Read"}},
 			},
 		}},
 		Members: &fabcore.Members{

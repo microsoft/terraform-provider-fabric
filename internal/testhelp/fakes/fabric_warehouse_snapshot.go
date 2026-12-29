@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 	fabwarehousesnapshot "github.com/microsoft/fabric-sdk-go/fabric/warehousesnapshot"
@@ -100,7 +99,7 @@ func (o *operationsWarehouseSnapshot) ConvertItemToEntity(entity fabcore.Item) f
 		Description: entity.Description,
 		WorkspaceID: entity.WorkspaceID,
 		FolderID:    entity.FolderID,
-		Type:        to.Ptr(fabwarehousesnapshot.ItemTypeWarehouseSnapshot),
+		Type:        new(fabwarehousesnapshot.ItemTypeWarehouseSnapshot),
 		Properties:  NewRandomWarehouseSnapshot().Properties,
 		Tags:        convertItemTags[fabwarehousesnapshot.ItemTag](entity.Tags),
 	}
@@ -143,7 +142,7 @@ func NewRandomWarehouseSnapshot() fabwarehousesnapshot.WarehouseSnapshot {
 		Description: new(testhelp.RandomName()),
 		WorkspaceID: new(testhelp.RandomUUID()),
 		FolderID:    new(testhelp.RandomUUID()),
-		Type:        to.Ptr(fabwarehousesnapshot.ItemTypeWarehouseSnapshot),
+		Type:        new(fabwarehousesnapshot.ItemTypeWarehouseSnapshot),
 		Properties: &fabwarehousesnapshot.Properties{
 			ConnectionString:  new(testhelp.RandomURI()),
 			ParentWarehouseID: new(testhelp.RandomUUID()),

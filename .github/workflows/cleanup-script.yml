@@ -7,8 +7,8 @@ on:
     - cron: "0 2 * * *"
   workflow_dispatch:
 
-    # Shared concurrency group with test workflow.
-    # cancel-in-progress: false = if tests are running, cleanup queues until they finish.
+# Shared concurrency group with test workflow.
+# cancel-in-progress: false = if tests are running, cleanup queues until they finish.
 concurrency:
   group: fabric-testacc-environment
   cancel-in-progress: false
@@ -41,5 +41,4 @@ jobs:
 
       - name: 🧹 Run Remove-WorkspaceRSItems.ps1
         shell: pwsh
-        run: |
-          ./tools/scripts/Remove-WorkspaceRSItems.ps1 -Force
+        run: ./tools/scripts/Remove-WorkspaceRSItems.ps1 -Force

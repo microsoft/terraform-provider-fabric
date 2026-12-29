@@ -24,7 +24,7 @@ For more details and advanced scenarios, please follow this [guide](https://lear
 
 Run the following commands to create an App Registration with Service Principal using [Azure CLI](https://learn.microsoft.com/cli/azure/):
 
-For GCC High, run `az cloud set --name AzureUSGovernment` before logging in and running these setup commands.
+For GCC High, run `az cloud set --name AzureUSGovernment` before logging in and running these setup commands. For Bleu, run `az cloud set --name AzureBleuCloud`.
 
 ```shell
 #!/bin/bash

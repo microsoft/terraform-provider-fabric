@@ -10,7 +10,6 @@ import (
 	"time"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -70,7 +69,7 @@ func fakeCreateItemScheduleFunc() func(ctx context.Context, workspaceID, itemID,
 			Configuration:   createScheduleRequest.Configuration,
 			Owner: &fabcore.Principal{
 				ID:   new(testhelp.RandomUUID()),
-				Type: to.Ptr(fabcore.PrincipalTypeUser),
+				Type: new(fabcore.PrincipalTypeUser),
 			},
 		}
 
@@ -101,7 +100,7 @@ func fakeUpdateItemScheduleFunc() func(ctx context.Context, workspaceID, itemID,
 			Configuration:   updateScheduleRequest.Configuration,
 			Owner: &fabcore.Principal{
 				ID:   new(testhelp.RandomUUID()),
-				Type: to.Ptr(fabcore.PrincipalTypeUser),
+				Type: new(fabcore.PrincipalTypeUser),
 			},
 		}
 
@@ -162,7 +161,7 @@ func NewRandomCronScheduleConfig() *fabcore.CronScheduleConfig {
 		StartDateTime:   new(time.Now().UTC()),
 		EndDateTime:     new(time.Now().UTC().Add(24 * time.Hour)),
 		LocalTimeZoneID: new(testhelp.RandomName()),
-		Type:            to.Ptr(fabcore.ScheduleTypeCron),
+		Type:            new(fabcore.ScheduleTypeCron),
 		Interval:        new(testhelp.RandomIntRange(int32(1), int32(60))),
 	}
 }
@@ -174,7 +173,7 @@ func NewRandomDailyScheduleConfig() *fabcore.DailyScheduleConfig {
 		StartDateTime:   new(time.Now().UTC()),
 		EndDateTime:     new(time.Now().UTC().Add(24 * time.Hour)),
 		LocalTimeZoneID: new(testhelp.RandomName()),
-		Type:            to.Ptr(fabcore.ScheduleTypeDaily),
+		Type:            new(fabcore.ScheduleTypeDaily),
 		Times: []string{
 			timeStr,
 		},
@@ -188,7 +187,7 @@ func NewRandomWeeklyScheduleConfig() *fabcore.WeeklyScheduleConfig {
 		StartDateTime:   new(time.Now().UTC()),
 		EndDateTime:     new(time.Now().UTC().Add(24 * time.Hour)),
 		LocalTimeZoneID: new(testhelp.RandomName()),
-		Type:            to.Ptr(fabcore.ScheduleTypeWeekly),
+		Type:            new(fabcore.ScheduleTypeWeekly),
 		Times: []string{
 			timeStr,
 		},
@@ -205,13 +204,13 @@ func NewRandomMonthlyScheduleConfig() *fabcore.MonthlyScheduleConfig {
 		StartDateTime:   new(time.Now().UTC()),
 		EndDateTime:     new(time.Now().UTC().Add(24 * time.Hour)),
 		LocalTimeZoneID: new(testhelp.RandomName()),
-		Type:            to.Ptr(fabcore.ScheduleTypeMonthly),
+		Type:            new(fabcore.ScheduleTypeMonthly),
 		Times: []string{
 			timeStr,
 		},
 		Recurrence: new(testhelp.RandomIntRange(int32(1), int32(12))),
 		Occurrence: &fabcore.DayOfMonth{
-			OccurrenceType: to.Ptr(fabcore.OccurrenceTypeDayOfMonth),
+			OccurrenceType: new(fabcore.OccurrenceTypeDayOfMonth),
 			DayOfMonth:     new(testhelp.RandomIntRange(int32(1), int32(31))),
 		},
 	}
@@ -220,7 +219,7 @@ func NewRandomMonthlyScheduleConfig() *fabcore.MonthlyScheduleConfig {
 func NewRandomOwner() *fabcore.Principal {
 	return &fabcore.Principal{
 		ID:   new(testhelp.RandomUUID()),
-		Type: to.Ptr(fabcore.PrincipalTypeServicePrincipalProfile),
+		Type: new(fabcore.PrincipalTypeServicePrincipalProfile),
 	}
 }
 

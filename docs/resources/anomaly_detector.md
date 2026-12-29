@@ -4,6 +4,7 @@ page_title: "fabric_anomaly_detector Resource - terraform-provider-fabric"
 subcategory: ""
 description: |-
   The Anomaly Detector resource allows you to manage a Fabric Anomaly Detector https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection.
+  ~> This resource is deprecated. Microsoft Fabric Anomaly Detection is deprecated (December 2026) and will be retired in January 2027. Creating detectors and reading or updating definitions are no longer supported. Remove it from your configuration before it is removed in a future major version of the provider.
   -> This resource does not support Service Principal. Please use a User context authentication.
   ~> This resource is in preview. To access it, you must explicitly enable the preview mode in the provider level configuration.
 ---
@@ -11,6 +12,8 @@ description: |-
 # fabric_anomaly_detector (Resource)
 
 The Anomaly Detector resource allows you to manage a Fabric [Anomaly Detector](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection).
+
+~> This resource is **deprecated**. Microsoft Fabric Anomaly Detection is deprecated (December 2026) and will be retired in January 2027. Creating detectors and reading or updating definitions are no longer supported. Remove it from your configuration before it is removed in a future major version of the provider.
 
 -> This resource does not support Service Principal. Please use a User context authentication.
 

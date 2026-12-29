@@ -28,6 +28,18 @@ output "example_definition_content_object" {
   value = provider::fabric::content_decode(data.fabric_ontology.example_definition.definition["definition.json"].content)
 }
 
+# Read the native definition of a generation 2 item
+data "fabric_ontology" "example_tmdl" {
+  id                = "22222222-2222-2222-2222-222222222222"
+  workspace_id      = "00000000-0000-0000-0000-000000000000"
+  format            = "TMDL"
+  output_definition = true
+}
+
+output "example_tmdl_database" {
+  value = provider::fabric::content_decode(data.fabric_ontology.example_tmdl.definition["database.tmdl"].content)
+}
+
 # This is an invalid data source
 # Do not specify `id` and `display_name` in the same data source block
 # data "fabric_ontology" "example" {

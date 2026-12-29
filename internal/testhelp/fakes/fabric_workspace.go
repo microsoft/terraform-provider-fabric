@@ -6,7 +6,6 @@ package fakes
 import (
 	"net/http"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	fabfake "github.com/microsoft/fabric-sdk-go/fabric/fake"
 
@@ -118,10 +117,10 @@ func NewRandomWorkspaceInfo(capacityID *string) fabcore.WorkspaceInfo {
 		ID:                         new(testhelp.RandomUUID()),
 		DisplayName:                new(testhelp.RandomName()),
 		Description:                new(testhelp.RandomName()),
-		Type:                       to.Ptr(fabcore.WorkspaceTypeWorkspace),
+		Type:                       new(fabcore.WorkspaceTypeWorkspace),
 		CapacityID:                 capacityID,
-		CapacityRegion:             to.Ptr(fabcore.CapacityRegionWestUS2),
-		CapacityAssignmentProgress: to.Ptr(fabcore.CapacityAssignmentProgressCompleted),
+		CapacityRegion:             new(fabcore.CapacityRegionWestUS2),
+		CapacityAssignmentProgress: new(fabcore.CapacityAssignmentProgressCompleted),
 		OneLakeEndpoints: &fabcore.OneLakeEndpoints{
 			BlobEndpoint: new(testhelp.RandomURI()),
 			DfsEndpoint:  new(testhelp.RandomURI()),

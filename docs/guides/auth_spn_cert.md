@@ -45,7 +45,7 @@ openssl pkcs12 -export -passin pass:'YourPrivateKeyPassword' -password pass:'You
 
 Run the following command to upload the certificate:
 
-For GCC High, use an Azure CLI session logged in to `AzureUSGovernment`.
+For GCC High, use an Azure CLI session logged in to `AzureUSGovernment`. For Bleu, use an Azure CLI session logged in to `AzureBleuCloud`.
 
 ```shell
 # See https://learn.microsoft.com/cli/azure/ad/app/credential#az-ad-app-credential-reset for more details.
@@ -69,7 +69,7 @@ Replace `00000000-0000-0000-0000-000000000000` with the Application (client) ID 
 
 ## Configuring Terraform to use the Client Certificate
 
-For GCC High, use an app registration in your government tenant and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`.
+For GCC High, use an app registration in your government tenant and set `environment = "gcchigh"` in the Fabric provider or `FABRIC_ENVIRONMENT=gcchigh`. For Bleu, use an app registration in your Bleu tenant and set `environment = "bleu"` in the Fabric provider or `FABRIC_ENVIRONMENT=bleu`.
 
 Now that we have our Client Certificate uploaded to Entra App and ready to use, it's possible to configure Terraform in a few different ways.
 

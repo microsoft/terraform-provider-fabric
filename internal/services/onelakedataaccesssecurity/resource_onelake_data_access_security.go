@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -185,7 +184,7 @@ func (r *resourceOneLakeDataAccessSecurity) Update(ctx context.Context, req reso
 		plan.ItemID.ValueString(),
 		reqUpdate.DataAccessRoleBase,
 		&fabcore.OneLakeDataAccessSecurityClientCreateOrUpdateSingleDataAccessRoleOptions{
-			DataAccessRoleConflictPolicy: to.Ptr(fabcore.DataAccessRoleConflictPolicyOverwrite),
+			DataAccessRoleConflictPolicy: new(fabcore.DataAccessRoleConflictPolicyOverwrite),
 		},
 	)
 	if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...); resp.Diagnostics.HasError() {

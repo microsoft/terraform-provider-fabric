@@ -14,6 +14,9 @@ const (
 	PreviewDataSource                = "\n\n~> This data-source is in **preview**. To access it, you must explicitly enable the `preview` mode in the provider level configuration."
 	PreviewResource                  = "\n\n~> This resource is in **preview**. To access it, you must explicitly enable the `preview` mode in the provider level configuration."
 	PreviewEphemeralResource         = "\n\n~> This ephemeral resource is in **preview**. To access it, you must explicitly enable the `preview` mode in the provider level configuration."
+	DeprecatedDataSource             = "\n\n~> This data-source is **deprecated**. %s"
+	DeprecatedResource               = "\n\n~> This resource is **deprecated**. %s"
+	DeprecatedEphemeralResource      = "\n\n~> This ephemeral resource is **deprecated**. %s"
 	TenantPermissionBlocksAPINote    = "\n\n~> When using Service Principal authentication, the Azure application must not have any Fabric permissions that require admin consent configured in the Azure portal."
 	IsAdminNote                      = "\n\n~> The caller must be a Fabric administrator."
 )
