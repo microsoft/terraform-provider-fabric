@@ -162,6 +162,8 @@ func TestUnit_Provider_AuthOIDC(t *testing.T) {
 func TestUnit_Provider_AuthAzDevOpsWI(t *testing.T) {
 	testState := testhelp.NewTestState()
 
+	t.Setenv("SYSTEM_ACCESSTOKEN", "")
+
 	fakes.FakeServer.Upsert(capacity)
 	fakes.FakeServer.Upsert(testHelperEntity)
 
@@ -191,8 +193,8 @@ func TestUnit_Provider_AuthAzDevOpsWI(t *testing.T) {
 		// OIDC auth OK
 		{
 			PreConfig: func() {
-				t.Setenv("SYSTEM_OIDCREQUESTURI", "https://localhost")
-				t.Setenv(pconfig.GetEnvVarsOIDCRequestToken()[0], testhelp.RandomUUID())
+				t.Setenv("SYSTEM_OIDCREQUESTURI", "https://vstoken.dev.azure.com/example/oidctoken")
+				t.Setenv("SYSTEM_ACCESSTOKEN", testhelp.RandomUUID())
 			},
 			// lintignore:AT004
 			Config: `

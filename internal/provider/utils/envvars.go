@@ -41,19 +41,23 @@ func getEnvList(envVarKeys []string) []string {
 }
 
 func GetStringValue(value types.String, envVarKeys []string, defaultValue string) types.String {
-	if value.IsUnknown() || value.IsNull() {
-		return types.StringValue(strings.TrimSpace(getEnvString(envVarKeys, defaultValue)))
-	}
+	resolved, _ := GetStringValueWithSource(value, envVarKeys, defaultValue)
 
-	return value
+	return resolved
 }
 
-func getEnvString(envVarKeys []string, defaultValue string) string {
-	if v, ok := getMultiEnvVar(envVarKeys); ok {
-		return v
+func GetStringValueWithSource(value types.String, envVarKeys []string, defaultValue string) (types.String, string) {
+	if value.IsUnknown() || value.IsNull() {
+		for _, key := range envVarKeys {
+			if v, ok := os.LookupEnv(key); ok {
+				return types.StringValue(strings.TrimSpace(v)), key
+			}
+		}
+
+		return types.StringValue(strings.TrimSpace(defaultValue)), ""
 	}
 
-	return defaultValue
+	return value, ""
 }
 
 func GetBoolValue(value types.Bool, envVarKeys []string, defaultValue bool) types.Bool {

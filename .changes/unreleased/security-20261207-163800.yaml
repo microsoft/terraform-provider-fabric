@@ -1,0 +1,4 @@
+kind: security
+body: "Bind CI OIDC request tokens to runner HTTPS endpoints, reject conflicting URLs and mixed-source custom credentials, and disable redirects on OIDC assertion fetches. Configure custom URL/token pairs together in Terraform, FABRIC_ or ARM_."
+custom:
+  Issue: 1202
