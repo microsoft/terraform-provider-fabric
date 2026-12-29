@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -130,6 +131,36 @@ func itemSchema() superschema.Schema { //nolint:maintidx
 				},
 				DataSource: &schemaD.StringAttribute{
 					Computed: true,
+				},
+			},
+			gitConnectionSettingsAttribute: superschema.SuperSingleNestedAttributeOf[gitConnectionSettingsModel]{
+				Common: &schemaR.SingleNestedAttribute{
+					MarkdownDescription: "The Git connection settings. This feature is in **preview** and requires `preview = true` in the provider configuration.",
+				},
+				Resource: &schemaR.SingleNestedAttribute{
+					MarkdownDescription: "If omitted, Fabric applies its default when connecting and Terraform leaves existing settings unchanged. Use the `fabric_workspace_git` data source to read settings without managing them.",
+					Optional:            true,
+				},
+				DataSource: &schemaD.SingleNestedAttribute{
+					Computed: true,
+				},
+				Attributes: map[string]superschema.Attribute{
+					"additional_roles_authorized_to_change_branch": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "The workspace roles, in addition to admins, that can perform branch-changing operations. `None` allows only admins. `MemberAndContributor` also allows members and contributors.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Computed: true,
+							Default:  stringdefault.StaticString(string(fabcore.GitAdditionalBranchChangingRolesNone)),
+							Validators: []validator.String{
+								stringvalidator.OneOf(utils.ConvertEnumsToStringSlices(fabcore.PossibleGitAdditionalBranchChangingRolesValues(), true)...),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
 				},
 			},
 			"git_sync_details": superschema.SuperSingleNestedAttributeOf[gitSyncDetailsModel]{

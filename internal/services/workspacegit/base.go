@@ -7,6 +7,8 @@ import (
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/tftypeinfo"
 )
 
+const gitConnectionSettingsAttribute = "git_connection_settings"
+
 var ItemTypeInfo = tftypeinfo.TFTypeInfo{ //nolint:gochecknoglobals
 	Name:           "Workspace Git",
 	Type:           "workspace_git",

@@ -8,9 +8,11 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	supertypes "github.com/orange-cloudavenue/terraform-plugin-framework-supertypes"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/common"
 	"github.com/microsoft/terraform-provider-fabric/internal/pkg/fabricitem"
@@ -19,7 +21,10 @@ import (
 	pconfig "github.com/microsoft/terraform-provider-fabric/internal/provider/config"
 )
 
-var _ resource.ResourceWithConfigure = (*resourceWorkspaceGit)(nil)
+var (
+	_ resource.ResourceWithConfigure  = (*resourceWorkspaceGit)(nil)
+	_ resource.ResourceWithModifyPlan = (*resourceWorkspaceGit)(nil)
+)
 
 type resourceWorkspaceGit struct {
 	pConfigData *pconfig.ProviderData
@@ -62,6 +67,21 @@ func (r *resourceWorkspaceGit) Configure(_ context.Context, req resource.Configu
 
 	if resp.Diagnostics.Append(fabricitem.IsPreviewMode(r.TypeInfo.Name, r.TypeInfo.IsPreview, r.pConfigData.Preview)...); resp.Diagnostics.HasError() {
 		return
+	}
+}
+
+func (r *resourceWorkspaceGit) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || r.pConfigData == nil || r.pConfigData.Preview {
+		return
+	}
+
+	var settings supertypes.SingleNestedObjectValueOf[gitConnectionSettingsModel]
+	if resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(gitConnectionSettingsAttribute), &settings)...); resp.Diagnostics.HasError() {
+		return
+	}
+
+	if !settings.IsNull() {
+		resp.Diagnostics.Append(fabricitem.IsPreviewMode("Git connection settings", true, r.pConfigData.Preview)...)
 	}
 }
 
@@ -175,7 +195,8 @@ func (r *resourceWorkspaceGit) Read(ctx context.Context, req resource.ReadReques
 	defer cancel()
 
 	diags = r.get(ctx, &state)
-	if utils.IsErrNotFound(state.ID.ValueString(), &diags, fabcore.ErrGit.GitProviderResourceNotFound) {
+	if utils.IsErrNotFound(state.ID.ValueString(), &diags, fabcore.ErrGit.GitProviderResourceNotFound) ||
+		utils.IsErrNotFound(state.ID.ValueString(), &diags, fabcore.ErrGit.WorkspaceNotConnectedToGit) {
 		resp.State.RemoveResource(ctx)
 
 		resp.Diagnostics.Append(diags...)
@@ -214,9 +235,13 @@ func (r *resourceWorkspaceGit) Update(ctx context.Context, req resource.UpdateRe
 		"action": "start",
 	})
 
-	var plan resourceWorkspaceGitModel
+	var plan, state resourceWorkspaceGitModel
 
 	if resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...); resp.Diagnostics.HasError() {
+		return
+	}
+
+	if resp.Diagnostics.Append(req.State.Get(ctx, &state)...); resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -228,19 +253,16 @@ func (r *resourceWorkspaceGit) Update(ctx context.Context, req resource.UpdateRe
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	var reqUpdate requestUpdateGitCredentials
-
-	if resp.Diagnostics.Append(reqUpdate.set(ctx, plan)...); resp.Diagnostics.HasError() {
-		return
+	if !plan.GitCredentials.Equal(state.GitCredentials) {
+		if resp.Diagnostics.Append(r.updateCredentials(ctx, &plan)...); resp.Diagnostics.HasError() {
+			return
+		}
 	}
 
-	respUpdate, err := r.client.UpdateMyGitCredentials(ctx, plan.WorkspaceID.ValueString(), reqUpdate.UpdateGitCredentialsRequestClassification, nil)
-	if resp.Diagnostics.Append(utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)...); resp.Diagnostics.HasError() {
-		return
-	}
-
-	if resp.Diagnostics.Append(plan.setCredentials(ctx, respUpdate.GitCredentialsConfigurationResponseClassification)...); resp.Diagnostics.HasError() {
-		return
+	if !plan.GitConnectionSettings.IsNull() && !plan.GitConnectionSettings.Equal(state.GitConnectionSettings) {
+		if resp.Diagnostics.Append(r.updateConnectionSettings(ctx, plan)...); resp.Diagnostics.HasError() {
+			return
+		}
 	}
 
 	if resp.Diagnostics.Append(r.get(ctx, &plan)...); resp.Diagnostics.HasError() {
@@ -293,6 +315,34 @@ func (r *resourceWorkspaceGit) Delete(ctx context.Context, req resource.DeleteRe
 	})
 }
 
+func (r *resourceWorkspaceGit) updateCredentials(ctx context.Context, plan *resourceWorkspaceGitModel) diag.Diagnostics {
+	var reqUpdate requestUpdateGitCredentials
+
+	if diags := reqUpdate.set(ctx, *plan); diags.HasError() {
+		return diags
+	}
+
+	respUpdate, err := r.client.UpdateMyGitCredentials(ctx, plan.WorkspaceID.ValueString(), reqUpdate.UpdateGitCredentialsRequestClassification, nil)
+	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil); diags.HasError() {
+		return diags
+	}
+
+	return plan.setCredentials(ctx, respUpdate.GitCredentialsConfigurationResponseClassification)
+}
+
+func (r *resourceWorkspaceGit) updateConnectionSettings(ctx context.Context, plan resourceWorkspaceGitModel) diag.Diagnostics {
+	roles, diags := plan.plannedBranchChangingRoles(ctx)
+	if diags.HasError() {
+		return diags
+	}
+
+	_, err := r.client.UpdateConnectionSettings(ctx, plan.WorkspaceID.ValueString(), fabcore.UpdateGitConnectionSettingsRequest{
+		AdditionalRolesAuthorizedToChangeBranch: roles,
+	}, nil)
+
+	return utils.GetDiagsFromError(ctx, err, utils.OperationUpdate, nil)
+}
+
 func (r *resourceWorkspaceGit) get(ctx context.Context, model *resourceWorkspaceGitModel) diag.Diagnostics {
 	respGet, err := r.client.GetConnection(ctx, model.WorkspaceID.ValueString(), nil)
 	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrGit.GitProviderResourceNotFound); diags.HasError() {
@@ -312,5 +362,28 @@ func (r *resourceWorkspaceGit) get(ctx context.Context, model *resourceWorkspace
 		return diags
 	}
 
-	return nil
+	if model.GitConnectionSettings.IsNull() {
+		return nil
+	}
+
+	return getGitConnectionSettings(ctx, r.client, &model.baseWorkspaceGitModel, r.pConfigData)
+}
+
+func getGitConnectionSettings(ctx context.Context, client *fabcore.GitClient, model *baseWorkspaceGitModel, providerData *pconfig.ProviderData) diag.Diagnostics {
+	if !providerData.Preview || model.GitConnectionState.ValueString() == string(fabcore.GitConnectionStateNotConnected) {
+		model.GitConnectionSettings.SetNull(ctx)
+
+		return nil
+	}
+
+	settings, err := client.GetConnectionSettings(ctx, model.WorkspaceID.ValueString(), nil)
+	if diags := utils.GetDiagsFromError(ctx, err, utils.OperationRead, fabcore.ErrGit.WorkspaceNotConnectedToGit); diags.HasError() {
+		return diags
+	}
+
+	var settingsModel gitConnectionSettingsModel
+
+	settingsModel.set(settings.GitConnectionSettings)
+
+	return model.GitConnectionSettings.Set(ctx, &settingsModel)
 }

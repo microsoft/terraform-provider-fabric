@@ -25,10 +25,12 @@ func TestUnit_WorkspaceGitDataSource_AzDO(t *testing.T) {
 	entity := NewRandomGitConnection(fabcore.GitProviderTypeAzureDevOps)
 	entityCredentials := NewRandomGitCredentialsResponse(fabcore.GitCredentialsSourceAutomatic)
 
-	fakes.FakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(entity)
-	fakes.FakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(entityCredentials)
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(entity)
+	fakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(entityCredentials)
+	fakeServer.ServerFactory.Core.GitServer.GetConnectionSettings = fakeGitGetConnectionSettings(new(fabcore.GitAdditionalBranchChangingRolesMemberAndContributor))
 
-	resource.Test(t, testhelp.NewTestUnitCase(t, nil, fakes.FakeServer.ServerFactory, nil, []resource.TestStep{
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
 		// error - no attributes
 		{
 			Config: at.CompileConfig(
@@ -60,11 +62,9 @@ func TestUnit_WorkspaceGitDataSource_AzDO(t *testing.T) {
 		},
 		// read
 		{
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id": workspaceID,
-				},
+			Config: at.JoinConfigs(
+				`provider "fabric" { preview = true }`,
+				at.CompileConfig(testDataSourceItemHeader, map[string]any{"workspace_id": workspaceID}),
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "workspace_id", workspaceID),
@@ -81,6 +81,8 @@ func TestUnit_WorkspaceGitDataSource_AzDO(t *testing.T) {
 				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "git_provider_details.directory_name"),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "git_credentials.source", string(fabcore.GitCredentialsSourceAutomatic)),
 				resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "git_credentials.connection_id"),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, "git_connection_settings.additional_roles_authorized_to_change_branch",
+					string(fabcore.GitAdditionalBranchChangingRolesMemberAndContributor)),
 			),
 		},
 	}))
@@ -91,10 +93,11 @@ func TestUnit_WorkspaceGitDataSource_GitHub(t *testing.T) {
 	entity := NewRandomGitConnection(fabcore.GitProviderTypeGitHub)
 	entityCredentials := NewRandomGitCredentialsResponse(fabcore.GitCredentialsSourceConfiguredConnection)
 
-	fakes.FakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(entity)
-	fakes.FakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(entityCredentials)
+	fakeServer := fakes.NewFakeServer()
+	fakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(entity)
+	fakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(entityCredentials)
 
-	resource.Test(t, testhelp.NewTestUnitCase(t, nil, fakes.FakeServer.ServerFactory, nil, []resource.TestStep{
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, nil, fakeServer.ServerFactory, nil, []resource.TestStep{
 		// error - no attributes
 		{
 			Config: at.CompileConfig(
@@ -126,11 +129,9 @@ func TestUnit_WorkspaceGitDataSource_GitHub(t *testing.T) {
 		},
 		// read
 		{
-			Config: at.CompileConfig(
-				testDataSourceItemHeader,
-				map[string]any{
-					"workspace_id": workspaceID,
-				},
+			Config: at.JoinConfigs(
+				`provider "fabric" { preview = false }`,
+				at.CompileConfig(testDataSourceItemHeader, map[string]any{"workspace_id": workspaceID}),
 			),
 			Check: resource.ComposeAggregateTestCheckFunc(
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "workspace_id", workspaceID),
@@ -147,6 +148,7 @@ func TestUnit_WorkspaceGitDataSource_GitHub(t *testing.T) {
 				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "git_provider_details.directory_name"),
 				resource.TestCheckResourceAttr(testDataSourceItemFQN, "git_credentials.source", string(fabcore.GitCredentialsSourceConfiguredConnection)),
 				resource.TestCheckResourceAttrSet(testDataSourceItemFQN, "git_credentials.connection_id"),
+				resource.TestCheckNoResourceAttr(testDataSourceItemFQN, "git_connection_settings"),
 			),
 		},
 	}))

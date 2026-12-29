@@ -11,6 +11,7 @@ import (
 	timeoutsR "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"   //revive:disable-line:import-alias-naming
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
 	supertypes "github.com/orange-cloudavenue/terraform-plugin-framework-supertypes"
@@ -23,12 +24,13 @@ BASE MODEL
 */
 
 type baseWorkspaceGitModel struct {
-	ID                 customtypes.UUID                                              `tfsdk:"id"`
-	WorkspaceID        customtypes.UUID                                              `tfsdk:"workspace_id"`
-	GitConnectionState types.String                                                  `tfsdk:"git_connection_state"`
-	GitSyncDetails     supertypes.SingleNestedObjectValueOf[gitSyncDetailsModel]     `tfsdk:"git_sync_details"`
-	GitProviderDetails supertypes.SingleNestedObjectValueOf[gitProviderDetailsModel] `tfsdk:"git_provider_details"`
-	GitCredentials     supertypes.SingleNestedObjectValueOf[gitCredentialsModel]     `tfsdk:"git_credentials"`
+	ID                    customtypes.UUID                                                 `tfsdk:"id"`
+	WorkspaceID           customtypes.UUID                                                 `tfsdk:"workspace_id"`
+	GitConnectionState    types.String                                                     `tfsdk:"git_connection_state"`
+	GitConnectionSettings supertypes.SingleNestedObjectValueOf[gitConnectionSettingsModel] `tfsdk:"git_connection_settings"`
+	GitSyncDetails        supertypes.SingleNestedObjectValueOf[gitSyncDetailsModel]        `tfsdk:"git_sync_details"`
+	GitProviderDetails    supertypes.SingleNestedObjectValueOf[gitProviderDetailsModel]    `tfsdk:"git_provider_details"`
+	GitCredentials        supertypes.SingleNestedObjectValueOf[gitCredentialsModel]        `tfsdk:"git_credentials"`
 }
 
 func (to *baseWorkspaceGitModel) set(ctx context.Context, from fabcore.GitConnection) diag.Diagnostics {
@@ -108,6 +110,25 @@ type resourceWorkspaceGitModel struct {
 
 type optionsModel struct {
 	AllowOverrideItems types.Bool `tfsdk:"allow_override_items"`
+}
+
+func (to resourceWorkspaceGitModel) plannedBranchChangingRoles(ctx context.Context) (*fabcore.GitAdditionalBranchChangingRoles, diag.Diagnostics) {
+	settings, diags := to.GitConnectionSettings.Get(ctx)
+	if diags.HasError() {
+		return nil, diags
+	}
+
+	if settings == nil || settings.AdditionalRolesAuthorizedToChangeBranch.IsNull() || settings.AdditionalRolesAuthorizedToChangeBranch.IsUnknown() {
+		diags.AddAttributeError(
+			path.Root(gitConnectionSettingsAttribute),
+			"Missing Git Connection Settings",
+			"The roles allowed to change the Git branch must be known before applying Git connection settings.",
+		)
+
+		return nil, diags
+	}
+
+	return (*fabcore.GitAdditionalBranchChangingRoles)(settings.AdditionalRolesAuthorizedToChangeBranch.ValueStringPointer()), diags
 }
 
 type requestGitConnect struct {
@@ -198,6 +219,17 @@ func (to *requestGitConnect) set(ctx context.Context, from resourceWorkspaceGitM
 
 	to.GitProviderDetails = reqGitProviderDetails
 	to.MyGitCredentials = reqGitCredentials
+
+	if !from.GitConnectionSettings.IsNull() {
+		roles, diags := from.plannedBranchChangingRoles(ctx)
+		if diags.HasError() {
+			return diags
+		}
+
+		to.ConnectionSettings = &fabcore.GitConnectionSettings{
+			AdditionalRolesAuthorizedToChangeBranch: roles,
+		}
+	}
 
 	return nil
 }
@@ -301,6 +333,14 @@ func (to *requestUpdateGitCredentials) set(ctx context.Context, from resourceWor
 /*
 HELPER MODELS
 */
+
+type gitConnectionSettingsModel struct {
+	AdditionalRolesAuthorizedToChangeBranch types.String `tfsdk:"additional_roles_authorized_to_change_branch"`
+}
+
+func (to *gitConnectionSettingsModel) set(from fabcore.GitConnectionSettings) {
+	to.AdditionalRolesAuthorizedToChangeBranch = types.StringPointerValue((*string)(from.AdditionalRolesAuthorizedToChangeBranch))
+}
 
 type gitSyncDetailsModel struct {
 	Head         types.String      `tfsdk:"head"`

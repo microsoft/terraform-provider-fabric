@@ -16,6 +16,7 @@ resource "fabric_workspace_git" "azdo_automatic" {
 }
 
 # Example of Azure DevOps integration with configured credentials
+# Enable preview mode in the Fabric provider to manage Git connection settings.
 resource "fabric_workspace_git" "azdo" {
   workspace_id            = "00000000-0000-0000-0000-000000000000"
   initialization_strategy = "PreferWorkspace"
@@ -30,6 +31,9 @@ resource "fabric_workspace_git" "azdo" {
   git_credentials = {
     source        = "ConfiguredConnection"
     connection_id = "11111111-1111-1111-1111-111111111111"
+  }
+  git_connection_settings = {
+    additional_roles_authorized_to_change_branch = "MemberAndContributor"
   }
 }
 

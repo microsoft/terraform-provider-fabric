@@ -114,5 +114,5 @@ func (d *dataSourceWorkspaceGit) get(ctx context.Context, model *dataSourceWorks
 		return diags
 	}
 
-	return nil
+	return getGitConnectionSettings(ctx, d.client, &model.baseWorkspaceGitModel, d.pConfigData)
 }

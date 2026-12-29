@@ -34,6 +34,7 @@ resource "fabric_workspace_git" "azdo_automatic" {
 }
 
 # Example of Azure DevOps integration with configured credentials
+# Enable preview mode in the Fabric provider to manage Git connection settings.
 resource "fabric_workspace_git" "azdo" {
   workspace_id            = "00000000-0000-0000-0000-000000000000"
   initialization_strategy = "PreferWorkspace"
@@ -48,6 +49,9 @@ resource "fabric_workspace_git" "azdo" {
   git_credentials = {
     source        = "ConfiguredConnection"
     connection_id = "11111111-1111-1111-1111-111111111111"
+  }
+  git_connection_settings = {
+    additional_roles_authorized_to_change_branch = "MemberAndContributor"
   }
 }
 
@@ -81,6 +85,7 @@ resource "fabric_workspace_git" "github" {
 
 ### Optional
 
+- `git_connection_settings` (Attributes) The Git connection settings. This feature is in **preview** and requires `preview = true` in the provider configuration. If omitted, Fabric applies its default when connecting and Terraform leaves existing settings unchanged. Use the `fabric_workspace_git` data source to read settings without managing them. (see [below for nested schema](#nestedatt--git_connection_settings))
 - `options` (Attributes) <i style="color:red;font-weight: bold">(ForceNew)</i> The options for Git operations. (see [below for nested schema](#nestedatt--options))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
@@ -122,6 +127,14 @@ Optional:
 - `organization_name` (String) The Azure DevOps organization name. String length must be at most 100. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `GitHub` this attribute is **NULL**. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `AzureDevOps` this attribute is **REQUIRED**.
 - `owner_name` (String) The GitHub owner name. String length must be at most 100. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `AzureDevOps` this attribute is **NULL**. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `GitHub` this attribute is **REQUIRED**.
 - `project_name` (String) The Azure DevOps project name. String length must be at most 100. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `GitHub` this attribute is **NULL**. If the value of [`git_provider_details.git_provider_type`](#git_provider_details.git_provider_type) attribute is `AzureDevOps` this attribute is **REQUIRED**.
+
+<a id="nestedatt--git_connection_settings"></a>
+
+### Nested Schema for `git_connection_settings`
+
+Optional:
+
+- `additional_roles_authorized_to_change_branch` (String) The workspace roles, in addition to admins, that can perform branch-changing operations. `None` allows only admins. `MemberAndContributor` also allows members and contributors. Value defaults to `None`. Value must be one of : `MemberAndContributor`, `None`.
 
 <a id="nestedatt--options"></a>
 

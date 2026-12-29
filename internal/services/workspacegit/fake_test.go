@@ -6,16 +6,24 @@ package workspacegit_test
 import (
 	"context"
 	"net/http"
+	"testing"
 	"time"
 
 	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	fabcore "github.com/microsoft/fabric-sdk-go/fabric/core"
+	"github.com/stretchr/testify/assert"
 
 	"github.com/microsoft/terraform-provider-fabric/internal/testhelp"
 )
 
-func fakeGitConnect() func(ctx context.Context, workspaceID string, gitConnectRequest fabcore.GitConnectRequest, options *fabcore.GitClientConnectOptions) (resp azfake.Responder[fabcore.GitClientConnectResponse], errResp azfake.ErrorResponder) {
-	return func(_ context.Context, _ string, _ fabcore.GitConnectRequest, _ *fabcore.GitClientConnectOptions) (resp azfake.Responder[fabcore.GitClientConnectResponse], errResp azfake.ErrorResponder) {
+func fakeGitConnect(t *testing.T) func(context.Context, string, fabcore.GitConnectRequest, *fabcore.GitClientConnectOptions) (
+	azfake.Responder[fabcore.GitClientConnectResponse], azfake.ErrorResponder,
+) {
+	t.Helper()
+
+	return func(_ context.Context, _ string, req fabcore.GitConnectRequest, _ *fabcore.GitClientConnectOptions) (resp azfake.Responder[fabcore.GitClientConnectResponse], errResp azfake.ErrorResponder) {
+		assert.Nil(t, req.ConnectionSettings, "Connect must omit unconfigured settings")
+
 		resp = azfake.Responder[fabcore.GitClientConnectResponse]{}
 		resp.SetResponse(http.StatusOK, fabcore.GitClientConnectResponse{}, nil)
 
@@ -102,6 +110,17 @@ func fakeGitGetConnection(
 	return func(_ context.Context, _ string, _ *fabcore.GitClientGetConnectionOptions) (resp azfake.Responder[fabcore.GitClientGetConnectionResponse], errResp azfake.ErrorResponder) {
 		resp = azfake.Responder[fabcore.GitClientGetConnectionResponse]{}
 		resp.SetResponse(http.StatusOK, fabcore.GitClientGetConnectionResponse{GitConnection: exampleResp}, nil)
+
+		return resp, errResp
+	}
+}
+
+func fakeGitGetConnectionSettings(
+	roles *fabcore.GitAdditionalBranchChangingRoles,
+) func(context.Context, string, *fabcore.GitClientGetConnectionSettingsOptions) (azfake.Responder[fabcore.GitClientGetConnectionSettingsResponse], azfake.ErrorResponder) {
+	return func(_ context.Context, _ string, _ *fabcore.GitClientGetConnectionSettingsOptions) (resp azfake.Responder[fabcore.GitClientGetConnectionSettingsResponse], errResp azfake.ErrorResponder) {
+		settings := fabcore.GitConnectionSettings{AdditionalRolesAuthorizedToChangeBranch: new(*roles)}
+		resp.SetResponse(http.StatusOK, fabcore.GitClientGetConnectionSettingsResponse{GitConnectionSettings: settings}, nil)
 
 		return resp, errResp
 	}

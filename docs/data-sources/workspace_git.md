@@ -34,6 +34,7 @@ data "fabric_workspace_git" "example" {
 
 ### Read-Only
 
+- `git_connection_settings` (Attributes) The Git connection settings. This feature is in **preview** and requires `preview = true` in the provider configuration. (see [below for nested schema](#nestedatt--git_connection_settings))
 - `git_connection_state` (String) The Git connection state. Value must be one of : `Connected`, `ConnectedAndInitialized`, `NotConnected`.
 - `git_credentials` (Attributes) The Git credentials details. (see [below for nested schema](#nestedatt--git_credentials))
 - `git_provider_details` (Attributes) The Git provider details. (see [below for nested schema](#nestedatt--git_provider_details))
@@ -47,6 +48,14 @@ data "fabric_workspace_git" "example" {
 Optional:
 
 - `read` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
+
+<a id="nestedatt--git_connection_settings"></a>
+
+### Nested Schema for `git_connection_settings`
+
+Read-Only:
+
+- `additional_roles_authorized_to_change_branch` (String) The workspace roles, in addition to admins, that can perform branch-changing operations. `None` allows only admins. `MemberAndContributor` also allows members and contributors.
 
 <a id="nestedatt--git_credentials"></a>
 

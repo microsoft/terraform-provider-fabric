@@ -4,9 +4,12 @@
 package workspacegit_test
 
 import (
+	"context"
+	"net/http"
 	"regexp"
 	"testing"
 
+	azfake "github.com/Azure/azure-sdk-for-go/sdk/azcore/fake"
 	at "github.com/dcarbone/terraform-plugin-framework-utils/v3/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -29,7 +32,7 @@ func TestUnit_WorkspaceGitResource_AzDO(t *testing.T) {
 
 	fakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(gitConnection)
 	fakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(gitCredentials)
-	fakeServer.ServerFactory.Core.GitServer.Connect = fakeGitConnect()
+	fakeServer.ServerFactory.Core.GitServer.Connect = fakeGitConnect(t)
 	fakeServer.ServerFactory.Core.GitServer.BeginInitializeConnection = fakeGitInitializeGitConnection(gitInit)
 	fakeServer.ServerFactory.Core.GitServer.BeginCommitToGit = fakeGitCommitToGit()
 	fakeServer.ServerFactory.Core.GitServer.BeginUpdateFromGit = fakeGitUpdateFromGit()
@@ -245,6 +248,107 @@ func TestUnit_WorkspaceGitResource_AzDO(t *testing.T) {
 	}))
 }
 
+func TestUnit_WorkspaceGitResource_ConnectionSettings(t *testing.T) {
+	const workspaceID = "00000000-0000-0000-0000-000000000000"
+
+	roles := fabcore.GitAdditionalBranchChangingRolesNone
+	fakeServer := fakes.NewFakeServer()
+	gitServer := &fakeServer.ServerFactory.Core.GitServer
+	gitServer.GetConnection = fakeGitGetConnection(NewRandomGitConnection(fabcore.GitProviderTypeAzureDevOps))
+	gitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(NewRandomGitCredentialsResponse(fabcore.GitCredentialsSourceAutomatic))
+	gitServer.GetConnectionSettings = fakeGitGetConnectionSettings(&roles)
+	gitServer.BeginInitializeConnection = fakeGitInitializeGitConnection(fabcore.InitializeGitConnectionResponse{
+		RequiredAction: new(fabcore.RequiredActionNone),
+	})
+	gitServer.Disconnect = fakeGitDisconnect()
+	gitServer.Connect = func(_ context.Context, _ string, req fabcore.GitConnectRequest, _ *fabcore.GitClientConnectOptions) (
+		resp azfake.Responder[fabcore.GitClientConnectResponse], errResp azfake.ErrorResponder,
+	) {
+		roles = fabcore.GitAdditionalBranchChangingRolesNone
+		if req.ConnectionSettings != nil && req.ConnectionSettings.AdditionalRolesAuthorizedToChangeBranch != nil {
+			roles = *req.ConnectionSettings.AdditionalRolesAuthorizedToChangeBranch
+		}
+
+		resp.SetResponse(http.StatusOK, fabcore.GitClientConnectResponse{}, nil)
+
+		return resp, errResp
+	}
+	gitServer.UpdateConnectionSettings = func(_ context.Context, _ string, req fabcore.UpdateGitConnectionSettingsRequest, _ *fabcore.GitClientUpdateConnectionSettingsOptions) (
+		resp azfake.Responder[fabcore.GitClientUpdateConnectionSettingsResponse], errResp azfake.ErrorResponder,
+	) {
+		roles = *req.AdditionalRolesAuthorizedToChangeBranch
+		settings := fabcore.GitConnectionSettings{AdditionalRolesAuthorizedToChangeBranch: new(roles)}
+		resp.SetResponse(http.StatusOK, fabcore.GitClientUpdateConnectionSettingsResponse{GitConnectionSettings: settings}, nil)
+
+		return resp, errResp
+	}
+
+	config := func(settings map[string]any) string {
+		attributes := map[string]any{
+			"workspace_id":            workspaceID,
+			"initialization_strategy": "PreferWorkspace",
+			"git_provider_details": map[string]any{
+				"git_provider_type": "AzureDevOps",
+				"organization_name": "TestOrganization",
+				"project_name":      "TestProject",
+				"repository_name":   "TestRepo",
+				"branch_name":       "TestBranch",
+				"directory_name":    "/TestDirectory",
+			},
+			"git_credentials": map[string]any{"source": string(fabcore.GitCredentialsSourceAutomatic)},
+		}
+		if settings != nil {
+			attributes["git_connection_settings"] = settings
+		}
+
+		return at.CompileConfig(testResourceItemHeader, attributes)
+	}
+
+	const (
+		preview      = `provider "fabric" { preview = true }`
+		settingsPath = "git_connection_settings.additional_roles_authorized_to_change_branch"
+	)
+
+	member := string(fabcore.GitAdditionalBranchChangingRolesMemberAndContributor)
+	none := string(fabcore.GitAdditionalBranchChangingRolesNone)
+	memberConfig := config(map[string]any{"additional_roles_authorized_to_change_branch": member})
+	updateCheck := resource.ConfigPlanChecks{
+		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testResourceItemFQN, plancheck.ResourceActionUpdate)},
+	}
+
+	resource.ParallelTest(t, testhelp.NewTestUnitCase(t, &testResourceItemFQN, fakeServer.ServerFactory, nil, []resource.TestStep{
+		{
+			Config:      at.JoinConfigs(`provider "fabric" { preview = false }`, memberConfig),
+			ExpectError: regexp.MustCompile(common.ErrorPreviewModeHeader),
+		},
+		{
+			Config: at.JoinConfigs(preview, memberConfig),
+			Check:  resource.TestCheckResourceAttr(testResourceItemFQN, settingsPath, member),
+		},
+		{
+			Config:           at.JoinConfigs(preview, config(map[string]any{})),
+			ConfigPlanChecks: updateCheck,
+			Check:            resource.TestCheckResourceAttr(testResourceItemFQN, settingsPath, none),
+		},
+		{
+			Config:           at.JoinConfigs(preview, memberConfig),
+			ConfigPlanChecks: updateCheck,
+			Check:            resource.TestCheckResourceAttr(testResourceItemFQN, settingsPath, member),
+		},
+		{
+			Config: at.JoinConfigs(
+				preview,
+				config(nil),
+				at.CompileConfig(testDataSourceItemHeader, map[string]any{"workspace_id": workspaceID}),
+			),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckNoResourceAttr(testResourceItemFQN, "git_connection_settings"),
+				resource.TestCheckResourceAttr(testDataSourceItemFQN, settingsPath, member),
+			),
+		},
+	}))
+}
+
 func TestAcc_WorkspaceGitResource_AzDO_Automatic(t *testing.T) {
 	if testhelp.ShouldSkipTest(t) {
 		t.Skip("No SPN support")
@@ -385,7 +489,7 @@ func TestUnit_WorkspaceGitResource_GitHub(t *testing.T) {
 
 	fakeServer.ServerFactory.Core.GitServer.GetConnection = fakeGitGetConnection(gitConnection)
 	fakeServer.ServerFactory.Core.GitServer.GetMyGitCredentials = fakeGitGetMyGitCredentials(gitCredentials)
-	fakeServer.ServerFactory.Core.GitServer.Connect = fakeGitConnect()
+	fakeServer.ServerFactory.Core.GitServer.Connect = fakeGitConnect(t)
 	fakeServer.ServerFactory.Core.GitServer.BeginInitializeConnection = fakeGitInitializeGitConnection(gitInit)
 	fakeServer.ServerFactory.Core.GitServer.BeginCommitToGit = fakeGitCommitToGit()
 	fakeServer.ServerFactory.Core.GitServer.BeginUpdateFromGit = fakeGitUpdateFromGit()
